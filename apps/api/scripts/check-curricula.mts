@@ -19,10 +19,21 @@ const value = (flag: string): string | undefined => {
 };
 
 const ALL = has('--all');
-const SAMPLE = Number(value('--sample') ?? 20);
+const SAMPLE = sampleSize(value('--sample'));
 const ONLY_COURSE = value('--course');
 /** The e-Campus is a public service; give it a moment between requests. */
 const PAUSE_MS = 250;
+
+/** `--sample` with no value (a scheduled run passes an empty one) means the default, not zero courses. */
+function sampleSize(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return 20;
+  const size = Number(raw);
+  if (!Number.isInteger(size) || size < 1) {
+    console.error(`--sample espera um número inteiro positivo, recebeu "${raw}"`);
+    process.exit(2);
+  }
+  return size;
+}
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -187,6 +198,13 @@ async function main(): Promise<void> {
     for (const [index, version] of targets.entries()) {
       await inspect(course, version.id, version.version, index === 0);
     }
+  }
+
+  // A run that read no matrix proves nothing; it must not pass as if every matrix were fine.
+  if (checked === 0) {
+    console.error('nenhuma matriz verificada');
+    process.exitCode = 1;
+    return;
   }
 
   const broken = new Map<string, number>();

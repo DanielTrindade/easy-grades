@@ -35,10 +35,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Walk the matrices
+        env:
+          # A scheduled run has no inputs, so the default above never reaches it: it used to pass `--sample ''` and
+          # check no matrix at all.
+          SAMPLE: ${{ inputs.sample || '30' }}
+          # The runner has no IPv6 route to the e-Campus, and Node gives up on the IPv4 address after 250 ms when
+          # the handshake is slow, so a slow night failed in two seconds (ETIMEDOUT) before the 20 s timeout of the
+          # client ever applied. Give the IPv4 attempt time to finish.
+          NODE_OPTIONS: --network-family-autoselection-attempt-timeout=5000
         run: |
-          sample="${{ inputs.sample }}"
-          if [ "$sample" = "0" ]; then
+          if [ "$SAMPLE" = "0" ]; then
             pnpm --filter @easy-grades/api curricula:check -- --all
           else
-            pnpm --filter @easy-grades/api curricula:check -- --sample "$sample"
+            pnpm --filter @easy-grades/api curricula:check -- --sample "$SAMPLE"
           fi
