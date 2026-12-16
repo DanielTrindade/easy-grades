@@ -73,17 +73,22 @@ describe('semester schemas', () => {
   });
 
   it('accepts a result without curriculum and semester', () => {
+    const line = {
+      result: {
+        curriculum: null,
+        curriculumError: 'CURRICULUM_NOT_FOUND' as const,
+        transcript,
+        semester: null,
+        semesterError: 'ECAMPUS_CHANGED' as const,
+      },
+    };
+    expect(SyncLineSchema.parse(line)).toEqual(line);
+  });
+
+  it('rejects a sync line mixing a stage with another key', () => {
     expect(
-      SyncLineSchema.parse({
-        result: {
-          curriculum: null,
-          curriculumError: 'CURRICULUM_NOT_FOUND',
-          transcript,
-          semester: null,
-          semesterError: 'ECAMPUS_CHANGED',
-        },
-      }),
-    ).toBeTruthy();
+      SyncLineSchema.safeParse({ stage: 'notas', error: { code: 'INTERNAL', message: 'x' } }).success,
+    ).toBe(false);
   });
 
   it('accepts profile options inside an error response', () => {

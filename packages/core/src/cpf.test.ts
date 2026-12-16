@@ -13,6 +13,11 @@ describe('cpf', () => {
     expect(isValidCpf('1234567890')).toBe(false);
   });
 
+  it('rejects a CPF whose second check digit is wrong', () => {
+    expect(isValidCpf('123.456.789-01')).toBe(false);
+    expect(normalizeCpf('12345678901')).toBeNull();
+  });
+
   it('normalizes to the eleven digits', () => {
     expect(normalizeCpf(' 123.456.789-09 ')).toBe('12345678909');
   });

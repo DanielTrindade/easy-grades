@@ -56,10 +56,12 @@ export const SyncResultSchema = z.object({
 });
 export type SyncResult = z.infer<typeof SyncResultSchema>;
 
+const SyncErrorLineSchema = z.object({ error: ErrorResponseSchema.shape.error.strict() }).strict();
+
 export const SyncLineSchema = z.union([
-  z.object({ stage: SyncStageSchema }),
-  z.object({ result: SyncResultSchema }),
-  ErrorResponseSchema,
+  z.object({ stage: SyncStageSchema }).strict(),
+  z.object({ result: SyncResultSchema }).strict(),
+  SyncErrorLineSchema,
 ]);
 
 export function checkPairing(curriculum: Curriculum, transcript: Transcript): boolean {
