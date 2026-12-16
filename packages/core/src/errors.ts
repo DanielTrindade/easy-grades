@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const ERROR_CODES = [
   'INVALID_UPLOAD', 'MISSING_FILE', 'INVALID_PDF', 'TOO_LARGE', 'TOO_MANY_PAGES', 'NOT_CURRICULUM',
   'NOT_TRANSCRIPT', 'CURRICULUM_MISMATCH', 'PARSE_TIMEOUT', 'RATE_LIMITED', 'NOT_FOUND', 'INTERNAL',
+  'ECAMPUS_AUTH', 'ECAMPUS_LOCK_GUARD', 'ECAMPUS_UNAVAILABLE', 'ECAMPUS_CHANGED', 'PROFILE_CHOICE',
+  'CURRICULUM_NOT_FOUND', 'INVALID_CPF',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -20,8 +22,27 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   RATE_LIMITED: 'Muitas tentativas em pouco tempo. Aguarde um minuto e tente de novo.',
   NOT_FOUND: 'Endereço não encontrado.',
   INTERNAL: 'Não foi possível ler os arquivos agora. Tente de novo em instantes.',
+  ECAMPUS_AUTH: 'CPF ou senha incorretos.',
+  ECAMPUS_LOCK_GUARD:
+    'Muitas tentativas com este CPF. Aguarde 15 minutos: o e-Campus bloqueia a conta depois de 5 erros.',
+  ECAMPUS_UNAVAILABLE: 'O e-Campus não respondeu. Tente de novo mais tarde.',
+  ECAMPUS_CHANGED: 'O e-Campus mudou a página de notas e ainda não conseguimos lê-la.',
+  PROFILE_CHOICE: 'Seu CPF tem mais de um curso ativo. Escolha qual acompanhar.',
+  CURRICULUM_NOT_FOUND:
+    'A matriz do seu curso não está publicada no e-Campus. Escolha o curso manualmente.',
+  INVALID_CPF: 'CPF inválido.',
 };
 
+export const ProfileOptionSchema = z.object({
+  courseCode: z.string().regex(/^[A-Z0-9]{2,8}$/),
+  label: z.string().max(220),
+});
+export type ProfileOption = z.infer<typeof ProfileOptionSchema>;
+
 export const ErrorResponseSchema = z.object({
-  error: z.object({ code: z.enum(ERROR_CODES), message: z.string() }),
+  error: z.object({
+    code: z.enum(ERROR_CODES),
+    message: z.string(),
+    options: z.array(ProfileOptionSchema).max(10).optional(),
+  }),
 });
