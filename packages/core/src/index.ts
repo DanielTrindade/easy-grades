@@ -10,4 +10,5 @@ export * from './forecast';
 export * from './flowchart';
 export * from './insights';
 export * from './semester-schemas';
+export * from './semester';
 export * from './cpf';
