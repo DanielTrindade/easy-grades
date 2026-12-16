@@ -75,7 +75,7 @@ Falhas que nenhum teste de caminho feliz pega. Cada uma tem um teste na tarefa d
 
 | Branch (a partir de `main`) | Tarefas | Paralelismo |
 |---|---|---|
-| `feat/ecampus-core` | 1–3 | 2 e 3 depois da 1 |
+| `feat/ecampus-core` | 1–3 | em sequência (a 3 usa as funções da 2) |
 | `feat/ecampus-api` | 4–8 | 4, 5 e 6 em paralelo; 7 depois delas; 8 por último |
 | `feat/ecampus-web` | 9–14 | 9 e 10 em paralelo; 11–13 em sequência; 14 por último |
 
