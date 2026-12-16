@@ -236,7 +236,7 @@ O detalhe por disciplina, que vale também para a sheet, segue abaixo.
 
 - `POST /api/ecampus/sync`, corpo JSON `{ cpf: string(11 dígitos), senha: string(1..128), perfilCurso?: string }`, `bodyLimit` de 4 KB. Resposta: `{ curriculum: Curriculum | null, curriculumError?: 'CURRICULUM_NOT_FOUND', transcript, semester: Semester | null, semesterError?: 'ECAMPUS_CHANGED' }`.
 - **Progresso real:** a resposta do sync é um fluxo NDJSON (`application/x-ndjson`).
-  - Antes do resultado vêm linhas de etapa `{ "stage": "login" | "historico" | "notas" | "montando" }`, sem nenhum dado.
+  - Antes do resultado vêm linhas de etapa `{ "stage": "historico" | "notas" | "montando" }`, sem nenhum dado. O login, o módulo e o perfil acontecem **antes** de o fluxo abrir, para que senha errada, limite e escolha de curso sejam respostas HTTP comuns. Por isso "Entrar no e-Campus" é uma etapa só do cliente: fica em andamento até chegarem os headers e conta como concluída com a primeira linha.
   - A última linha é `{ "result": ... }` ou `{ "error": { code, message } }`.
   - O cliente mostra as etapas à medida que chegam.
   - Erros anteriores ao início do fluxo (validação, limites) continuam como respostas HTTP normais com o código de erro.
