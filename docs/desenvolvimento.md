@@ -102,7 +102,7 @@ Web (`feat/ecampus-web`, em andamento):
 - [x] Entrada com o e-Campus: formulário, etapas reais, escolha de curso, erros, matriz ausente e o PDF como alternativa (`apps/web/src/features/entry/`)
 - [x] Atualizar (sheet no ⋯ e no header largo), "atualizado hoje, 14:32" no contexto, e-Campus fora do ar (toast com "Tentar") e novidades (`ChangesCard` na Visão geral, disciplinas não vistas e previsões vencidas)
 - [x] Tela Semestre e a sheet de detalhe: "Agora", "Em curso" (faltas e nota lado a lado, por risco), "Encerradas", `CourseDetailSheet` com avaliações, projeção e avaliações previstas; marca de novidade por visita; o app abre no Semestre quando há período
-- [ ] Página de privacidade e regras novas no `CLAUDE.md`
+- [x] Página de privacidade (`#/privacidade`, acima de qualquer estado, contato em `lib/contact.ts` preenchido pelo dono) e regras novas no `CLAUDE.md`
 
 Passos do dono:
 - [x] Smoke real rodado em 2026-12-17 pelo dono, no PowerShell dele com `Read-Host`:

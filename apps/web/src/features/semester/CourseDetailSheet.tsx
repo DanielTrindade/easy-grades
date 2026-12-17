@@ -73,6 +73,8 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
   const needed = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed ? projection.neededForDirect : null;
   const graded = course.evaluations.filter((evaluation) => evaluation.grade !== null).length;
   const { limit } = attendance(course.absences, hours);
+  // Planned evaluations have no identity beyond their place in the list, which is also how they are named.
+  const plannedRows = planned.map((item, index) => ({ item, index, label: `Prevista ${index + 1}` }));
 
   return (
     <div className="grid gap-5 pb-4">
@@ -112,10 +114,10 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
             )}
           </ListGroupRow>
         ))}
-        {planned.map((item, index) => (
-          <ListGroupRow key={`planned-${index}`}>
+        {plannedRows.map(({ item, index, label }) => (
+          <ListGroupRow key={label}>
             <span className="grid flex-1">
-              <span className="text-callout font-semibold">Prevista {index + 1}</span>
+              <span className="text-callout font-semibold">{label}</span>
               <span className="text-footnote text-ink-muted">peso {weightText(item.weight)} · prevista por você</span>
             </span>
             {needed !== null && <NeededBadge needed={needed} />}
@@ -123,7 +125,7 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
               variant="ghost"
               size="icon"
               className="size-11 text-ink-muted"
-              aria-label={`Remover avaliação prevista ${index + 1}`}
+              aria-label={`Remover ${label.toLowerCase()}`}
               onClick={() => onPlannedChange(course, planned.filter((_, position) => position !== index))}
             >
               <X aria-hidden />

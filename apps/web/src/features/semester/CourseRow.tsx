@@ -4,7 +4,8 @@ import { ListGroupRow } from '@/components/ListGroup';
 import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
 import type { AttendanceSummary, GradeSummary } from './projection-copy';
-import { TONE_TEXT, ToneIcon } from './tone';
+import { TONE_TEXT } from './tone';
+import { ToneIcon } from './ToneIcon';
 
 interface CourseRowProps {
   course: SemesterCourse;

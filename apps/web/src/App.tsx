@@ -7,10 +7,13 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { EntryScreen, type ReadyMeta } from '@/features/entry/EntryScreen';
 import { mergeRefresh } from '@/features/entry/merge-refresh';
+import { PrivacyPage } from '@/features/privacy/PrivacyPage';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
 import { clearSemesterStorage, loadUnseen, reconcilePlanned, saveUnseen } from '@/features/semester/semester-storage';
+import { PRIVACY_CONTACT } from '@/lib/contact';
 import { formatShortDate } from '@/lib/format';
+import { usePrivacyRoute } from '@/lib/use-hash-view';
 import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
@@ -23,6 +26,7 @@ type AppState =
 
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
+  const privacy = usePrivacyRoute();
   const [lastSync, setLastSync] = useState<{ since: string; changes: Change[] } | null>(null);
 
   useEffect(() => {
@@ -86,6 +90,17 @@ export default function App() {
   function handleRevealed() {
     void markRevealed();
     setState((s) => (s.status === 'ready' ? { status: 'ready', dataset: { ...s.dataset, revealed: true } } : s));
+  }
+
+  if (privacy) {
+    return (
+      <PrivacyPage
+        contact={PRIVACY_CONTACT}
+        onBack={() => {
+          window.location.hash = '';
+        }}
+      />
+    );
   }
 
   return (

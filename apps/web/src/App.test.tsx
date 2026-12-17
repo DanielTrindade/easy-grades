@@ -28,6 +28,14 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
+  it('opens the privacy page from any state and goes back', async () => {
+    window.location.hash = '#/privacidade';
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Como tratamos seus dados' }, { timeout: 10000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
+  });
+
   it('[RF-3] falls back to the sign-in when stored data is corrupted', async () => {
     await writeRawForTests({ version: STORAGE_VERSION, data: 42 });
     render(<App />);
