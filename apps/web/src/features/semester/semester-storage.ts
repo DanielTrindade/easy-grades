@@ -4,6 +4,7 @@ import { kvDel, kvGet, kvSet } from '@/lib/storage';
 
 const PLANNED_KEY = 'semester-planned';
 const UNSEEN_KEY = 'semester-unseen';
+const COUNTED_KEY = 'semester-counted';
 
 const PlannedSchema = z.record(
   z.string().max(40),
@@ -85,6 +86,18 @@ export async function markUnseen(codes: readonly string[]): Promise<void> {
   await saveUnseen([...unseen].slice(0, MAX_UNSEEN));
 }
 
+// Only the codes are kept: the grade is worked out again from the latest sync every time it is used.
+const CountedSchema = z.record(z.string().max(20), z.array(z.string().max(12)).max(15));
+
+export async function loadCounted(term: string): Promise<string[]> {
+  const counted = await read<Record<string, string[]>>(COUNTED_KEY, CountedSchema, {});
+  return counted[term] ?? [];
+}
+
+export async function saveCounted(term: string, codes: readonly string[]): Promise<void> {
+  await write(COUNTED_KEY, codes.length === 0 ? {} : { [term]: [...codes] });
+}
+
 export async function clearUnseen(): Promise<void> {
   try {
     await kvDel(UNSEEN_KEY);
@@ -95,7 +108,7 @@ export async function clearUnseen(): Promise<void> {
 
 export async function clearSemesterStorage(): Promise<void> {
   try {
-    await Promise.all([kvDel(PLANNED_KEY), kvDel(UNSEEN_KEY)]);
+    await Promise.all([kvDel(PLANNED_KEY), kvDel(UNSEEN_KEY), kvDel(COUNTED_KEY)]);
   } catch {
     // Nothing to clear.
   }

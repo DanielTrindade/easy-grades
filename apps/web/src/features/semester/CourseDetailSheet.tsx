@@ -1,5 +1,5 @@
-import { DIRECT_PASS_MEAN, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
-import { Target, TriangleAlert, X } from 'lucide-react';
+import { DIRECT_PASS_MEAN, earlyApproval, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
+import { CircleCheck, Target, TriangleAlert, X } from 'lucide-react';
 import { useId, useState, type FormEvent, type RefObject } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
 import { ListGroup, ListGroupRow } from '@/components/ListGroup';
@@ -12,10 +12,12 @@ import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
 import {
   courseOutlook,
+  countingCopy,
   projectionLines,
   tenth,
   weightText,
   type AttendanceSummary,
+  type CountingCopy,
   type SummaryTone,
 } from './projection-copy';
 import { TONE_TEXT } from './tone';
@@ -29,15 +31,25 @@ interface CourseDetailSheetProps {
   hours: number | null;
   planned: readonly PlannedEvaluation[];
   onPlannedChange: (course: SemesterCourse, items: PlannedEvaluation[]) => void;
+  counting: CourseCounting;
   onOpenChange: (open: boolean) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 }
 
-export function CourseDetailSheet({ open, course, hours, planned, onPlannedChange, onOpenChange, returnFocusRef }: CourseDetailSheetProps) {
+export function CourseDetailSheet({
+  open,
+  course,
+  hours,
+  planned,
+  onPlannedChange,
+  counting,
+  onOpenChange,
+  returnFocusRef,
+}: CourseDetailSheetProps) {
   const description = [course.code, course.classGroup, hours === null ? null : `${hours} h`].filter(Boolean).join(' · ');
   return (
     <DetentSheet open={open} onOpenChange={onOpenChange} title={course.name} description={description} initialDetent="large" returnFocusRef={returnFocusRef}>
-      <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} />
+      <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} counting={counting} />
     </DetentSheet>
   );
 }
@@ -47,9 +59,10 @@ interface CourseDetailProps {
   hours: number | null;
   planned: readonly PlannedEvaluation[];
   onPlannedChange: (course: SemesterCourse, items: PlannedEvaluation[]) => void;
+  counting: CourseCounting;
 }
 
-function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailProps) {
+function CourseDetail({ course, hours, planned, onPlannedChange, counting }: CourseDetailProps) {
   const { presence, grade, projection, overLimit } = courseOutlook(course, hours, planned);
   const reachable = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed && !overLimit;
   const canPlan = !course.posted && projection.kind !== 'finalTaken' && course.evaluations.length + planned.length < MAX_EVALUATIONS;
@@ -64,6 +77,7 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
         onRemove={(index) => onPlannedChange(course, planned.filter((_, position) => position !== index))}
       />
       <ProjectionNote lines={projectionLines(course, planned, projection, overLimit)} tone={grade.tone} />
+      <CountAsApproved copy={countingCopy(earlyApproval(course, hours), counting.counted, counting.applied)} onCount={counting.onCount} />
       {canPlan && <PlannedForm onAdd={(weight) => onPlannedChange(course, [...planned, { weight }])} />}
     </div>
   );
@@ -177,6 +191,27 @@ function ProjectionNote({ lines, tone }: { lines: string[]; tone: SummaryTone })
           </p>
         ),
       )}
+    </div>
+  );
+}
+
+export interface CourseCounting {
+  counted: boolean;
+  applied: boolean;
+  onCount: (counted: boolean) => void;
+}
+
+function CountAsApproved({ copy, onCount }: { copy: CountingCopy | null; onCount: (counted: boolean) => void }) {
+  if (!copy) return null;
+  return (
+    <div className="grid gap-3 rounded-group bg-surface p-4">
+      <p className={cn('flex gap-1.5 text-callout', copy.tone === 'muted' && 'text-ink-muted')}>
+        <CircleCheck aria-hidden className={cn('mt-1 size-3.5 shrink-0', copy.tone === 'ok' ? 'text-success' : 'text-ink-muted')} />
+        {copy.text}
+      </p>
+      <Button variant="outline" className="h-11 justify-self-start" onClick={() => onCount(copy.next)}>
+        {copy.action}
+      </Button>
     </div>
   );
 }

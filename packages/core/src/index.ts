@@ -13,3 +13,4 @@ export * from './semester-schemas';
 export * from './semester';
 export * from './cpf';
 export * from './changes';
+export * from './approval';

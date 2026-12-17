@@ -5,6 +5,7 @@ import {
   attendance,
   projectGrade,
   weightedMean,
+  type EarlyApproval,
   type PlannedEvaluation,
   type Projection,
   type RiskTone,
@@ -138,6 +139,38 @@ export function courseOutlook(course: SemesterCourse, hours: number | null, plan
   // With the final graded the term is over, so the classes left are no longer a warning.
   const presence: AttendanceSummary = projection.kind === 'finalTaken' && counted.tone === 'warning' ? { ...counted, tone: 'ok' } : counted;
   return { presence, grade: gradeSummary(course, planned, overLimit), projection, overLimit };
+}
+
+export const COUNTING_ROW = 'contando nas estatísticas';
+
+export interface CountingCopy {
+  text: string;
+  action: string;
+  next: boolean;
+  tone: 'ok' | 'muted';
+}
+
+export function countingCopy(approval: EarlyApproval | null, counted: boolean, applied: boolean): CountingCopy | null {
+  if (applied && approval) {
+    const grade = formatGrade(approval.grade);
+    return { text: `Contando como aprovada, com ${grade}, nas horas, no progresso e no CR, até o e-Campus efetivar.`, action: 'Não contar mais', next: false, tone: 'ok' };
+  }
+  if (counted) {
+    return { text: 'Marcada para contar, mas não está contando agora: algo mudou nas notas, nas faltas ou no histórico.', action: 'Remover a marcação', next: false, tone: 'muted' };
+  }
+  if (approval) {
+    const grade = formatGrade(approval.grade);
+    return { text: `As notas já garantem a aprovação, com ${grade}. O e-Campus ainda não efetivou.`, action: 'Contar como aprovada', next: true, tone: 'ok' };
+  }
+  return null;
+}
+
+const listNames = (names: readonly string[]): string =>
+  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+
+export function countedNoteText(names: readonly string[]): string {
+  const one = names.length === 1;
+  return `${listNames(names)} ${one ? 'já entra como aprovada' : 'já entram como aprovadas'} nas horas, no progresso e no CR, até o e-Campus efetivar. Enquanto isso, o CR e o percentual são os calculados pelo app.`;
 }
 
 const RANK: Record<SummaryTone, number> = { danger: 2, warning: 1, pen: 0, ok: 0 };
