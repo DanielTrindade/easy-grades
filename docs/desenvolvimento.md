@@ -117,7 +117,7 @@ Passos do dono:
   - logout ok.
 
   Não apareceu nos dados: disciplina já lançada no histórico (o ícone EF só foi visto no reconhecimento, em semestres anteriores) e avaliação cadastrada sem nota.
-- [ ] `X-Forwarded-For` conferido em 2026-12-17 com `DIAG_IP=true`: o Cloud Run acrescenta o IP real como último item e mantém o que o cliente mandou antes. Com `TRUST_PROXY=true` o servidor pegava o primeiro (forjável). Falta, nesta ordem: deploy de `parseTrustProxy`; só então `TRUST_PROXY=1` (o código antigo lê `1` como desligado e juntaria todos no mesmo balde), `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
+- [ ] `X-Forwarded-For` conferido em 2026-12-17 com `DIAG_IP=true`: o Cloud Run acrescenta o IP real como último item e mantém o que o cliente mandou antes. Com `TRUST_PROXY=true` o servidor pegava o primeiro (forjável). Falta, nesta ordem: deploy de `parseTrustProxy` (que lê o `true` atual como 1 salto); depois `TRUST_PROXY=1`, `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
 - [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
 
 ## Implementado

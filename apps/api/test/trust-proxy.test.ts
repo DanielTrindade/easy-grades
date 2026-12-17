@@ -26,8 +26,13 @@ describe('parseTrustProxy', () => {
     for (const off of [undefined, '', 'false', '0']) expect(parseTrustProxy(off)).toBe(false);
   });
 
-  it('refuses "true" and typos instead of quietly trusting nothing or everything', () => {
-    for (const bad of ['true', 'TRUE', ' 1', '1 ', 'yes', '10', '-1']) expect(() => parseTrustProxy(bad)).toThrow(/TRUST_PROXY/);
+  it('reads the old "true" as one hop, never as trusting every hop', () => {
+    expect(trusts(parseTrustProxy('true'), 0)).toBe(true);
+    expect(trusts(parseTrustProxy('true'), 1)).toBe(false);
+  });
+
+  it('refuses typos instead of quietly trusting nothing', () => {
+    for (const bad of ['TRUE', ' 1', '1 ', 'yes', '10', '-1']) expect(() => parseTrustProxy(bad)).toThrow(/TRUST_PROXY/);
   });
 });
 
