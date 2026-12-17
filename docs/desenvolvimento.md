@@ -92,7 +92,7 @@ Core (`feat/ecampus-core`, PR #20, mergeado em 2026-12-17):
 API (`feat/ecampus-api`, em andamento):
 - [x] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`). O HTML é lido com `node-html-parser`; o cheerio foi descartado porque traz o `undici` com alertas altos na auditoria.
 - [x] Parser do HTML de notas com `node-html-parser` (`parseSemesterHtml`, `parseProfileCourse`): duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
-- [ ] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
+- [x] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
 - [ ] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML
 - [ ] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
 
