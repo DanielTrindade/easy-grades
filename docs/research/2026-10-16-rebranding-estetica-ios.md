@@ -2,7 +2,7 @@
 
 **Data:** 2026-10-16
 **Tipo:** estudo de pesquisa (nenhum código alterado)
-**Escopo:** `apps/web` (identidade "Grafite", spec `docs/superpowers/specs/2026-10-12-ux-mobile-pwa-design.md`)
+**Escopo:** `apps/web` (identidade "Grafite", a anterior à Caneta)
 
 > **Nota de contexto temporal.** O pedido fala em iOS 26, mas hoje (outubro de 2026) o sistema vigente já é o **iOS 27**, anunciado na WWDC26 (8 de junho de 2026). O iOS 27 **refina** o Liquid Glass, sem substituí-lo: a página "What's new" da Apple lista atualizações de HIG em 8 de junho de 2026 para ícones, scroll edge effects, sidebars e tab bars ([Apple, Design — What's new](https://developer.apple.com/design/whats-new/)). A imprensa relata um controle deslizante de opacidade do vidro no iOS 27 (fonte **secundária**, com versões conflitantes sobre quando ele apareceu: [BGR](https://bgr.com/2191219/ios-27-liquid-glass-fix-customization/), [Tom's Guide](https://www.tomsguide.com/phones/iphones/ios-27-has-a-bunch-of-changes-including-a-refined-liquid-glass-design-but-how-much-has-changed-from-ios-26)). Não encontrei esse controle descrito em fonte primária da Apple. Então este estudo trata "iOS 26" como a linguagem Liquid Glass em geral, com as orientações atuais da HIG (que já incorporam as revisões de 2025 e 2026).
 
