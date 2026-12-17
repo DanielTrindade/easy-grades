@@ -23,15 +23,15 @@ describe('App', () => {
     window.location.hash = '';
   });
 
-  it('shows the upload screen when nothing is stored', async () => {
+  it('shows the e-Campus sign-in when nothing is stored', async () => {
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' }, { timeout: 10000 })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
-  it('[RF-3] falls back to the upload screen when stored data is corrupted', async () => {
+  it('[RF-3] falls back to the sign-in when stored data is corrupted', async () => {
     await writeRawForTests({ version: STORAGE_VERSION, data: 42 });
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
   });
 
   it('opens the dashboard with the stored dataset', async () => {
@@ -62,7 +62,7 @@ describe('App', () => {
     expect(document.querySelector('.marker-band')).not.toHaveAttribute('data-reveal');
   });
 
-  it('[clear] confirming "Limpar dados" empties storage and returns to the upload screen', async () => {
+  it('[clear] confirming "Limpar dados" empties storage and returns to the sign-in', async () => {
     const user = userEvent.setup({ delay: null });
     await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
@@ -73,7 +73,7 @@ describe('App', () => {
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Limpar dados' }));
 
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' }, { timeout: 10000 })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
     expect(await loadDataset()).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe('App', () => {
     ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Limpar dados' }));
 
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' }, { timeout: 10000 })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
     await waitFor(async () => expect(await loadAaccActivities()).toEqual([]));
   });
 

@@ -1,14 +1,14 @@
-import type { ParseResponse } from '@easy-grades/core';
+import type { ParseResponse, SyncResult } from '@easy-grades/core';
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { UploadScreen } from '@/features/upload/UploadScreen';
+import { EntryScreen, type ReadyMeta } from '@/features/entry/EntryScreen';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
 import { clearSemesterStorage } from '@/features/semester/semester-storage';
-import { clearDataset, loadDataset, markRevealed, saveDataset, type Dataset } from '@/lib/storage';
+import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
 const Dashboard = lazy(() => import('@/components/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -31,10 +31,21 @@ export default function App() {
     };
   }, []);
 
+  const previous = state.status === 'upload' ? state.previous : null;
+
   async function handleParsed(data: ParseResponse) {
-    const previous = state.status === 'upload' ? state.previous : null;
+    setPersistence(true);
     const dataset = await saveDataset({ ...data, semester: null }, { source: 'pdf', profileCourse: null, previous });
     window.location.hash = '/visao-geral';
+    setState({ status: 'ready', dataset });
+  }
+
+  async function handleSynced(result: SyncResult, { profileCourse, ephemeral }: ReadyMeta) {
+    if (!result.curriculum) return;
+    setPersistence(!ephemeral);
+    const data = { curriculum: result.curriculum, transcript: result.transcript, semester: result.semester };
+    const dataset = await saveDataset(data, { source: 'ecampus', profileCourse, previous });
+    window.location.hash = data.semester ? '/semestre' : '/visao-geral';
     setState({ status: 'ready', dataset });
   }
 
@@ -57,8 +68,9 @@ export default function App() {
         </div>
       )}
       {state.status === 'upload' && (
-        <UploadScreen
-          onParsed={handleParsed}
+        <EntryScreen
+          onReady={handleSynced}
+          onPdf={handleParsed}
           onCancel={state.previous ? () => setState({ status: 'ready', dataset: state.previous! }) : undefined}
         />
       )}

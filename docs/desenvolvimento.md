@@ -99,7 +99,7 @@ API (`feat/ecampus-api`, PR #21, mergeado em 2026-12-17):
 Web (`feat/ecampus-web`, em andamento):
 - [x] Tokens âmbar, estado "Atenção" (`ATTENTION_STYLE`) e a quinta aba (Semestre primeiro; "Planejar" na tab bar)
 - [x] Armazenamento v2 (`datasetKey` = curso:versão, migração da v1), modo sem salvar (`setPersistence`) e o armazenamento do semestre (avaliações previstas e novidades não vistas)
-- [ ] Entrada com o e-Campus: formulário, etapas, perfis, erros e matriz ausente
+- [x] Entrada com o e-Campus: formulário, etapas reais, escolha de curso, erros, matriz ausente e o PDF como alternativa (`apps/web/src/features/entry/`)
 - [ ] Atualizar, "Atualizado em", e-Campus fora do ar e novidades
 - [ ] Tela Semestre e a sheet de detalhe
 - [ ] Página de privacidade e regras novas no `CLAUDE.md`
