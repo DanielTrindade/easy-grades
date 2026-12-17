@@ -141,6 +141,15 @@ describe('diffSync', () => {
 });
 
 describe('nowItems', () => {
+  it('reports a final already taken: nothing to do when it passed, lost when it did not', () => {
+    const passed = course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 5, mf: 5 });
+    const failed = course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 2, mf: 4 });
+    expect(nowItems(semester([passed]), null, [])).toEqual([]);
+    expect(nowItems(semester([failed]), null, [])).toEqual([
+      { courseCode: EST, courseName: 'Estatística Aplicada', tone: 'danger', text: 'Estatística Aplicada: ficou com média final 4,0, abaixo de 5.' },
+    ]);
+  });
+
   it('joins the attendance and grade risks of one course in a single sentence', () => {
     expect(nowItems(semester([sdAtRisk]), curriculum, [])).toEqual([
       { courseCode: SD, courseName: 'Sistemas Distribuídos', tone: 'warning', text: 'Sistemas Distribuídos: só pode faltar mais 1 aula e precisa de 9,3 na P3.' },

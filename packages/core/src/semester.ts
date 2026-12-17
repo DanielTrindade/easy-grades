@@ -71,6 +71,7 @@ export type Projection =
   | { kind: 'direct' }
   | { kind: 'final'; needed: number }
   | { kind: 'finalImpossible' }
+  | { kind: 'finalTaken'; finalGrade: number | null; finalMean: number; passed: boolean }
   | {
       kind: 'pending';
       mean: number | null;
@@ -104,6 +105,11 @@ export function projectGrade(course: SemesterCourse, planned: readonly PlannedEv
 
   const mean = gradedTotal / gradedWeight;
   if (mean >= DIRECT_PASS_MEAN - EPSILON) return { kind: 'direct' };
+  // The e-Campus shows PF and MF as soon as the final is graded, before the course reaches the transcript.
+  if (course.pf !== null || course.mf !== null) {
+    const finalMean = course.mf ?? (2 * mean + course.pf!) / 3;
+    return { kind: 'finalTaken', finalGrade: course.pf, finalMean, passed: finalMean >= FINAL_PASS_MEAN - EPSILON };
+  }
   // MF = (2·MEE + PF) / 3 ≥ 5, so PF ≥ 15 − 2·MEE.
   const needed = 3 * FINAL_PASS_MEAN - 2 * mean;
   if (needed > MAX_GRADE + EPSILON) return { kind: 'finalImpossible' };

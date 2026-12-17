@@ -87,7 +87,7 @@ Core (`feat/ecampus-core`, PR #20, mergeado em 2026-12-17):
   - falta não lançada continua desconhecida.
 - [x] Novidades entre atualizações e o cartão "Agora" (`packages/core/src/changes.ts`: `diffSync`, `nowItems`, `changeText`)
 - [ ] As novidades ainda não registram avaliação removida nem disciplina que sumiu do histórico; os dois casos são raros e ficaram fora de propósito.
-- [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
+- [x] `pf`/`mf` lançados antes do histórico (decidido em 2026-12-17, com um print real do dono: PF 5,00 e MF 6,77 numa disciplina ainda não efetivada). Com média abaixo de 8 e PF ou MF lançados, a projeção vira `finalTaken`: aprovado ou reprovado pela média final, sem "quanto precisa". Com MEE ≥ 8 o PF igual à MEE continua sendo a cópia do dispensado.
 
 API (`feat/ecampus-api`, PR #21, mergeado em 2026-12-17):
 - [x] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`). O HTML é lido com `node-html-parser`; o cheerio foi descartado porque traz o `undici` com alertas altos na auditoria.

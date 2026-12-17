@@ -128,6 +128,10 @@ function riskItem(course: SemesterCourse, curriculum: Curriculum | null): NowIte
 
   const presence = attendance(course.absences, curriculum ? courseHours(curriculum, course.code) : null);
   if (presence.tone === 'danger') return item('danger', 'passou do limite de faltas');
+  const projection = projectGrade(course);
+  if (projection.kind === 'finalTaken' && !projection.passed) {
+    return item('danger', `ficou com média final ${tenth(projection.finalMean)}, abaixo de 5`);
+  }
   const gradeRisk = gradeRiskText(course);
   if (gradeRisk === 'lost') return item('danger', 'não dá mais para aprovar, nem com 10 na final');
 

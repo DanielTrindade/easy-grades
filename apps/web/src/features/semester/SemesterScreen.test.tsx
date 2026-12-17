@@ -113,10 +113,30 @@ describe('SemesterScreen', () => {
     await user.click(await screen.findByRole('button', { name: /Sistemas Distribuídos/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Sistemas Distribuídos' });
     expect(sheet).toHaveTextContent('12 de 15');
-    expect(sheet).toHaveTextContent('Média hoje');
+    expect(sheet).toHaveTextContent('Média das avaliações');
     expect(within(sheet).getByText('P3').closest('li')).toHaveTextContent('precisa 9,3');
     expect(sheet).toHaveTextContent('Para passar direto (média 8): 9,3 na P3.');
     expect(sheet).toHaveTextContent('Se a média ficar abaixo de 8, vai para a final e precisa de 15 − 2 × média nela.');
+  });
+
+  it('shows a final already taken as its result, with nothing left to plan', async () => {
+    const user = userEvent.setup();
+    const taken = course('ICC312', 'Sistemas Distribuídos', {
+      absences: 4,
+      evaluations: [graded(1, 3, 6.5), graded(2, 3, 6), graded(3, 4, 9.78)],
+      mee: 7.66,
+      pf: 5,
+      mf: 6.77,
+    });
+    renderScreen({ semester: { ...semester, courses: [taken] } });
+    const row = await screen.findByRole('button', { name: /Sistemas Distribuídos/ });
+    expect(row).toHaveTextContent('6,8');
+    expect(row).toHaveTextContent('aprovado na final');
+    expect(row).not.toHaveTextContent('precisa');
+    await user.click(row);
+    const sheet = await screen.findByRole('dialog', { name: 'Sistemas Distribuídos' });
+    expect(sheet).toHaveTextContent('Fez a final (5,0) e passou com média final 6,8.');
+    expect(within(sheet).queryByLabelText('Peso da avaliação prevista')).not.toBeInTheDocument();
   });
 
   it('adds a planned evaluation and recomputes the projection', async () => {

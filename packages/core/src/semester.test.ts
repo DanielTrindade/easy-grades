@@ -69,6 +69,18 @@ describe('ceilTenth', () => {
 });
 
 describe('projectGrade', () => {
+  it('reports a final already taken from the posted PF and MF instead of the grade still needed', () => {
+    const taken = course([graded(3, 6.5), graded(3, 6, 2), graded(4, 9.78, 3)], { mee: 7.66, pf: 5, mf: 6.77 });
+    expect(projectGrade(taken)).toEqual({ kind: 'finalTaken', finalGrade: 5, finalMean: 6.77, passed: true });
+    const noMf = course([graded(1, 4), graded(1, 6, 2)], { pf: 2 });
+    expect(projectGrade(noMf)).toMatchObject({ kind: 'finalTaken', finalGrade: 2, passed: false });
+    expect((projectGrade(noMf) as { finalMean: number }).finalMean).toBeCloseTo(4);
+  });
+
+  it('keeps a direct pass when the e-Campus copies an exempt MEE into the PF', () => {
+    expect(projectGrade(course([graded(1, 9), graded(1, 8.6, 2)], { mee: 8.8, pf: 8.8, mf: 8.8 }))).toEqual({ kind: 'direct' });
+  });
+
   it('projects the grade needed in a registered pending evaluation', () => {
     expect(projectGrade(course([graded(1, 6.5), graded(1, 7, 2), pending(2)]))).toEqual({
       kind: 'pending',

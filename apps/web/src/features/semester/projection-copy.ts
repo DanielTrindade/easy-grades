@@ -64,6 +64,10 @@ export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEv
       return { mean, text: 'aprovado direto', tone: 'ok' };
     case 'finalImpossible':
       return { mean, text: 'não dá mais', tone: 'danger' };
+    case 'finalTaken':
+      return projection.passed
+        ? { mean: tenth(projection.finalMean), text: 'aprovado na final', tone: 'ok' }
+        : { mean: tenth(projection.finalMean), text: 'reprovado na final', tone: 'danger' };
     case 'final':
       if (projection.needed === 0) return { mean, text: 'final: passa com qualquer nota', tone: 'pen' };
       return { mean, text: `final: precisa ${tenth(projection.needed)}`, tone: projection.needed >= DIRECT_PASS_MEAN ? 'warning' : 'pen' };
@@ -98,6 +102,13 @@ export function projectionLines(
       return [`Vai para a final e precisa de ${tenth(projection.needed)} nela.`];
     case 'finalImpossible':
       return ['Não dá mais para aprovar, nem com 10 na final.'];
+    case 'finalTaken': {
+      const exam = projection.finalGrade === null ? 'Fez a final' : `Fez a final (${tenth(projection.finalGrade)})`;
+      const finalMean = tenth(projection.finalMean);
+      return projection.passed
+        ? [`${exam} e passou com média final ${finalMean}.`]
+        : [`${exam} e ficou com média final ${finalMean}, abaixo de ${FINAL_PASS_MEAN}.`];
+    }
     case 'pending':
       if (projection.guaranteed) return ['Passa direto mesmo sem nota nas que faltam.'];
       if (projection.directImpossible) return [`Passar direto não dá mais; ${final}`];

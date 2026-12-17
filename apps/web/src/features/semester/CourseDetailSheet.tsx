@@ -1,4 +1,4 @@
-import { DIRECT_PASS_MEAN, attendance, projectGrade, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
+import { DIRECT_PASS_MEAN, attendance, projectGrade, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
 import { Target, TriangleAlert, X } from 'lucide-react';
 import { useId, useState, type FormEvent, type RefObject } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
@@ -10,7 +10,15 @@ import { Label } from '@/components/ui/label';
 import { formatGrade } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
-import { attendanceSummary, gradeSummary, projectionLines, tenth, weightText } from './projection-copy';
+import {
+  attendanceSummary,
+  gradeSummary,
+  projectionLines,
+  tenth,
+  weightText,
+  type AttendanceSummary,
+  type SummaryTone,
+} from './projection-copy';
 import { TONE_TEXT } from './tone';
 import { ToneIcon } from './ToneIcon';
 
@@ -48,100 +56,131 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
   const grade = gradeSummary(course, planned, overLimit);
   const projection = projectGrade(course, planned);
   const reachable = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed && !overLimit;
-  const needed = reachable ? projection.neededForDirect : null;
-  const graded = course.evaluations.filter((evaluation) => evaluation.grade !== null).length;
-  const { limit } = attendance(course.absences, hours);
-  // Planned evaluations have no identity beyond their place in the list, which is also how they are named.
-  const plannedRows = planned.map((item, index) => ({ item, index, label: `Prevista ${index + 1}` }));
+  const canPlan = !course.posted && projection.kind !== 'finalTaken' && course.evaluations.length + planned.length < MAX_EVALUATIONS;
 
   return (
     <div className="grid gap-5 pb-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="grid content-start gap-1 rounded-group bg-surface p-3.5">
-          <p className="text-caption text-ink-muted">Faltas</p>
-          <p className={cn('flex items-baseline gap-1.5 heading-ink text-title2 tabular-nums', TONE_TEXT[presence.tone])}>
-            <ToneIcon tone={presence.tone} className="size-4 self-center" />
-            {course.absences ?? '—'}
-            {limit !== null && course.absences !== null && <span className="text-subhead text-ink-muted"> de {limit}</span>}
-          </p>
-          {presence.used !== null && presence.total !== null && <AbsenceDots used={presence.used} total={presence.total} tone={presence.tone} />}
-          <p className="text-footnote text-ink-muted">{presence.text}</p>
-        </div>
-        <div className="grid content-start gap-1 rounded-group bg-surface p-3.5">
-          <p className="text-caption text-ink-muted">Média hoje</p>
-          <p className="heading-ink text-title2 tabular-nums">{grade.mean ?? '—'}</p>
-          <p className="text-footnote text-ink-muted">
-            {graded} de {course.evaluations.length} notas lançadas
-          </p>
-        </div>
+      <SummaryCards course={course} hours={hours} presence={presence} />
+      <EvaluationList
+        course={course}
+        planned={planned}
+        needed={reachable ? projection.neededForDirect : null}
+        onRemove={(index) => onPlannedChange(course, planned.filter((_, position) => position !== index))}
+      />
+      <ProjectionNote lines={projectionLines(course, planned, projection, overLimit)} tone={grade.tone} />
+      {canPlan && <PlannedForm onAdd={(weight) => onPlannedChange(course, [...planned, { weight }])} />}
+    </div>
+  );
+}
+
+interface SummaryCardsProps {
+  course: SemesterCourse;
+  hours: number | null;
+  presence: AttendanceSummary;
+}
+
+function SummaryCards({ course, hours, presence }: SummaryCardsProps) {
+  const { limit } = attendance(course.absences, hours);
+  const mean = weightedMean(course.evaluations);
+  const graded = course.evaluations.filter((evaluation) => evaluation.grade !== null).length;
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <div className="grid content-start gap-1 rounded-group bg-surface p-3.5">
+        <p className="text-caption text-ink-muted">Faltas</p>
+        <p className={cn('flex items-baseline gap-1.5 heading-ink text-title2 tabular-nums', TONE_TEXT[presence.tone])}>
+          <ToneIcon tone={presence.tone} className="size-4 self-center" />
+          {course.absences ?? '—'}
+          {limit !== null && course.absences !== null && <span className="text-subhead text-ink-muted"> de {limit}</span>}
+        </p>
+        {presence.used !== null && presence.total !== null && <AbsenceDots used={presence.used} total={presence.total} tone={presence.tone} />}
+        <p className="text-footnote text-ink-muted">{presence.text}</p>
       </div>
+      <div className="grid content-start gap-1 rounded-group bg-surface p-3.5">
+        <p className="text-caption text-ink-muted">Média das avaliações</p>
+        <p className="heading-ink text-title2 tabular-nums">{mean === null ? '—' : tenth(mean)}</p>
+        <p className="text-footnote text-ink-muted">
+          {graded} de {course.evaluations.length} notas lançadas
+        </p>
+      </div>
+    </div>
+  );
+}
 
-      <ListGroup heading="Avaliações" headingLevel={3} meta="média ponderada pelos pesos">
-        {course.evaluations.map((evaluation) => (
-          <ListGroupRow key={evaluation.index}>
-            <span className="grid flex-1">
-              <span className="text-callout font-semibold">P{evaluation.index}</span>
-              <span className="text-footnote text-ink-muted">
-                peso {weightText(evaluation.weight)}
-                {evaluation.grade === null && ' · ainda sem nota'}
-              </span>
-            </span>
-            {evaluation.grade !== null ? (
-              <span className="heading-ink text-headline tabular-nums">{formatGrade(evaluation.grade)}</span>
-            ) : (
-              needed !== null && <NeededBadge needed={needed} />
-            )}
-          </ListGroupRow>
-        ))}
-        {plannedRows.map(({ item, index, label }) => (
-          <ListGroupRow key={label}>
-            <span className="grid flex-1">
-              <span className="text-callout font-semibold">{label}</span>
-              <span className="text-footnote text-ink-muted">peso {weightText(item.weight)} · prevista por você</span>
-            </span>
-            {needed !== null && <NeededBadge needed={needed} />}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-11 text-ink-muted"
-              aria-label={`Remover ${label.toLowerCase()}`}
-              onClick={() => onPlannedChange(course, planned.filter((_, position) => position !== index))}
-            >
-              <X aria-hidden />
-            </Button>
-          </ListGroupRow>
-        ))}
-        {course.pf !== null && (
-          <ListGroupRow>
-            <span className="flex-1 text-callout font-semibold">Prova final</span>
-            <span className="heading-ink text-headline tabular-nums">{formatGrade(course.pf)}</span>
-          </ListGroupRow>
-        )}
-        {course.mf !== null && (
-          <ListGroupRow>
-            <span className="flex-1 text-callout font-semibold">Média final</span>
-            <span className="heading-ink text-headline tabular-nums">{formatGrade(course.mf)}</span>
-          </ListGroupRow>
-        )}
-      </ListGroup>
+interface EvaluationListProps {
+  course: SemesterCourse;
+  planned: readonly PlannedEvaluation[];
+  needed: number | null;
+  onRemove: (index: number) => void;
+}
 
-      <div className="grid gap-1.5 rounded-group bg-surface p-4">
-        {projectionLines(course, planned, projection, overLimit).map((line, index) =>
-          index === 0 ? (
-            <p key={line} className={cn('flex gap-1.5 text-callout', TONE_TEXT[grade.tone])}>
-              <ToneIcon tone={grade.tone} className="mt-1" />
-              {line}
-            </p>
+function EvaluationList({ course, planned, needed, onRemove }: EvaluationListProps) {
+  // Planned evaluations have no identity beyond their place in the list, which is also how they are named.
+  const plannedRows = planned.map((item, index) => ({ item, index, label: `Prevista ${index + 1}` }));
+  return (
+    <ListGroup heading="Avaliações" headingLevel={3} meta="média ponderada pelos pesos">
+      {course.evaluations.map((evaluation) => (
+        <ListGroupRow key={evaluation.index}>
+          <span className="grid flex-1">
+            <span className="text-callout font-semibold">P{evaluation.index}</span>
+            <span className="text-footnote text-ink-muted">
+              peso {weightText(evaluation.weight)}
+              {evaluation.grade === null && ' · ainda sem nota'}
+            </span>
+          </span>
+          {evaluation.grade !== null ? (
+            <span className="heading-ink text-headline tabular-nums">{formatGrade(evaluation.grade)}</span>
           ) : (
-            <p key={line} className="text-footnote text-ink-muted">
-              {line}
-            </p>
-          ),
-        )}
-      </div>
+            needed !== null && <NeededBadge needed={needed} />
+          )}
+        </ListGroupRow>
+      ))}
+      {plannedRows.map(({ item, index, label }) => (
+        <ListGroupRow key={label}>
+          <span className="grid flex-1">
+            <span className="text-callout font-semibold">{label}</span>
+            <span className="text-footnote text-ink-muted">peso {weightText(item.weight)} · prevista por você</span>
+          </span>
+          {needed !== null && <NeededBadge needed={needed} />}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 text-ink-muted"
+            aria-label={`Remover ${label.toLowerCase()}`}
+            onClick={() => onRemove(index)}
+          >
+            <X aria-hidden />
+          </Button>
+        </ListGroupRow>
+      ))}
+      {course.pf !== null && <ResultRow label="Prova final" value={course.pf} />}
+      {course.mf !== null && <ResultRow label="Média final" value={course.mf} />}
+    </ListGroup>
+  );
+}
 
-      {!course.posted && course.evaluations.length + planned.length < MAX_EVALUATIONS && (
-        <PlannedForm onAdd={(weight) => onPlannedChange(course, [...planned, { weight }])} />
+function ResultRow({ label, value }: { label: string; value: number }) {
+  return (
+    <ListGroupRow>
+      <span className="flex-1 text-callout font-semibold">{label}</span>
+      <span className="heading-ink text-headline tabular-nums">{formatGrade(value)}</span>
+    </ListGroupRow>
+  );
+}
+
+function ProjectionNote({ lines, tone }: { lines: string[]; tone: SummaryTone }) {
+  return (
+    <div className="grid gap-1.5 rounded-group bg-surface p-4">
+      {lines.map((line, index) =>
+        index === 0 ? (
+          <p key={line} className={cn('flex gap-1.5 text-callout', TONE_TEXT[tone])}>
+            <ToneIcon tone={tone} className="mt-1" />
+            {line}
+          </p>
+        ) : (
+          <p key={line} className="text-footnote text-ink-muted">
+            {line}
+          </p>
+        ),
       )}
     </div>
   );
