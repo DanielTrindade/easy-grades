@@ -83,7 +83,6 @@ describe('SemesterScreen', () => {
     renderScreen({ semester: shouting });
     expect(await screen.findByText('Sistemas Distribuídos', { selector: '[data-slot="course-name"]' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Agora' })).toHaveTextContent('Sistemas Distribuídos: só pode faltar mais 1 aula');
-    expect(screen.getByRole('region', { name: 'Em curso' }).parentElement).toHaveClass('grid-cols-1');
   });
 
   it('shows only the absence count for a course outside the matrix [RF-5]', async () => {

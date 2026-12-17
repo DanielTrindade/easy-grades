@@ -1,7 +1,7 @@
 import type { Change, Semester } from '@easy-grades/core';
 import { toTitleCase } from '@/lib/format';
 
-// The e-Campus prints course names in capitals; the app shows them in title case everywhere.
+// The e-Campus prints course names in capitals.
 export const withTitledNames = (semester: Semester): Semester => ({
   ...semester,
   courses: semester.courses.map((course) => ({ ...course, name: toTitleCase(course.name) })),

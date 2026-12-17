@@ -79,6 +79,8 @@ export function diffSync(prev: SyncSnapshot | null, next: SyncSnapshot): Change[
 
 export interface NowItem {
   courseCode: string;
+  /** The text starts with it, so the screen can set the name apart. */
+  courseName: string;
   tone: Exclude<RiskTone, 'ok'> | 'news';
   text: string;
 }
@@ -117,7 +119,12 @@ function gradeRiskText(course: SemesterCourse): { text: string; direct: boolean 
 
 function riskItem(course: SemesterCourse, curriculum: Curriculum | null): NowItem | null {
   if (course.posted) return null;
-  const item = (tone: NowItem['tone'], text: string): NowItem => ({ courseCode: course.code, tone, text: sentence(course.name, text) });
+  const item = (tone: NowItem['tone'], text: string): NowItem => ({
+    courseCode: course.code,
+    courseName: course.name,
+    tone,
+    text: sentence(course.name, text),
+  });
 
   const presence = attendance(course.absences, curriculum ? courseHours(curriculum, course.code) : null);
   if (presence.tone === 'danger') return item('danger', 'passou do limite de faltas');
@@ -161,7 +168,7 @@ export function nowItems(semester: Semester, curriculum: Curriculum | null, chan
   for (const change of changes) {
     if (seenNews.has(change.courseCode)) continue;
     seenNews.add(change.courseCode);
-    ordered.push({ courseCode: change.courseCode, tone: 'news', text: changeText(change) });
+    ordered.push({ courseCode: change.courseCode, courseName: change.courseName, tone: 'news', text: changeText(change) });
   }
   return ordered.slice(0, MAX_NOW_ITEMS);
 }

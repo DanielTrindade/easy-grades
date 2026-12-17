@@ -133,3 +133,4 @@ Passos do dono:
 | 2026-10-19 | Matriz curricular lida direto do e-Campus público; o aluno envia só o histórico | #18 |
 | 2026-10-21 | Export do fluxograma em PNG de alta resolução | #19 |
 | 2026-12-17 | Entrar com o e-Campus: domínio do semestre e novidades, rota de sincronização sem estado, login, Atualizar, tela Semestre e privacidade. Ficam em andamento só os passos do dono e a decisão sobre `pf`/`mf` | #20, #21, #22 |
+| 2026-12-17 | Semestre no celular: sem transbordar a largura, nomes sem caixa alta, nota acima da situação | #23 |

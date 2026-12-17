@@ -1,5 +1,6 @@
 import type { Change } from '@easy-grades/core';
 import { markUnseen, reconcilePlanned } from '@/features/semester/semester-storage';
+import { withTitledChanges } from '@/features/semester/titled-names';
 import { formatShortDate, toTitleCase } from '@/lib/format';
 import { saveDataset, type Dataset } from '@/lib/storage';
 import { mergeRefresh } from './merge-refresh';
@@ -19,7 +20,8 @@ export interface AppliedRefresh {
 export async function applyRefresh(before: Dataset, { result, profileCourse }: SyncOutcome): Promise<AppliedRefresh | null> {
   const merged = mergeRefresh(before.data, result);
   if (!merged) return null;
-  const { data, changes, semesterKept } = merged;
+  const { data, semesterKept } = merged;
+  const changes = withTitledChanges(merged.changes);
   const dataset = await saveDataset(data, { source: 'ecampus', profileCourse, previous: before });
   await markUnseen(changes.map((change) => change.courseCode));
   const retired = new Set(data.semester ? await reconcilePlanned(data.semester) : []);
