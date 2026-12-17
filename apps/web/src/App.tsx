@@ -1,13 +1,16 @@
-import type { ParseResponse, SyncResult } from '@easy-grades/core';
+import { ERROR_MESSAGES, type Change, type ParseResponse, type SyncResult } from '@easy-grades/core';
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { toast } from 'sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { EntryScreen, type ReadyMeta } from '@/features/entry/EntryScreen';
+import { mergeRefresh } from '@/features/entry/merge-refresh';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
-import { clearSemesterStorage } from '@/features/semester/semester-storage';
+import { clearSemesterStorage, loadUnseen, reconcilePlanned, saveUnseen } from '@/features/semester/semester-storage';
+import { formatShortDate } from '@/lib/format';
 import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
@@ -20,6 +23,7 @@ type AppState =
 
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
+  const [lastSync, setLastSync] = useState<{ since: string; changes: Change[] } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,9 +53,33 @@ export default function App() {
     setState({ status: 'ready', dataset });
   }
 
+  async function handleRefreshed(result: SyncResult, profileCourse: string | null) {
+    if (state.status !== 'ready') return;
+    const before = state.dataset;
+    const merged = mergeRefresh(before.data, result);
+    if (!merged) {
+      toast.error(ERROR_MESSAGES.CURRICULUM_NOT_FOUND);
+      return;
+    }
+    const { data, changes } = merged;
+    const dataset = await saveDataset(data, { source: 'ecampus', profileCourse, previous: before });
+    if (changes.length > 0) {
+      const unseen = new Set([...(await loadUnseen()), ...changes.map((change) => change.courseCode)]);
+      await saveUnseen([...unseen].slice(0, 30));
+    }
+    const retired = data.semester ? await reconcilePlanned(data.semester) : [];
+    setState({ status: 'ready', dataset });
+    setLastSync({ since: before.savedAt, changes });
+    if (changes.length === 0) toast(`Tudo em dia desde ${formatShortDate(before.savedAt)}.`);
+    const retiredCodes = new Set(retired);
+    const names = data.semester?.courses.filter((course) => retiredCodes.has(course.code)).map((course) => course.name) ?? [];
+    if (names.length > 0) toast(`O e-Campus cadastrou novas avaliações em ${names.join(', ')}; suas previsões foram removidas.`);
+  }
+
   async function handleClear() {
     // Registered activities and the saved plan are per browser too, so "Limpar dados" removes them with the dataset.
     await Promise.all([clearDataset(), clearAaccActivities(), clearPlan(), clearSemesterStorage()]);
+    setLastSync(null);
     setState({ status: 'upload', previous: null });
   }
 
@@ -89,6 +117,8 @@ export default function App() {
               onNewUpload={() => setState({ status: 'upload', previous: state.dataset })}
               onClear={handleClear}
               onResetDataset={clearDataset}
+              onRefreshed={handleRefreshed}
+              lastSync={lastSync}
             />
           </Suspense>
         </ErrorBoundary>

@@ -1,4 +1,7 @@
+import type { Change, SyncResult } from '@easy-grades/core';
+import { RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { BrandMark } from '@/components/BrandMark';
 import { ClearDataDialog } from '@/components/ClearDataDialog';
 import { CompactHeader } from '@/components/CompactHeader';
@@ -10,15 +13,19 @@ import { SectionNav } from '@/components/SectionNav';
 import { TabBar } from '@/components/TabBar';
 import { Button } from '@/components/ui/button';
 import { CoursesScreen } from '@/features/courses/CoursesScreen';
+import { RefreshSheet } from '@/features/entry/RefreshSheet';
 import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { PlanningScreen } from '@/features/planning/PlanningScreen';
+import { ChangesCard } from '@/features/semester/ChangesCard';
 import { SemesterScreen } from '@/features/semester/SemesterScreen';
 import { datasetKey, type Dataset } from '@/lib/storage';
 import { useAnalysis, type Analysis } from '@/lib/use-analysis';
 import { VIEW_LABELS, useHashView, type View } from '@/lib/use-hash-view';
+import { formatShortDate, formatUpdatedAt } from '@/lib/format';
 import { useInView } from '@/lib/use-in-view';
 import { useInstallApp } from '@/lib/use-install-app';
 import { useMediaQuery } from '@/lib/use-media-query';
+import { useOnline } from '@/lib/use-online';
 import { cn } from '@/lib/utils';
 
 // React Flow is the heaviest dependency: load it only when the flowchart is opened.
@@ -32,9 +39,12 @@ interface DashboardProps {
   onClear: () => void;
   /** Crash recovery: removes only the parsed PDF data, never the activities the student registered. */
   onResetDataset: () => void | Promise<void>;
+  onRefreshed: (result: SyncResult, profileCourse: string | null) => void | Promise<void>;
+  /** What the last refresh of this session brought, for the "Novidades" card. */
+  lastSync: { since: string; changes: Change[] } | null;
 }
 
-export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDataset }: DashboardProps) {
+export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDataset, onRefreshed, lastSync }: DashboardProps) {
   const view = useHashView();
   const desktop = useMediaQuery('(min-width: 768px)');
   const wide = useMediaQuery('(min-width: 1024px)');
@@ -43,7 +53,8 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
   const title = VIEW_LABELS[view];
   const { curriculum } = dataset.data;
   const analysis = useAnalysis(dataset.data);
-  const context = `${curriculum.courseName}, currículo ${curriculum.version}`;
+  const updated = dataset.source === 'ecampus' ? ` · atualizado ${formatUpdatedAt(dataset.savedAt)}` : '';
+  const context = `${curriculum.courseName}, currículo ${curriculum.version}${updated}`;
   // On a phone the flowchart canvas needs the height, so its title lives in the compact header instead.
   const compactOnly = !desktop && view === 'fluxograma';
   const compactHeaderVisible = compactOnly || !titleInView;
@@ -53,6 +64,26 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
   const install = useInstallApp();
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const iosInstallOpenerRef = useRef<HTMLElement | null>(null);
+  const online = useOnline();
+  const [refreshOpen, setRefreshOpen] = useState(false);
+  const refreshOpenerRef = useRef<HTMLElement | null>(null);
+
+  function openRefresh(opener: HTMLElement) {
+    refreshOpenerRef.current = opener;
+    setRefreshOpen(true);
+  }
+
+  function handleUnavailable() {
+    setRefreshOpen(false);
+    toast(`O e-Campus não respondeu. Seus dados de ${formatShortDate(dataset.savedAt)} continuam aqui.`, {
+      action: { label: 'Tentar', onClick: () => setRefreshOpen(true) },
+    });
+  }
+
+  async function handleSynced(result: SyncResult, profileCourse: string | null) {
+    setRefreshOpen(false);
+    await onRefreshed(result, profileCourse);
+  }
 
   function openClear(opener: HTMLElement) {
     clearOpenerRef.current = opener;
@@ -78,6 +109,8 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
     <OptionsMenu
       onNewUpload={onNewUpload}
       onClearData={openClear}
+      onRefresh={openRefresh}
+      refreshDisabled={!online}
       install={installOption}
       showActions={!wide}
       // Never glass on glass: on mobile the trigger floats right on top of the compact header whenever it shows.
@@ -95,6 +128,10 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
             <div className="ml-auto flex items-center gap-1">
               {wide && (
                 <>
+                  <Button variant="ghost" size="sm" disabled={!online} onClick={(event) => openRefresh(event.currentTarget)}>
+                    <RefreshCw aria-hidden data-icon="inline-start" />
+                    Atualizar
+                  </Button>
                   <Button variant="ghost" size="sm" onClick={onNewUpload}>
                     Novo upload
                   </Button>
@@ -123,9 +160,23 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
       )}
       <ClearDataDialog open={clearOpen} onOpenChange={setClearOpen} onConfirm={onClear} openerRef={clearOpenerRef} />
       <IosInstallDialog open={iosInstallOpen} onOpenChange={setIosInstallOpen} openerRef={iosInstallOpenerRef} />
+      <RefreshSheet
+        open={refreshOpen}
+        onOpenChange={setRefreshOpen}
+        lastUpdated={dataset.savedAt}
+        profileCourse={dataset.profileCourse}
+        onSynced={handleSynced}
+        onUnavailable={handleUnavailable}
+        returnFocusRef={refreshOpenerRef}
+      />
 
       <main className="mx-auto max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(var(--bottom-chrome)+2rem+env(safe-area-inset-bottom))] md:pt-8">
         {!compactOnly && <PageTitle title={title} context={context} titleRef={setTitleEl} className="mb-8 pr-14 md:pr-0" />}
+        {view === 'visao-geral' && lastSync && lastSync.changes.length > 0 && (
+          <div className="mb-6">
+            <ChangesCard since={lastSync.since} changes={lastSync.changes} />
+          </div>
+        )}
         <ViewScreen view={view} dataset={dataset} analysis={analysis} onRevealed={onRevealed} onResetDataset={onResetDataset} />
       </main>
 

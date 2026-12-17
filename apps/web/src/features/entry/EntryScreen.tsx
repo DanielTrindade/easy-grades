@@ -34,8 +34,10 @@ export function EntryScreen({ onReady, onPdf, onCancel }: EntryScreenProps) {
   const [mode, setMode] = useState<'ecampus' | 'pdf'>('ecampus');
   const ephemeral = useRef(false);
   const online = useOnline();
-  const { state, start, choose, cancel } = useEcampusSync(null, (result, profileCourse) => {
-    if (result.curriculum) void onReady(result, { profileCourse, ephemeral: ephemeral.current });
+  const { state, start, choose, cancel } = useEcampusSync(null, {
+    onDone: (result, profileCourse) => {
+      if (result.curriculum) void onReady(result, { profileCourse, ephemeral: ephemeral.current });
+    },
   });
 
   if (mode === 'pdf') return <UploadScreen onParsed={onPdf} onCancel={onCancel} onEcampus={() => setMode('ecampus')} />;

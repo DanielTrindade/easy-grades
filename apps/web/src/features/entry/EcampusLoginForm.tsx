@@ -25,18 +25,122 @@ interface EcampusLoginFormProps {
 
 const FIELD = 'h-12 text-body md:text-body';
 
+function FieldError({ id, message }: { id: string; message: string | null }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="pl-4 text-footnote text-danger">
+      {message}
+    </p>
+  );
+}
+
+function LockNotice({ message }: { message: string }) {
+  const Icon = ATTENTION_STYLE.icon;
+  return (
+    <p role="alert" className={cn('flex gap-2.5 rounded-group p-4 text-subhead', ATTENTION_STYLE.badge)}>
+      <Icon aria-hidden className={cn('mt-0.5 size-5 shrink-0', ATTENTION_STYLE.iconColor)} />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+interface PasswordFieldProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  error: string | null;
+  disabled: boolean;
+}
+
+function PasswordField({ id, value, onChange, error, disabled }: PasswordFieldProps) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id} className="text-subhead">
+        Senha do e-Campus
+      </Label>
+      <div className="relative">
+        <Input
+          id={id}
+          name="password"
+          type={shown ? 'text' : 'password'}
+          className={cn(FIELD, 'pr-12')}
+          autoComplete="current-password"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          disabled={disabled}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="absolute top-1/2 right-1 size-11 -translate-y-1/2 text-ink-muted"
+          aria-label={shown ? 'Ocultar senha' : 'Mostrar senha'}
+          onClick={() => setShown((current) => !current)}
+        >
+          {shown ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
+        </Button>
+      </div>
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
+
+interface NoSaveOptionProps {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled: boolean;
+}
+
+function NoSaveOption({ id, checked, onChange, disabled }: NoSaveOptionProps) {
+  return (
+    <div className="flex items-start gap-3">
+      <Checkbox
+        id={id}
+        className="mt-0.5 size-5"
+        checked={checked}
+        onCheckedChange={(value) => onChange(value === true)}
+        aria-describedby={`${id}-help`}
+        disabled={disabled}
+      />
+      <div className="grid gap-0.5">
+        <Label htmlFor={id} className="text-subhead font-normal">
+          Não salvar neste aparelho
+        </Label>
+        <p id={`${id}-help`} className="text-footnote text-ink-muted">
+          Para computador compartilhado: os dados somem ao fechar a aba.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function PrivacyNotice() {
+  return (
+    <p className="flex gap-2.5 text-footnote text-ink-muted">
+      <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>
+        Sua senha vai direto ao e-Campus e não fica guardada. A UFAM não autoriza apps de terceiros: use por sua conta.{' '}
+        <a href="#/privacidade" className="font-semibold text-pen-ink underline-offset-2 hover:underline">
+          Como tratamos seus dados
+        </a>
+      </span>
+    </p>
+  );
+}
+
 export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: EcampusLoginFormProps) {
   const id = useId();
   const [cpf, setCpf] = useState('');
   const [senha, setSenha] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [ephemeral, setEphemeral] = useState(false);
   const [cpfError, setCpfError] = useState<string | null>(null);
-
-  const passwordError = error?.code === 'ECAMPUS_AUTH' ? error.message : null;
-  const lockError = error?.code === 'ECAMPUS_LOCK_GUARD' ? error.message : null;
-  const otherError = error && !passwordError && !lockError ? error.message : null;
-  const AttentionIcon = ATTENTION_STYLE.icon;
+  const lockMessage = error?.code === 'ECAMPUS_LOCK_GUARD' ? error.message : null;
+  const passwordMessage = error?.code === 'ECAMPUS_AUTH' ? error.message : null;
+  const otherMessage = error && !lockMessage && !passwordMessage ? error.message : null;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,12 +154,7 @@ export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: Eca
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-busy={busy} className="grid gap-4">
-      {lockError && (
-        <p role="alert" className={cn('flex gap-2.5 rounded-group p-4 text-subhead', ATTENTION_STYLE.badge)}>
-          <AttentionIcon aria-hidden className={cn('mt-0.5 size-5 shrink-0', ATTENTION_STYLE.iconColor)} />
-          <span>{lockError}</span>
-        </p>
-      )}
+      {lockMessage && <LockNotice message={lockMessage} />}
 
       <div className="grid gap-2">
         <Label htmlFor={`${id}-cpf`} className="text-subhead">
@@ -73,72 +172,16 @@ export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: Eca
           aria-describedby={cpfError ? `${id}-cpf-error` : undefined}
           disabled={busy}
         />
-        {cpfError && (
-          <p id={`${id}-cpf-error`} className="pl-4 text-footnote text-danger">
-            {cpfError}
-          </p>
-        )}
+        <FieldError id={`${id}-cpf-error`} message={cpfError} />
       </div>
 
-      <div className="grid gap-2">
-        <Label htmlFor={`${id}-senha`} className="text-subhead">
-          Senha do e-Campus
-        </Label>
-        <div className="relative">
-          <Input
-            id={`${id}-senha`}
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            className={cn(FIELD, 'pr-12')}
-            autoComplete="current-password"
-            value={senha}
-            onChange={(event) => setSenha(event.target.value)}
-            aria-invalid={passwordError ? true : undefined}
-            aria-describedby={passwordError ? `${id}-senha-error` : undefined}
-            disabled={busy}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute top-1/2 right-1 size-11 -translate-y-1/2 text-ink-muted"
-            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-            onClick={() => setShowPassword((shown) => !shown)}
-          >
-            {showPassword ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
-          </Button>
-        </div>
-        {passwordError && (
-          <p id={`${id}-senha-error`} className="pl-4 text-footnote text-danger">
-            {passwordError}
-          </p>
-        )}
-      </div>
+      <PasswordField id={`${id}-senha`} value={senha} onChange={setSenha} error={passwordMessage} disabled={busy} />
 
-      {variant === 'entry' && (
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id={`${id}-efemero`}
-            className="mt-0.5 size-5"
-            checked={ephemeral}
-            onCheckedChange={(checked) => setEphemeral(checked === true)}
-            aria-describedby={`${id}-efemero-ajuda`}
-            disabled={busy}
-          />
-          <div className="grid gap-0.5">
-            <Label htmlFor={`${id}-efemero`} className="text-subhead font-normal">
-              Não salvar neste aparelho
-            </Label>
-            <p id={`${id}-efemero-ajuda`} className="text-footnote text-ink-muted">
-              Para computador compartilhado: os dados somem ao fechar a aba.
-            </p>
-          </div>
-        </div>
-      )}
+      {variant === 'entry' && <NoSaveOption id={`${id}-nosave`} checked={ephemeral} onChange={setEphemeral} disabled={busy} />}
 
-      {otherError && (
+      {otherMessage && (
         <p role="alert" className="rounded-group bg-danger/10 p-4 text-subhead text-danger">
-          {otherError}
+          {otherMessage}
         </p>
       )}
 
@@ -147,15 +190,7 @@ export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: Eca
         <span className="text-headline">{variant === 'refresh' ? 'Atualizar agora' : 'Entrar com o e-Campus'}</span>
       </Button>
 
-      <p className="flex gap-2.5 text-footnote text-ink-muted">
-        <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>
-          Sua senha vai direto ao e-Campus e não fica guardada. A UFAM não autoriza apps de terceiros: use por sua conta.{' '}
-          <a href="#/privacidade" className="font-semibold text-pen-ink underline-offset-2 hover:underline">
-            Como tratamos seus dados
-          </a>
-        </span>
-      </p>
+      <PrivacyNotice />
     </form>
   );
 }

@@ -18,13 +18,18 @@ interface Credentials {
  * Runs the sign-in. The password lives in a ref only while a sync or a profile choice needs it and is dropped as
  * soon as the sync ends, fails or is cancelled.
  */
-export function useEcampusSync(savedProfile: string | null, onDone?: (result: SyncResult, profileCourse: string | null) => void) {
+export interface SyncCallbacks {
+  onDone?: (result: SyncResult, profileCourse: string | null) => void;
+  onError?: (code: ErrorCode) => void;
+}
+
+export function useEcampusSync(savedProfile: string | null, callbacks: SyncCallbacks = {}) {
   const [state, setState] = useState<SyncState>({ kind: 'idle' });
   const credentials = useRef<Credentials | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const onDoneRef = useRef(onDone);
+  const callbacksRef = useRef(callbacks);
   useEffect(() => {
-    onDoneRef.current = onDone;
+    callbacksRef.current = callbacks;
   });
 
   const run = useCallback(async (perfilCurso: string | null) => {
@@ -42,7 +47,7 @@ export function useEcampusSync(savedProfile: string | null, onDone?: (result: Sy
       );
       credentials.current = null;
       setState({ kind: 'done', result, profileCourse: perfilCurso });
-      onDoneRef.current?.(result, perfilCurso);
+      callbacksRef.current.onDone?.(result, perfilCurso);
     } catch (error) {
       if (abort.signal.aborted) return;
       if (error instanceof ApiError && error.code === 'PROFILE_CHOICE' && error.options) {
@@ -52,6 +57,7 @@ export function useEcampusSync(savedProfile: string | null, onDone?: (result: Sy
       credentials.current = null;
       const apiError = error instanceof ApiError ? error : new ApiError('INTERNAL');
       setState({ kind: 'error', code: apiError.code, message: apiError.message });
+      callbacksRef.current.onError?.(apiError.code);
     }
   }, []);
 
