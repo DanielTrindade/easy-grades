@@ -10,6 +10,7 @@ import {
   type RiskTone,
   type SemesterCourse,
 } from '@easy-grades/core';
+import { formatGrade } from '@/lib/format';
 
 export type SummaryTone = RiskTone | 'pen';
 
@@ -23,19 +24,21 @@ export interface AttendanceSummary {
   /** Classes missed and classes allowed, for the dots; null without a known limit. */
   used: number | null;
   total: number | null;
+  /** In absences, as the e-Campus counts them. */
+  limit: number | null;
 }
 
 export function attendanceSummary(absences: number | null, hours: number | null): AttendanceSummary {
-  if (absences === null) return { text: 'sem faltas lançadas', tone: 'ok', used: null, total: null };
   const result = attendance(absences, hours);
-  if (result.limit === null || result.classesLeft === null) return { text: `${absences} faltas`, tone: 'ok', used: null, total: null };
+  if (absences === null) return { text: 'sem faltas lançadas', tone: 'ok', used: null, total: null, limit: result.limit };
+  if (result.limit === null || result.classesLeft === null) return { text: `${absences} faltas`, tone: 'ok', used: null, total: null, limit: null };
   const total = Math.floor(result.limit / ABSENCES_PER_CLASS);
   const used = Math.floor(absences / ABSENCES_PER_CLASS);
   let text: string;
   if (result.tone === 'danger') text = 'passou do limite';
   else if (result.classesLeft === 0) text = 'não pode faltar mais';
   else text = result.classesLeft === 1 ? 'resta 1 aula' : `restam ${result.classesLeft} aulas`;
-  return { text, tone: result.tone, used, total };
+  return { text, tone: result.tone, used, total, limit: result.limit };
 }
 
 export interface GradeSummary {
@@ -64,7 +67,14 @@ export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEv
       return { mean, text: 'aprovado direto', tone: 'ok' };
     case 'finalImpossible':
       return { mean, text: 'não dá mais', tone: 'danger' };
+    case 'finalTaken': {
+      const finalMean = formatGrade(projection.finalMean);
+      return projection.passed
+        ? { mean: finalMean, text: 'aprovado na final', tone: 'ok' }
+        : { mean: finalMean, text: 'reprovado na final', tone: 'danger' };
+    }
     case 'final':
+      if (projection.needed === 0) return { mean, text: 'final: passa com qualquer nota', tone: 'pen' };
       return { mean, text: `final: precisa ${tenth(projection.needed)}`, tone: projection.needed >= DIRECT_PASS_MEAN ? 'warning' : 'pen' };
     case 'pending':
       if (projection.directImpossible) return { mean, text: 'vai para a final', tone: 'pen' };
@@ -93,9 +103,17 @@ export function projectionLines(
     case 'direct':
       return [`Passou direto, com média ${DIRECT_PASS_MEAN} ou mais.`];
     case 'final':
+      if (projection.needed === 0) return ['Vai para a final e passa com qualquer nota nela.'];
       return [`Vai para a final e precisa de ${tenth(projection.needed)} nela.`];
     case 'finalImpossible':
       return ['Não dá mais para aprovar, nem com 10 na final.'];
+    case 'finalTaken': {
+      const exam = projection.finalGrade === null ? 'Fez a final' : `Fez a final (${tenth(projection.finalGrade)})`;
+      const finalMean = formatGrade(projection.finalMean);
+      return projection.passed
+        ? [`${exam} e passou com média final ${finalMean}.`]
+        : [`${exam} e ficou com média final ${finalMean}, abaixo de ${FINAL_PASS_MEAN}.`];
+    }
     case 'pending':
       if (projection.guaranteed) return ['Passa direto mesmo sem nota nas que faltam.'];
       if (projection.directImpossible) return [`Passar direto não dá mais; ${final}`];
@@ -104,6 +122,22 @@ export function projectionLines(
         `Se a média ficar abaixo de ${DIRECT_PASS_MEAN}, ${final}`,
       ];
   }
+}
+
+export interface CourseOutlook {
+  presence: AttendanceSummary;
+  grade: GradeSummary;
+  projection: Projection;
+  overLimit: boolean;
+}
+
+export function courseOutlook(course: SemesterCourse, hours: number | null, planned: readonly PlannedEvaluation[] = []): CourseOutlook {
+  const projection = projectGrade(course, planned);
+  const counted = attendanceSummary(course.absences, hours);
+  const overLimit = counted.tone === 'danger';
+  // With the final graded the term is over, so the classes left are no longer a warning.
+  const presence: AttendanceSummary = projection.kind === 'finalTaken' && counted.tone === 'warning' ? { ...counted, tone: 'ok' } : counted;
+  return { presence, grade: gradeSummary(course, planned, overLimit), projection, overLimit };
 }
 
 const RANK: Record<SummaryTone, number> = { danger: 2, warning: 1, pen: 0, ok: 0 };

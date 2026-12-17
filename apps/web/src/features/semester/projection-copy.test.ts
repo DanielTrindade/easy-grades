@@ -1,6 +1,6 @@
 import type { Evaluation, SemesterCourse } from '@easy-grades/core';
 import { describe, expect, it } from 'vitest';
-import { attendanceSummary, gradeSummary, riskRank } from './projection-copy';
+import { attendanceSummary, courseOutlook, gradeSummary, riskRank } from './projection-copy';
 
 const graded = (index: number, weight: number, grade: number): Evaluation => ({ index, weight, grade });
 const pending = (index: number, weight: number): Evaluation => ({ index, weight, grade: null });
@@ -11,15 +11,15 @@ function course(evaluations: Evaluation[], overrides: Partial<SemesterCourse> = 
 
 describe('attendanceSummary', () => {
   it('says how many classes can still be missed', () => {
-    expect(attendanceSummary(12, 60)).toEqual({ text: 'resta 1 aula', tone: 'warning', used: 6, total: 7 });
-    expect(attendanceSummary(6, 60)).toEqual({ text: 'restam 4 aulas', tone: 'ok', used: 3, total: 7 });
+    expect(attendanceSummary(12, 60)).toEqual({ text: 'resta 1 aula', tone: 'warning', used: 6, total: 7, limit: 15 });
+    expect(attendanceSummary(6, 60)).toEqual({ text: 'restam 4 aulas', tone: 'ok', used: 3, total: 7, limit: 15 });
     expect(attendanceSummary(15, 60)).toMatchObject({ text: 'não pode faltar mais', tone: 'warning' });
     expect(attendanceSummary(16, 60)).toMatchObject({ text: 'passou do limite', tone: 'danger' });
   });
 
   it('shows only the count without a course load, and says when nothing is posted [RF-5]', () => {
-    expect(attendanceSummary(4, null)).toEqual({ text: '4 faltas', tone: 'ok', used: null, total: null });
-    expect(attendanceSummary(null, 60)).toEqual({ text: 'sem faltas lançadas', tone: 'ok', used: null, total: null });
+    expect(attendanceSummary(4, null)).toEqual({ text: '4 faltas', tone: 'ok', used: null, total: null, limit: null });
+    expect(attendanceSummary(null, 60)).toEqual({ text: 'sem faltas lançadas', tone: 'ok', used: null, total: null, limit: 15 });
   });
 });
 
@@ -43,6 +43,22 @@ describe('gradeSummary', () => {
     expect(gradeSummary(course([graded(1, 1, 9)]))).toMatchObject({ text: 'aprovado direto', tone: 'ok' });
     expect(gradeSummary(course([]))).toEqual({ mean: null, text: 'aguardando notas', tone: 'ok' });
     expect(gradeSummary(course([graded(1, 1, 9)], { posted: true }))).toEqual({ mean: '9,0', text: 'lançada no histórico', tone: 'ok' });
+  });
+
+  it('says any final grade passes when the mean already guarantees it', () => {
+    expect(gradeSummary(course([graded(1, 1, 7.5), graded(2, 1, 7.9)])).text).toBe('final: passa com qualquer nota');
+  });
+
+  it('shows the result of a final already taken instead of the grade still needed', () => {
+    const taken = course([graded(1, 3, 6.5), graded(2, 3, 6), graded(3, 4, 9.78)], { pf: 5, mf: 6.77 });
+    expect(gradeSummary(taken)).toEqual({ mean: '6,77', text: 'aprovado na final', tone: 'ok' });
+    expect(gradeSummary(course([graded(1, 1, 4), graded(2, 1, 6)], { pf: 2, mf: 4 }))).toMatchObject({ text: 'reprovado na final', tone: 'danger' });
+  });
+
+  it('stops warning about the classes left once the final is graded, but keeps the absence limit', () => {
+    const taken = course([graded(1, 1, 4), graded(2, 1, 6)], { pf: 6, mf: 5.33, absences: 12 });
+    expect(courseOutlook(taken, 60).presence).toMatchObject({ text: 'resta 1 aula', tone: 'ok' });
+    expect(courseOutlook({ ...taken, absences: 16 }, 60)).toMatchObject({ overLimit: true, grade: { text: 'reprova por falta' } });
   });
 
   it('fails on attendance past the absence limit, whatever the grade', () => {

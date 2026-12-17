@@ -1,6 +1,6 @@
 import type { Curriculum, Status, Transcript } from './schemas';
 import type { Semester, SemesterCourse } from './semester-schemas';
-import { DIRECT_PASS_MEAN, attendance, courseHours, projectGrade, type RiskTone } from './semester';
+import { DIRECT_PASS_MEAN, FINAL_PASS_MEAN, attendance, courseHours, projectGrade, type Projection, type RiskTone } from './semester';
 import { STATUS_LABELS } from './status';
 
 interface ChangeSubject {
@@ -79,6 +79,8 @@ export function diffSync(prev: SyncSnapshot | null, next: SyncSnapshot): Change[
 
 export interface NowItem {
   courseCode: string;
+  /** The text starts with it, so the screen can set the name apart. */
+  courseName: string;
   tone: Exclude<RiskTone, 'ok'> | 'news';
   text: string;
 }
@@ -88,6 +90,7 @@ export const MAX_NOW_ITEMS = 3;
 export const HIGH_NEEDED_GRADE = 8;
 
 const tenth = (value: number): string => value.toFixed(1).replace('.', ',');
+const hundredth = (value: number): string => value.toFixed(2).replace('.', ',');
 const sentence = (courseName: string, text: string): string => `${courseName}: ${text}.`;
 
 function classesLeftText(classesLeft: number): string {
@@ -100,8 +103,7 @@ function pendingTarget(course: SemesterCourse): string {
   return pendingEvaluations.length === 1 ? `na ${evaluationLabel(pendingEvaluations[0]!.index)}` : 'nas avaliações que faltam';
 }
 
-function gradeRiskText(course: SemesterCourse): { text: string; direct: boolean } | 'lost' | null {
-  const projection = projectGrade(course);
+function gradeRiskText(course: SemesterCourse, projection: Projection): { text: string; direct: boolean } | 'lost' | null {
   if (projection.kind === 'finalImpossible') return 'lost';
   if (projection.kind === 'pending') {
     if (projection.directImpossible) return { text: 'passar direto não dá mais; vai para a final', direct: false };
@@ -117,11 +119,22 @@ function gradeRiskText(course: SemesterCourse): { text: string; direct: boolean 
 
 function riskItem(course: SemesterCourse, curriculum: Curriculum | null): NowItem | null {
   if (course.posted) return null;
-  const item = (tone: NowItem['tone'], text: string): NowItem => ({ courseCode: course.code, tone, text: sentence(course.name, text) });
+  const item = (tone: NowItem['tone'], text: string): NowItem => ({
+    courseCode: course.code,
+    courseName: course.name,
+    tone,
+    text: sentence(course.name, text),
+  });
 
   const presence = attendance(course.absences, curriculum ? courseHours(curriculum, course.code) : null);
   if (presence.tone === 'danger') return item('danger', 'passou do limite de faltas');
-  const gradeRisk = gradeRiskText(course);
+  const projection = projectGrade(course);
+  // With the final graded the term is over, so the classes left no longer matter.
+  if (projection.kind === 'finalTaken') {
+    if (projection.passed) return null;
+    return item('danger', `ficou com média final ${hundredth(projection.finalMean)}, abaixo de ${FINAL_PASS_MEAN}`);
+  }
+  const gradeRisk = gradeRiskText(course, projection);
   if (gradeRisk === 'lost') return item('danger', 'não dá mais para aprovar, nem com 10 na final');
 
   const attendanceRisk = presence.tone === 'warning' && presence.classesLeft !== null ? classesLeftText(presence.classesLeft) : null;
@@ -161,7 +174,7 @@ export function nowItems(semester: Semester, curriculum: Curriculum | null, chan
   for (const change of changes) {
     if (seenNews.has(change.courseCode)) continue;
     seenNews.add(change.courseCode);
-    ordered.push({ courseCode: change.courseCode, tone: 'news', text: changeText(change) });
+    ordered.push({ courseCode: change.courseCode, courseName: change.courseName, tone: 'news', text: changeText(change) });
   }
   return ordered.slice(0, MAX_NOW_ITEMS);
 }

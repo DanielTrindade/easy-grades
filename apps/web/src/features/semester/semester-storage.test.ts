@@ -56,6 +56,13 @@ describe('semester storage', () => {
     expect((await loadTermPlanned('2026/2')).FAK103).toBeUndefined();
   });
 
+  it('drops planned evaluations once the final is graded', async () => {
+    await savePlanned('2026/2', semester(2).courses[0]!, [{ weight: 2 }]);
+    const graded = semester(2);
+    graded.courses[0] = { ...graded.courses[0]!, pf: 6 };
+    expect(await reconcilePlanned(graded)).toEqual(['FAK103']);
+  });
+
   it('remembers which courses have unseen news', async () => {
     await saveUnseen(['FAK103', 'FAK105']);
     expect(await loadUnseen()).toEqual(['FAK103', 'FAK105']);

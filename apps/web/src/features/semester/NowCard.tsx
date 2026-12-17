@@ -11,6 +11,17 @@ const ITEM_STYLE: Record<NowItem['tone'], { icon: typeof Sparkles; color: string
   news: { icon: Sparkles, color: 'text-pen-ink' },
 };
 
+function NowText({ item }: { item: NowItem }) {
+  const lead = `${item.courseName}:`;
+  if (!item.text.startsWith(lead)) return <span>{item.text}</span>;
+  return (
+    <span className="min-w-0">
+      <span className="font-semibold">{lead}</span>
+      {item.text.slice(lead.length)}
+    </span>
+  );
+}
+
 export function NowCard({ items }: { items: readonly NowItem[] }) {
   const headingId = useId();
   return (
@@ -31,7 +42,7 @@ export function NowCard({ items }: { items: readonly NowItem[] }) {
               return (
                 <li key={`${item.tone}-${item.courseCode}`} className="flex gap-2.5 text-subhead">
                   <Icon aria-hidden className={cn('mt-0.5 size-4 shrink-0', color)} />
-                  <span>{item.text}</span>
+                  <NowText item={item} />
                 </li>
               );
             })}

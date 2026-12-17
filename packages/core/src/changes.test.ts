@@ -141,9 +141,20 @@ describe('diffSync', () => {
 });
 
 describe('nowItems', () => {
+  it('reports a final already taken: nothing to do when it passed, lost when it did not', () => {
+    const passed = course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 5, mf: 5 });
+    const failed = course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 2, mf: 4 });
+    expect(nowItems(semester([passed]), null, [])).toEqual([]);
+    const lastClass = { ...passed, absences: 13 };
+    expect(nowItems(semester([lastClass]), curriculum, [])).toEqual([]);
+    expect(nowItems(semester([failed]), null, [])).toEqual([
+      { courseCode: EST, courseName: 'Estatística Aplicada', tone: 'danger', text: 'Estatística Aplicada: ficou com média final 4,00, abaixo de 5.' },
+    ]);
+  });
+
   it('joins the attendance and grade risks of one course in a single sentence', () => {
     expect(nowItems(semester([sdAtRisk]), curriculum, [])).toEqual([
-      { courseCode: SD, tone: 'warning', text: 'Sistemas Distribuídos: só pode faltar mais 1 aula e precisa de 9,3 na P3.' },
+      { courseCode: SD, courseName: 'Sistemas Distribuídos', tone: 'warning', text: 'Sistemas Distribuídos: só pode faltar mais 1 aula e precisa de 9,3 na P3.' },
     ]);
   });
 
@@ -168,9 +179,9 @@ describe('nowItems', () => {
       [],
     );
     expect(items).toEqual([
-      { courseCode: BD, tone: 'danger', text: 'Banco de Dados II: passou do limite de faltas.' },
-      { courseCode: ER, tone: 'danger', text: 'Engenharia de Requisitos: não dá mais para aprovar, nem com 10 na final.' },
-      { courseCode: SD, tone: 'warning', text: 'Sistemas Distribuídos: só pode faltar mais 1 aula e precisa de 9,3 na P3.' },
+      { courseCode: BD, courseName: 'Banco de Dados II', tone: 'danger', text: 'Banco de Dados II: passou do limite de faltas.' },
+      { courseCode: ER, courseName: 'Engenharia de Requisitos', tone: 'danger', text: 'Engenharia de Requisitos: não dá mais para aprovar, nem com 10 na final.' },
+      { courseCode: SD, courseName: 'Sistemas Distribuídos', tone: 'warning', text: 'Sistemas Distribuídos: só pode faltar mais 1 aula e precisa de 9,3 na P3.' },
     ]);
   });
 
@@ -194,7 +205,7 @@ describe('nowItems', () => {
   it('warns when the direct pass is out of reach but the final is not', () => {
     expect(
       nowItems(semester([course(ER, 'Engenharia de Requisitos', { evaluations: [graded(1, 2, 3), graded(2, 1, 4), pending(3, 2)] })]), curriculum, []),
-    ).toEqual([{ courseCode: ER, tone: 'warning', text: 'Engenharia de Requisitos: passar direto não dá mais; vai para a final.' }]);
+    ).toEqual([{ courseCode: ER, courseName: 'Engenharia de Requisitos', tone: 'warning', text: 'Engenharia de Requisitos: passar direto não dá mais; vai para a final.' }]);
   });
 
   it('keeps at most three items', () => {
@@ -214,7 +225,7 @@ describe('nowItems', () => {
     );
     expect(items).toEqual([]);
     expect(nowItems(semester([sdAtRisk]), null, [])).toEqual([
-      { courseCode: SD, tone: 'warning', text: 'Sistemas Distribuídos: precisa de 9,3 na P3 para passar direto.' },
+      { courseCode: SD, courseName: 'Sistemas Distribuídos', tone: 'warning', text: 'Sistemas Distribuídos: precisa de 9,3 na P3 para passar direto.' },
     ]);
   });
 });
