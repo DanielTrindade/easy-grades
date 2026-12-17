@@ -1,6 +1,6 @@
 # Entrar com o e-Campus — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task in the session (subagent-driven-development only if the owner asks for subagents). Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** O aluno entra com CPF e senha do e-Campus e o app traz, numa requisição sem estado, o histórico e as notas e faltas do semestre. O histórico alimenta tudo o que já existe; as notas e faltas vão para a tela nova "Semestre". Tudo fica guardado só no aparelho, e cada atualização mostra o que mudou.
 
@@ -73,19 +73,17 @@ Falhas que nenhum teste de caminho feliz pega. Cada uma tem um teste na tarefa d
 
 ## Branches & review
 
-| Branch (a partir de `main`) | Tarefas | Paralelismo |
+| Branch (a partir de `main`) | Tarefas | Ordem |
 |---|---|---|
-| `feat/ecampus-core` | 1–3 | em sequência (a 3 usa as funções da 2) |
-| `feat/ecampus-api` | 4–8 | 4, 5 e 6 em paralelo; 7 depois delas; 8 por último |
-| `feat/ecampus-web` | 9–14 | 9 e 10 em paralelo; 11–13 em sequência; 14 por último |
+| `feat/ecampus-core` | 1–3 | 1, 2, 3 (a 3 usa as funções da 2) |
+| `feat/ecampus-api` | 4–8 | 4, 5 e 6 (independentes entre si); 7 depois delas; 8 por último |
+| `feat/ecampus-web` | 9–14 | 9 e 10 (independentes); 11, 12, 13; 14 por último |
 
 - `feat/ecampus-api` e `feat/ecampus-web` saem de `main` **depois** do merge de `feat/ecampus-core`. A web só junta a API depois do merge dela.
-- Execução por **Orca orchestration** (skills `orca-cli` e `orchestration`). O coordenador só despacha e roteia.
-- **Implementadores:**
-  - tarefas ímpares: **OpenCode v2** (`opencode2`), com `opencode-go/deepseek-v4.1-flash#max` no `opencode.json` excluído do git na raiz do worktree;
-  - tarefas pares: **Codex** `gpt-6-luna`, esforço high.
-- **Revisão:** Claude `claude-opus-5-5`, esforço medium, a cada tarefa e na branch inteira. Sem Opus, Codex `gpt-6.1-sol`, esforço low. As correções voltam para um implementador.
-- **Board:** cada worktree com `--workspace-status` e um comentário curto em PT-BR, atualizado a cada despacho, revisão e merge.
+- **Execução padrão:** o Claude implementa as tarefas direto na sessão, na branch do grupo, uma por vez (TDD, um commit por tarefa). Sem subagents nem workers do Orca, a não ser que o dono peça.
+- **Revisão:** a skill `code-review` (`/code-review`) sobre o diff da tarefa e, antes do merge, sobre a branch inteira. As correções são aplicadas direto, e os gates rodam de novo.
+- **Memória da máquina:** uma suíte completa por vez. Nunca rodar `pnpm test` em paralelo com lint, typecheck ou outra suíte.
+- **Se o dono pedir orquestração**, a receita fica no `CLAUDE.md` ("Workflow").
 - **Merge:** `--no-ff` em `main` depois da revisão da branch. Antes do push, `gh auth status` na conta pessoal; o pre-push roda `pnpm react-doctor:gate`.
 
 ---
