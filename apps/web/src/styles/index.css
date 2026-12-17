@@ -109,6 +109,8 @@
   --color-pen-foreground: var(--pen-foreground);
   --color-success: var(--success);
   --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
 
@@ -177,6 +179,8 @@
   --pen-foreground: #ffffff;
   --success: #2a7348;
   --success-tint: #e2efe6;
+  --warning: #8f5600;
+  --warning-tint: #fbefd9;
   --danger: #c23b3b;
   --danger-foreground: #ffffff;
 
@@ -242,6 +246,8 @@
     --pen-foreground: #0e0f11;
     --success: #7fc79a;
     --success-tint: #1c3326;
+    --warning: #f0b35b;
+    --warning-tint: #3a2b12;
     --danger: #f07070;
     --danger-foreground: #0e0f11;
 
@@ -263,6 +269,7 @@
     --ink-muted: #3f4248;
     --hairline: #8a8e95;
     --field: #5d6068;
+    --warning: #6f4200;
   }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
@@ -270,6 +277,7 @@
     --ink-muted: #c4c6cb;
     --hairline: #6e727b;
     --field: #9a9ca3;
+    --warning: #ffc97a;
   }
 }
 

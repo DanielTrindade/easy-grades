@@ -17,6 +17,20 @@ describe('OptionsMenu', () => {
     expect(within(menu).getAllByRole('separator')).toHaveLength(2);
   });
 
+  it('puts Atualizar first when the data can be refreshed, and disables it offline', async () => {
+    const onRefresh = vi.fn();
+    const { unmount } = render(<OptionsMenu onNewUpload={vi.fn()} onClearData={vi.fn()} onRefresh={onRefresh} />);
+    let { user, menu } = await openMenu();
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Atualizar', 'Novo upload', 'Limpar dados']);
+    await user.click(within(menu).getByRole('menuitem', { name: 'Atualizar' }));
+    expect(onRefresh).toHaveBeenCalledOnce();
+    unmount();
+
+    render(<OptionsMenu onNewUpload={vi.fn()} onClearData={vi.fn()} onRefresh={onRefresh} refreshDisabled />);
+    ({ user, menu } = await openMenu());
+    expect(within(menu).getByRole('menuitem', { name: 'Atualizar' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('calls the matching handler when an item is chosen', async () => {
     const onNewUpload = vi.fn();
     const onClearData = vi.fn();

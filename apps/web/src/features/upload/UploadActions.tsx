@@ -7,10 +7,11 @@ interface UploadActionsProps {
   ready: boolean;
   bothFiles: boolean;
   onCancel?: () => void;
+  onEcampus?: () => void;
   onToggleMode: () => void;
 }
 
-export function UploadActions({ sending, online, ready, bothFiles, onCancel, onToggleMode }: UploadActionsProps) {
+export function UploadActions({ sending, online, ready, bothFiles, onCancel, onEcampus, onToggleMode }: UploadActionsProps) {
   return (
     <>
       {/* Always mounted: screen readers announce text added to a live region, not a region inserted already filled. */}
@@ -32,6 +33,11 @@ export function UploadActions({ sending, online, ready, bothFiles, onCancel, onT
         <Button type="button" size="lg" variant="ghost" disabled={sending} onClick={onToggleMode}>
           {bothFiles ? 'Buscar pelo e-Campus' : 'Prefiro enviar os dois PDFs'}
         </Button>
+        {onEcampus && (
+          <Button type="button" size="lg" variant="ghost" disabled={sending} onClick={onEcampus}>
+            Entrar com o e-Campus
+          </Button>
+        )}
         {onCancel && (
           <Button type="button" size="lg" variant="ghost" disabled={sending} onClick={onCancel}>
             Voltar ao painel

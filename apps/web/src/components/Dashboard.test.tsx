@@ -6,9 +6,11 @@ import type { Dataset } from '@/lib/storage';
 import { Dashboard } from './Dashboard';
 
 const dataset: Dataset = {
-  data: { curriculum: sampleCurriculum, transcript: sampleTranscript },
+  data: { curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null },
   savedAt: '2026-10-16T00:00:00.000Z',
   revealed: true,
+  source: 'pdf',
+  profileCourse: null,
 };
 
 function setWidth(desktop: boolean) {
@@ -27,10 +29,19 @@ function setWidth(desktop: boolean) {
   );
 }
 
-function renderAt(hash: string) {
+function renderAt(hash: string, overrides: Partial<Parameters<typeof Dashboard>[0]> = {}) {
   window.location.hash = hash;
   return render(
-    <Dashboard dataset={dataset} onRevealed={vi.fn()} onNewUpload={vi.fn()} onClear={vi.fn()} onResetDataset={vi.fn()} />,
+    <Dashboard
+      dataset={dataset}
+      onRevealed={vi.fn()}
+      onNewUpload={vi.fn()}
+      onClear={vi.fn()}
+      onResetDataset={vi.fn()}
+      onRefreshed={vi.fn()}
+      lastSync={null}
+      {...overrides}
+    />,
   );
 }
 
@@ -177,5 +188,37 @@ describe('Dashboard shell', () => {
     const menu = await screen.findByRole('menu');
     expect(within(menu).queryByRole('menuitem', { name: 'Limpar dados' })).not.toBeInTheDocument();
     expect(within(menu).getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['Vidro', 'Sólida']);
+  });
+
+  it('opens on the Semestre when the e-Campus brought the current term', () => {
+    setWidth(true);
+    const semester = { year: 2026, period: '2' as const, courseCode: 'IE17', courses: [] };
+    renderAt('', { dataset: { ...dataset, data: { ...dataset.data, semester } } });
+    expect(screen.getByRole('heading', { level: 1, name: 'Semestre' })).toBeInTheDocument();
+  });
+
+  it('opens the refresh sheet from the wide header', async () => {
+    setWidth(true);
+    const user = userEvent.setup({ delay: null });
+    renderAt('#/visao-geral');
+    await user.click(screen.getByRole('button', { name: 'Atualizar' }));
+    expect(await screen.findByRole('dialog', { name: 'Atualizar' })).toBeInTheDocument();
+  });
+
+  it('says when e-Campus data was last updated', () => {
+    setWidth(true);
+    renderAt('#/visao-geral', { dataset: { ...dataset, source: 'ecampus', savedAt: new Date(2025, 11, 14, 9, 10).toISOString() } });
+    expect(screen.getByText(/atualizado 14\/12, 09:10/)).toBeInTheDocument();
+  });
+
+  it('shows what the last refresh brought at the top of the overview', () => {
+    setWidth(true);
+    renderAt('#/visao-geral', {
+      lastSync: {
+        since: new Date(2025, 11, 14).toISOString(),
+        changes: [{ courseCode: 'ICC208', courseName: 'Estatística Aplicada', kind: 'grade', label: 'P2', from: null, to: 6 }],
+      },
+    });
+    expect(screen.getByRole('heading', { name: 'Novidades desde 14/12' })).toBeInTheDocument();
   });
 });

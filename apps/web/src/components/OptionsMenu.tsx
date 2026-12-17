@@ -28,6 +28,9 @@ interface OptionsMenuProps {
    * the trigger, so the dialog can return focus to it.
    */
   onClearData: (opener: HTMLElement) => void;
+  /** Receives the trigger, so the sheet can return focus to it. */
+  onRefresh?: (opener: HTMLElement) => void;
+  refreshDisabled?: boolean;
   /** "Instalar app", shown when the app can be installed. Rendered after "Novo upload". */
   install?: InstallOption;
   /** False on wide screens, where the header already shows the actions; the menu then keeps only the appearance. */
@@ -35,7 +38,7 @@ interface OptionsMenuProps {
   className?: string;
 }
 
-export function OptionsMenu({ onNewUpload, onClearData, install, showActions = true, className }: OptionsMenuProps) {
+export function OptionsMenu({ onNewUpload, onClearData, onRefresh, refreshDisabled, install, showActions = true, className }: OptionsMenuProps) {
   const [appearance, setAppearance] = useAppearance();
   // Closing the menu would hand focus back to the trigger, over the dialog that "Limpar dados" just opened.
   const dialogRequested = useRef(false);
@@ -64,6 +67,19 @@ export function OptionsMenu({ onNewUpload, onClearData, install, showActions = t
       >
         {showActions && (
           <>
+            {onRefresh && (
+              <DropdownMenuItem
+                disabled={refreshDisabled}
+                onSelect={() => {
+                  if (!triggerRef.current) return;
+                  dialogRequested.current = true;
+                  onRefresh(triggerRef.current);
+                }}
+                className="max-md:min-h-11 md:pointer-coarse:min-h-11"
+              >
+                Atualizar
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={onNewUpload} className="max-md:min-h-11 md:pointer-coarse:min-h-11">
               Novo upload
             </DropdownMenuItem>

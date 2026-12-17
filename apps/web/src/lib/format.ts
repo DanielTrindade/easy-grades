@@ -26,3 +26,16 @@ export function toTitleCase(name: string): string {
     })
     .join(' ');
 }
+
+const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+
+export const formatShortDate = (iso: string): string => dayMonth.format(new Date(iso));
+
+export function formatUpdatedAt(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
+  const day = days === 0 ? 'hoje' : days === 1 ? 'ontem' : dayMonth.format(date);
+  return `${day}, ${time.format(date)}`;
+}

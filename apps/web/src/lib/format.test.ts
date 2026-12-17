@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCr, formatHours, formatOneDecimal, formatPercent, pluralize, toTitleCase } from './format';
+import { formatCr, formatHours, formatOneDecimal, formatPercent, formatShortDate, formatUpdatedAt, pluralize, toTitleCase } from './format';
 import { viewFromHash } from './use-hash-view';
 
 describe('format', () => {
@@ -25,6 +25,12 @@ describe('viewFromHash', () => {
     expect(viewFromHash('#/qualquer')).toBe('visao-geral');
     expect(viewFromHash('')).toBe('visao-geral');
   });
+
+  it('opens on the fallback the caller picks when there is no hash', () => {
+    expect(viewFromHash('#/semestre')).toBe('semestre');
+    expect(viewFromHash('', 'semestre')).toBe('semestre');
+    expect(viewFromHash('#/qualquer', 'semestre')).toBe('semestre');
+  });
 });
 
 describe('pluralize', () => {
@@ -32,5 +38,19 @@ describe('pluralize', () => {
     expect(pluralize(1, 'crédito', 'créditos')).toBe('1 crédito');
     expect(pluralize(0, 'disciplina', 'disciplinas')).toBe('0 disciplinas');
     expect(pluralize(14, 'crédito', 'créditos')).toBe('14 créditos');
+  });
+});
+
+describe('formatUpdatedAt', () => {
+  const now = new Date(2026, 11, 17, 18, 0);
+
+  it('says today, yesterday or the day and month, with the time', () => {
+    expect(formatUpdatedAt(new Date(2026, 11, 17, 14, 32).toISOString(), now)).toBe('hoje, 14:32');
+    expect(formatUpdatedAt(new Date(2026, 11, 16, 9, 10).toISOString(), now)).toBe('ontem, 09:10');
+    expect(formatUpdatedAt(new Date(2026, 11, 14, 9, 10).toISOString(), now)).toBe('14/12, 09:10');
+  });
+
+  it('gives the short day and month on its own', () => {
+    expect(formatShortDate(new Date(2026, 11, 14, 9, 10).toISOString())).toBe('14/12');
   });
 });

@@ -1,19 +1,28 @@
 import {
+  CurriculumSchema,
   ERROR_MESSAGES,
   ErrorResponseSchema,
   ParseResponseSchema,
+  SyncLineSchema,
+  type Curriculum,
   type ErrorCode,
   type ParseResponse,
+  type ProfileOption,
+  type SyncResult,
+  type SyncStage,
 } from '@easy-grades/core';
 import { z } from 'zod';
+import { readNdjson } from './ndjson';
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
+  readonly options?: ProfileOption[];
 
-  constructor(code: ErrorCode, message?: string) {
+  constructor(code: ErrorCode, message?: string, options?: ProfileOption[]) {
     super(message ?? ERROR_MESSAGES[code]);
     this.name = 'ApiError';
     this.code = code;
+    this.options = options;
   }
 }
 
@@ -27,7 +36,7 @@ export type EcampusVersion = z.infer<typeof VersionSchema>;
 
 async function readError(response: Response): Promise<ApiError> {
   const parsed = ErrorResponseSchema.safeParse(await response.json().catch(() => null));
-  if (parsed.success) return new ApiError(parsed.data.error.code, parsed.data.error.message);
+  if (parsed.success) return new ApiError(parsed.data.error.code, parsed.data.error.message, parsed.data.error.options);
   return new ApiError(response.status === 429 ? 'RATE_LIMITED' : 'INTERNAL');
 }
 
@@ -87,4 +96,46 @@ export async function uploadTranscript(
   const data = ParseResponseSchema.safeParse(await response.json().catch(() => null));
   if (!data.success) throw new ApiError('INTERNAL');
   return data.data;
+}
+
+export interface SyncInput {
+  cpf: string;
+  senha: string;
+  perfilCurso?: string;
+}
+
+export async function syncEcampus(
+  input: SyncInput,
+  onStage: (stage: SyncStage) => void,
+  signal?: AbortSignal,
+): Promise<SyncResult> {
+  const response = await request('/api/ecampus/sync', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+    signal,
+  });
+  if (!response.body) throw new ApiError('INTERNAL');
+  let result: SyncResult | null = null;
+  try {
+    await readNdjson(response.body, (raw) => {
+      const line = SyncLineSchema.safeParse(raw);
+      if (!line.success) throw new ApiError('INTERNAL');
+      if ('stage' in line.data) onStage(line.data.stage);
+      else if ('result' in line.data) result = line.data.result;
+      else throw new ApiError(line.data.error.code, line.data.error.message);
+    });
+  } catch (err) {
+    if (err instanceof ApiError || (err instanceof DOMException && err.name === 'AbortError')) throw err;
+    throw new ApiError('INTERNAL', OFFLINE_MESSAGE);
+  }
+  if (!result) throw new ApiError('INTERNAL');
+  return result;
+}
+
+export async function fetchCurriculum(courseId: number, versionId: number, signal?: AbortSignal): Promise<Curriculum> {
+  const response = await request(`/api/curriculum?curso=${courseId}&versao=${versionId}`, { method: 'GET', signal });
+  const data = z.object({ curriculum: CurriculumSchema }).safeParse(await response.json().catch(() => null));
+  if (!data.success) throw new ApiError('INTERNAL');
+  return data.data.curriculum;
 }

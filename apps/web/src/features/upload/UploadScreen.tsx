@@ -12,9 +12,11 @@ import { useCourses } from './use-courses';
 interface UploadScreenProps {
   onParsed: (data: ParseResponse) => Promise<void>;
   onCancel?: () => void;
+  /** Back to the e-Campus sign-in, when the upload is reached from it. */
+  onEcampus?: () => void;
 }
 
-export function UploadScreen({ onParsed, onCancel }: UploadScreenProps) {
+export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProps) {
   const { courses, loading: coursesLoading, error: coursesError } = useCourses();
   const [course, setCourse] = useState<EcampusCourse | null>(null);
   const { versions, version, setVersion, error: versionsError } = useCourseVersions(course);
@@ -115,6 +117,7 @@ export function UploadScreen({ onParsed, onCancel }: UploadScreenProps) {
           ready={ready}
           bothFiles={bothFiles}
           onCancel={onCancel}
+          onEcampus={onEcampus}
           onToggleMode={() => {
             setBothFiles((current) => !current);
             setError(null);

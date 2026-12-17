@@ -23,19 +23,27 @@ describe('App', () => {
     window.location.hash = '';
   });
 
-  it('shows the upload screen when nothing is stored', async () => {
+  it('shows the e-Campus sign-in when nothing is stored', async () => {
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' }, { timeout: 10000 })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
-  it('[RF-3] falls back to the upload screen when stored data is corrupted', async () => {
+  it('opens the privacy page from any state and goes back', async () => {
+    window.location.hash = '#/privacidade';
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Como tratamos seus dados' }, { timeout: 10000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
+  });
+
+  it('[RF-3] falls back to the sign-in when stored data is corrupted', async () => {
     await writeRawForTests({ version: STORAGE_VERSION, data: 42 });
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
   });
 
   it('opens the dashboard with the stored dataset', async () => {
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
     expect(await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText('7,757')).toBeInTheDocument();
@@ -43,7 +51,7 @@ describe('App', () => {
   });
 
   it('[reveal] plays the marker reveal once per dataset, not again after navigating back', async () => {
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
     const band = document.querySelector('.marker-band');
@@ -62,9 +70,9 @@ describe('App', () => {
     expect(document.querySelector('.marker-band')).not.toHaveAttribute('data-reveal');
   });
 
-  it('[clear] confirming "Limpar dados" empties storage and returns to the upload screen', async () => {
+  it('[clear] confirming "Limpar dados" empties storage and returns to the sign-in', async () => {
     const user = userEvent.setup({ delay: null });
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
 
@@ -73,13 +81,13 @@ describe('App', () => {
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Limpar dados' }));
 
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' }, { timeout: 10000 })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
     expect(await loadDataset()).toBeNull();
   });
 
   it('[clear] the dialog warns that registered activities are erased too, and confirming removes them', async () => {
     const user = userEvent.setup({ delay: null });
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     await saveAaccActivities([{ id: 'a1', description: 'Monitoria de cálculo', hours: 20, type: 'monitoria' }]);
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
@@ -94,13 +102,13 @@ describe('App', () => {
     ).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Limpar dados' }));
 
-    expect(await screen.findByRole('button', { name: 'Ler meu histórico' }, { timeout: 10000 })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
     await waitFor(async () => expect(await loadAaccActivities()).toEqual([]));
   });
 
   it('[reset] "Limpar dados e recomeçar" after a flowchart crash keeps the registered activities', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     await saveAaccActivities([{ id: 'a1', description: 'Monitoria de cálculo', hours: 20, type: 'monitoria' }]);
     flowchart.broken = true;
     window.location.hash = '/fluxograma';

@@ -1,5 +1,5 @@
 import type { CourseState } from '@easy-grades/core';
-import { CircleCheck, CircleDashed, CircleDot, CircleX, Lock, type LucideIcon } from 'lucide-react';
+import { CircleCheck, CircleDashed, CircleDot, CircleX, Lock, TriangleAlert, type LucideIcon } from 'lucide-react';
 
 export interface StateStyle {
   icon: LucideIcon;
@@ -39,4 +39,11 @@ export const STATE_STYLE: Record<CourseState, StateStyle> = {
     accent: 'border-l-danger',
     iconColor: 'text-danger',
   },
+};
+
+/** Amber means it can still be saved (close to the absence limit, a hard but reachable grade); danger means it is lost. */
+export const ATTENTION_STYLE: Pick<StateStyle, 'icon' | 'badge' | 'iconColor'> = {
+  icon: TriangleAlert,
+  badge: 'bg-warning-tint text-warning border-warning-tint',
+  iconColor: 'text-warning',
 };

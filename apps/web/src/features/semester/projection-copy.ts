@@ -1,0 +1,110 @@
+import {
+  ABSENCES_PER_CLASS,
+  DIRECT_PASS_MEAN,
+  FINAL_PASS_MEAN,
+  attendance,
+  projectGrade,
+  weightedMean,
+  type PlannedEvaluation,
+  type Projection,
+  type RiskTone,
+  type SemesterCourse,
+} from '@easy-grades/core';
+
+export type SummaryTone = RiskTone | 'pen';
+
+export const tenth = (value: number): string => value.toFixed(1).replace('.', ',');
+export const weightText = (weight: number): string => (Number.isInteger(weight) ? String(weight) : tenth(weight));
+const FINAL_FORMULA = `${3 * FINAL_PASS_MEAN} − 2 × média`;
+
+export interface AttendanceSummary {
+  text: string;
+  tone: RiskTone;
+  /** Classes missed and classes allowed, for the dots; null without a known limit. */
+  used: number | null;
+  total: number | null;
+}
+
+export function attendanceSummary(absences: number | null, hours: number | null): AttendanceSummary {
+  if (absences === null) return { text: 'sem faltas lançadas', tone: 'ok', used: null, total: null };
+  const result = attendance(absences, hours);
+  if (result.limit === null || result.classesLeft === null) return { text: `${absences} faltas`, tone: 'ok', used: null, total: null };
+  const total = Math.floor(result.limit / ABSENCES_PER_CLASS);
+  const used = Math.floor(absences / ABSENCES_PER_CLASS);
+  let text: string;
+  if (result.tone === 'danger') text = 'passou do limite';
+  else if (result.classesLeft === 0) text = 'não pode faltar mais';
+  else text = result.classesLeft === 1 ? 'resta 1 aula' : `restam ${result.classesLeft} aulas`;
+  return { text, tone: result.tone, used, total };
+}
+
+export interface GradeSummary {
+  mean: string | null;
+  text: string;
+  tone: SummaryTone;
+}
+
+export function pendingTarget(course: SemesterCourse, planned: readonly PlannedEvaluation[]): string {
+  const pending = course.evaluations.filter((evaluation) => evaluation.grade === null);
+  return pending.length === 1 && planned.length === 0 ? `na P${pending[0]!.index}` : 'nas que faltam';
+}
+
+/** `overLimit`: past the absence limit, the course fails on attendance whatever the grade. */
+export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEvaluation[] = [], overLimit = false): GradeSummary {
+  const average = weightedMean(course.evaluations);
+  const mean = average === null ? null : tenth(average);
+  const projection = projectGrade(course, planned);
+  if (overLimit && projection.kind !== 'posted') return { mean, text: 'reprova por falta', tone: 'danger' };
+  switch (projection.kind) {
+    case 'posted':
+      return { mean, text: 'lançada no histórico', tone: 'ok' };
+    case 'waiting':
+      return { mean, text: 'aguardando notas', tone: 'ok' };
+    case 'direct':
+      return { mean, text: 'aprovado direto', tone: 'ok' };
+    case 'finalImpossible':
+      return { mean, text: 'não dá mais', tone: 'danger' };
+    case 'final':
+      return { mean, text: `final: precisa ${tenth(projection.needed)}`, tone: projection.needed >= DIRECT_PASS_MEAN ? 'warning' : 'pen' };
+    case 'pending':
+      if (projection.directImpossible) return { mean, text: 'vai para a final', tone: 'pen' };
+      if (projection.guaranteed) return { mean, text: 'aprovado direto garantido', tone: 'ok' };
+      return {
+        mean,
+        text: `precisa ${tenth(projection.neededForDirect!)} ${pendingTarget(course, planned)}`,
+        tone: projection.neededForDirect! >= DIRECT_PASS_MEAN ? 'warning' : 'ok',
+      };
+  }
+}
+
+export function projectionLines(
+  course: SemesterCourse,
+  planned: readonly PlannedEvaluation[],
+  projection: Projection,
+  overLimit: boolean,
+): string[] {
+  const final = `vai para a final e precisa de ${FINAL_FORMULA} nela.`;
+  if (overLimit && projection.kind !== 'posted') return ['Passou do limite de faltas: reprova por falta, qualquer que seja a nota.'];
+  switch (projection.kind) {
+    case 'posted':
+      return ['A nota já está no histórico.'];
+    case 'waiting':
+      return ['Ainda sem notas lançadas.'];
+    case 'direct':
+      return [`Passou direto, com média ${DIRECT_PASS_MEAN} ou mais.`];
+    case 'final':
+      return [`Vai para a final e precisa de ${tenth(projection.needed)} nela.`];
+    case 'finalImpossible':
+      return ['Não dá mais para aprovar, nem com 10 na final.'];
+    case 'pending':
+      if (projection.guaranteed) return ['Passa direto mesmo sem nota nas que faltam.'];
+      if (projection.directImpossible) return [`Passar direto não dá mais; ${final}`];
+      return [
+        `Para passar direto (média ${DIRECT_PASS_MEAN}): ${tenth(projection.neededForDirect!)} ${pendingTarget(course, planned)}.`,
+        `Se a média ficar abaixo de ${DIRECT_PASS_MEAN}, ${final}`,
+      ];
+  }
+}
+
+const RANK: Record<SummaryTone, number> = { danger: 2, warning: 1, pen: 0, ok: 0 };
+export const riskRank = (tone: SummaryTone): number => RANK[tone];

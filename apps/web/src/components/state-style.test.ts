@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STATE_STYLE } from './state-style';
+import { TriangleAlert } from 'lucide-react';
+import { ATTENTION_STYLE, STATE_STYLE } from './state-style';
 
 describe('STATE_STYLE', () => {
   it('sets the reprovada badge text in the error foreground token, not white (2.54:1 in dark mode)', () => {
@@ -26,5 +27,13 @@ describe('STATE_STYLE', () => {
     expect(STATE_STYLE.disponivel.accent).toBe('border-l-ink border-dashed');
     expect(STATE_STYLE.bloqueada.accent).toBe('border-l-ink-muted');
     expect(STATE_STYLE.reprovada.accent).toBe('border-l-danger');
+  });
+});
+
+describe('ATTENTION_STYLE', () => {
+  it('marks what can still be saved in amber, with an alert icon', () => {
+    expect(ATTENTION_STYLE.icon).toBe(TriangleAlert);
+    expect(ATTENTION_STYLE.badge).toBe('bg-warning-tint text-warning border-warning-tint');
+    expect(ATTENTION_STYLE.iconColor).toBe('text-warning');
   });
 });

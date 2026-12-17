@@ -1,39 +1,44 @@
-import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
-import { db } from '@/lib/storage';
+import { kvDel, kvGet, kvSet } from '@/lib/storage';
 import type { PlanningState } from './planning-state';
 
-/** Bump when the stored shape changes; older records are ignored. */
-export const PLAN_STORAGE_VERSION = 1;
+/** Bump when the stored shape changes; older records are migrated when possible and ignored otherwise. */
+export const PLAN_STORAGE_VERSION = 2;
 const KEY = 'planning-plan';
 
 const GradesSchema = z.record(z.string().min(1).max(12), z.number().min(0).max(10));
-const StoredPlanSchema = z.object({
-  version: z.literal(PLAN_STORAGE_VERSION),
-  savedAt: z.string(),
-  countInProgress: z.boolean(),
-  current: GradesSchema,
-  next: GradesSchema,
-});
+const PlanFields = { countInProgress: z.boolean(), current: GradesSchema, next: GradesSchema };
+const StoredPlanSchema = z.object({ version: z.literal(PLAN_STORAGE_VERSION), datasetKey: z.string(), ...PlanFields });
+// Version 1 tied the plan to the upload's savedAt; it is adopted once by the dataset it belonged to.
+const LegacyPlanSchema = z.object({ version: z.literal(1), savedAt: z.string(), ...PlanFields });
 
 /**
- * The plan belongs to one dataset: `savedAt` identifies it, so a new upload starts with an empty plan.
- * Storage errors read as "no plan", the same as private mode.
+ * The plan belongs to one course version (`datasetKey`), so refreshing from the e-Campus keeps it and another course
+ * starts empty. Storage errors read as "no plan", the same as private mode.
  */
-export async function loadPlan(savedAt: string): Promise<PlanningState | null> {
+export async function loadPlan(datasetKey: string, savedAt: string): Promise<PlanningState | null> {
   try {
-    const parsed = StoredPlanSchema.safeParse(await get<unknown>(KEY, db()));
-    if (!parsed.success || parsed.data.savedAt !== savedAt) return null;
-    const { current, next, countInProgress } = parsed.data;
-    return { current, next, countInProgress };
+    const raw = await kvGet<unknown>(KEY);
+    const current = StoredPlanSchema.safeParse(raw);
+    if (current.success) {
+      if (current.data.datasetKey !== datasetKey) return null;
+      const { current: grades, next, countInProgress } = current.data;
+      return { current: grades, next, countInProgress };
+    }
+    const legacy = LegacyPlanSchema.safeParse(raw);
+    if (!legacy.success || legacy.data.savedAt !== savedAt) return null;
+    const { current: grades, next, countInProgress } = legacy.data;
+    const plan = { current: grades, next, countInProgress };
+    await savePlan(datasetKey, plan);
+    return plan;
   } catch {
     return null;
   }
 }
 
-export async function savePlan(savedAt: string, state: PlanningState): Promise<void> {
+export async function savePlan(datasetKey: string, state: PlanningState): Promise<void> {
   try {
-    await set(KEY, { version: PLAN_STORAGE_VERSION, savedAt, ...state }, db());
+    await kvSet(KEY, { version: PLAN_STORAGE_VERSION, datasetKey, ...state });
   } catch {
     // Storage unavailable: the plan still works for this session.
   }
@@ -41,7 +46,7 @@ export async function savePlan(savedAt: string, state: PlanningState): Promise<v
 
 export async function clearPlan(): Promise<void> {
   try {
-    await del(KEY, db());
+    await kvDel(KEY);
   } catch {
     // Nothing to clear.
   }

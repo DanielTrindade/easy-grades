@@ -29,11 +29,11 @@ import { initialPlanning, plannedGrades, planningReducer, type PlanningState } f
 interface PlanningBoardProps {
   data: ParseResponse;
   analysis: Analysis;
-  savedAt: string;
+  planKey: string;
   initial: PlanningState;
 }
 
-function PlanningBoard({ data, analysis, savedAt, initial }: PlanningBoardProps) {
+function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps) {
   const { curriculum, transcript } = data;
   const [plan, dispatch] = useReducer(planningReducer, initial);
   const [announcement, setAnnouncement] = useState('');
@@ -65,8 +65,8 @@ function PlanningBoard({ data, analysis, savedAt, initial }: PlanningBoardProps)
   }, [desktop]);
 
   useEffect(() => {
-    void savePlan(savedAt, plan);
-  }, [plan, savedAt]);
+    void savePlan(planKey, plan);
+  }, [plan, planKey]);
 
   const inProgressEntries = useMemo(() => transcript.entries.filter((e) => e.status === 'matriculado'), [transcript]);
   const coursesByCode = useMemo(() => new Map(curriculum.courses.map((c) => [c.code, c])), [curriculum]);
@@ -278,8 +278,17 @@ function PlanningBoard({ data, analysis, savedAt, initial }: PlanningBoardProps)
   );
 }
 
-/** Restores the plan saved for this dataset, or starts one, before the board mounts. */
-export function PlanningScreen({ data, analysis, savedAt }: { data: ParseResponse; analysis: Analysis; savedAt: string }) {
+interface PlanningScreenProps {
+  data: ParseResponse;
+  analysis: Analysis;
+  /** `datasetKey`: the plan survives every refresh of the same course version. */
+  planKey: string;
+  /** Only used to adopt a plan saved before plans were keyed by course version. */
+  savedAt: string;
+}
+
+/** Restores the plan saved for this course version, or starts one, before the board mounts. */
+export function PlanningScreen({ data, analysis, planKey, savedAt }: PlanningScreenProps) {
   const [initial, setInitial] = useState<PlanningState | null>(null);
 
   useEffect(() => {
@@ -290,13 +299,13 @@ export function PlanningScreen({ data, analysis, savedAt }: { data: ParseRespons
       transcript.entries.filter((e) => e.status === 'matriculado'),
       analysis.cr ?? 7,
     );
-    void loadPlan(savedAt).then((stored) => {
+    void loadPlan(planKey, savedAt).then((stored) => {
       if (!cancelled) setInitial(stored ?? fallback);
     });
     return () => {
       cancelled = true;
     };
-  }, [savedAt, data, analysis]);
+  }, [planKey, savedAt, data, analysis]);
 
   if (!initial) {
     return (
@@ -305,5 +314,5 @@ export function PlanningScreen({ data, analysis, savedAt }: { data: ParseRespons
       </div>
     );
   }
-  return <PlanningBoard key={savedAt} data={data} analysis={analysis} savedAt={savedAt} initial={initial} />;
+  return <PlanningBoard key={planKey} data={data} analysis={analysis} planKey={planKey} initial={initial} />;
 }

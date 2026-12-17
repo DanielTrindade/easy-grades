@@ -89,20 +89,20 @@ Core (`feat/ecampus-core`, PR #20, mergeado em 2026-12-17):
 - [ ] As novidades ainda não registram avaliação removida nem disciplina que sumiu do histórico; os dois casos são raros e ficaram fora de propósito.
 - [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
 
-API (`feat/ecampus-api`, em andamento):
+API (`feat/ecampus-api`, PR #21, mergeado em 2026-12-17):
 - [x] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`). O HTML é lido com `node-html-parser`; o cheerio foi descartado porque traz o `undici` com alertas altos na auditoria.
 - [x] Parser do HTML de notas com `node-html-parser` (`parseSemesterHtml`, `parseProfileCourse`): duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
 - [x] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
 - [x] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML (`apps/api/src/routes/ecampus.ts`)
 - [x] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
 
-Web (`feat/ecampus-web`):
-- [ ] Tokens âmbar, estado "Atenção" e a quinta aba
-- [ ] Armazenamento v2 e o modo sem salvar
-- [ ] Entrada com o e-Campus: formulário, etapas, perfis, erros e matriz ausente
-- [ ] Atualizar, "Atualizado em", e-Campus fora do ar e novidades
-- [ ] Tela Semestre e a sheet de detalhe
-- [ ] Página de privacidade e regras novas no `CLAUDE.md`
+Web (`feat/ecampus-web`, em andamento):
+- [x] Tokens âmbar, estado "Atenção" (`ATTENTION_STYLE`) e a quinta aba (Semestre primeiro; "Planejar" na tab bar)
+- [x] Armazenamento v2 (`datasetKey` = curso:versão, migração da v1), modo sem salvar (`setPersistence`) e o armazenamento do semestre (avaliações previstas e novidades não vistas)
+- [x] Entrada com o e-Campus: formulário, etapas reais, escolha de curso, erros, matriz ausente e o PDF como alternativa (`apps/web/src/features/entry/`)
+- [x] Atualizar (sheet no ⋯ e no header largo), "atualizado hoje, 14:32" no contexto, e-Campus fora do ar (toast com "Tentar") e novidades (`ChangesCard` na Visão geral, disciplinas não vistas e previsões vencidas)
+- [x] Tela Semestre e a sheet de detalhe: "Agora", "Em curso" (faltas e nota lado a lado, por risco), "Encerradas", `CourseDetailSheet` com avaliações, projeção e avaliações previstas; marca de novidade por visita; o app abre no Semestre quando há período
+- [x] Página de privacidade (`#/privacidade`, acima de qualquer estado, contato em `lib/contact.ts` preenchido pelo dono) e regras novas no `CLAUDE.md`
 
 Passos do dono:
 - [x] Smoke real rodado em 2026-12-17 pelo dono, no PowerShell dele com `Read-Host`:
