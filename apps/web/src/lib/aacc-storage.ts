@@ -1,6 +1,6 @@
 import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
-import { db } from './storage';
+import { db, isPersistent } from './storage';
 
 /** Bump when the stored shape changes; older records are discarded. */
 export const AACC_STORAGE_VERSION = 1;
@@ -65,6 +65,7 @@ export async function loadAaccActivities(): Promise<AaccActivity[]> {
 }
 
 export async function saveAaccActivities(items: AaccActivity[]): Promise<void> {
+  if (!isPersistent()) return;
   try {
     await set(KEY, { version: AACC_STORAGE_VERSION, items }, db());
   } catch {

@@ -35,7 +35,7 @@ describe('App', () => {
   });
 
   it('opens the dashboard with the stored dataset', async () => {
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
     expect(await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText('7,757')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('App', () => {
   });
 
   it('[reveal] plays the marker reveal once per dataset, not again after navigating back', async () => {
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
     const band = document.querySelector('.marker-band');
@@ -64,7 +64,7 @@ describe('App', () => {
 
   it('[clear] confirming "Limpar dados" empties storage and returns to the upload screen', async () => {
     const user = userEvent.setup({ delay: null });
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
 
@@ -79,7 +79,7 @@ describe('App', () => {
 
   it('[clear] the dialog warns that registered activities are erased too, and confirming removes them', async () => {
     const user = userEvent.setup({ delay: null });
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     await saveAaccActivities([{ id: 'a1', description: 'Monitoria de cálculo', hours: 20, type: 'monitoria' }]);
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
@@ -100,7 +100,7 @@ describe('App', () => {
 
   it('[reset] "Limpar dados e recomeçar" after a flowchart crash keeps the registered activities', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript });
+    await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     await saveAaccActivities([{ id: 'a1', description: 'Monitoria de cálculo', hours: 20, type: 'monitoria' }]);
     flowchart.broken = true;
     window.location.hash = '/fluxograma';

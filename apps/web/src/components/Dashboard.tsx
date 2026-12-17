@@ -13,7 +13,7 @@ import { CoursesScreen } from '@/features/courses/CoursesScreen';
 import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { PlanningScreen } from '@/features/planning/PlanningScreen';
 import { SemesterScreen } from '@/features/semester/SemesterScreen';
-import type { Dataset } from '@/lib/storage';
+import { datasetKey, type Dataset } from '@/lib/storage';
 import { useAnalysis, type Analysis } from '@/lib/use-analysis';
 import { VIEW_LABELS, useHashView, type View } from '@/lib/use-hash-view';
 import { useInView } from '@/lib/use-in-view';
@@ -159,6 +159,6 @@ function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset }: Vie
     case 'disciplinas':
       return <CoursesScreen data={dataset.data} />;
     case 'planejamento':
-      return <PlanningScreen data={dataset.data} analysis={analysis} savedAt={dataset.savedAt} />;
+      return <PlanningScreen data={dataset.data} analysis={analysis} planKey={datasetKey(dataset.data)} savedAt={dataset.savedAt} />;
   }
 }

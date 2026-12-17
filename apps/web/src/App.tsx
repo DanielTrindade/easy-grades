@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { UploadScreen } from '@/features/upload/UploadScreen';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
+import { clearSemesterStorage } from '@/features/semester/semester-storage';
 import { clearDataset, loadDataset, markRevealed, saveDataset, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
@@ -31,14 +32,15 @@ export default function App() {
   }, []);
 
   async function handleParsed(data: ParseResponse) {
-    const dataset = await saveDataset(data);
+    const previous = state.status === 'upload' ? state.previous : null;
+    const dataset = await saveDataset({ ...data, semester: null }, { source: 'pdf', profileCourse: null, previous });
     window.location.hash = '/visao-geral';
     setState({ status: 'ready', dataset });
   }
 
   async function handleClear() {
     // Registered activities and the saved plan are per browser too, so "Limpar dados" removes them with the dataset.
-    await Promise.all([clearDataset(), clearAaccActivities(), clearPlan()]);
+    await Promise.all([clearDataset(), clearAaccActivities(), clearPlan(), clearSemesterStorage()]);
     setState({ status: 'upload', previous: null });
   }
 

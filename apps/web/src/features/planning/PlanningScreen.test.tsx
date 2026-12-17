@@ -11,6 +11,7 @@ import { PlanningScreen } from './PlanningScreen';
 
 const data = { curriculum: sampleCurriculum, transcript: sampleTranscript };
 const savedAt = '2026-10-12T10:00:00.000Z';
+const planKey = 'IE17:2025/2';
 
 /** A released extension course, like the real curriculum's Práticas Extensionistas. */
 const extensionCourse: CurriculumCourse = {
@@ -39,7 +40,7 @@ function setDesktop(desktop: boolean) {
 function renderScreen() {
   render(
     <>
-      <PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />
+      <PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />
       <Toaster />
     </>,
   );
@@ -118,7 +119,7 @@ describe('PlanningScreen', () => {
     const withExtension = { curriculum: { ...sampleCurriculum, courses: [...sampleCurriculum.courses, extensionCourse] }, transcript: sampleTranscript };
     render(
       <>
-        <PlanningScreen data={withExtension} analysis={analyze(withExtension)} savedAt={savedAt} />
+        <PlanningScreen data={withExtension} analysis={analyze(withExtension)} planKey={planKey} savedAt={savedAt} />
         <Toaster />
       </>,
     );
@@ -231,7 +232,7 @@ describe('PlanningScreen', () => {
     const { rerender } = render(
       <>
         <Toaster />
-        <PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />
+        <PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />
       </>,
     );
     const item = (await screen.findByRole('textbox', { name: 'Nota esperada em Trabalho de Conclusão de Curso' })).closest('li')!;
@@ -248,13 +249,13 @@ describe('PlanningScreen', () => {
   });
 
   it('names each catalog filter with its count, so a screen reader hears how many courses it holds', async () => {
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     expect(await screen.findByRole('radio', { name: /^Eletivas, \d+$/ })).toBeInTheDocument();
   });
 
   it('keeps the pen blue text on "No semestre" when it is hovered', async () => {
     const user = userEvent.setup({ delay: null });
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     await user.click(await screen.findByRole('radio', { name: /^Eletivas,/ }));
     const added = screen.getAllByText('No semestre');
     expect(added.length).toBeGreaterThan(0);
@@ -264,7 +265,7 @@ describe('PlanningScreen', () => {
   it('keeps the panel in a bottom sheet below lg, with one copy of it', async () => {
     setDesktop(false);
     const user = userEvent.setup({ delay: null });
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const summary = await screen.findByRole('button', { name: /CR projetado/ });
     expect(summary).toHaveTextContent(/disciplinas?, \d+ créditos?, CR projetado/);
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
@@ -276,7 +277,7 @@ describe('PlanningScreen', () => {
 
   it('opens Meu semestre at medium and toggles medium/large from the grabber', async () => {
     setDesktop(false);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const { user, dialog } = await openMobileSheet();
 
     expect(dialog).toHaveAttribute('data-detent', 'medium');
@@ -290,7 +291,7 @@ describe('PlanningScreen', () => {
 
   it('closes from the header button, with a 44 px target, and returns focus to the capsule', async () => {
     setDesktop(false);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const { user, summary, dialog } = await openMobileSheet();
 
     const close = within(dialog).getByRole('button', { name: 'Fechar' });
@@ -304,7 +305,7 @@ describe('PlanningScreen', () => {
 
   it('closes with Escape and returns focus to the capsule', async () => {
     setDesktop(false);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const { user, summary } = await openMobileSheet();
 
     await user.keyboard('{Escape}');
@@ -314,7 +315,7 @@ describe('PlanningScreen', () => {
 
   it('closes on a downward drag and returns focus to the capsule', async () => {
     setDesktop(false);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const { summary, dialog } = await openMobileSheet();
 
     drag(handleOf(dialog), 400, 520, 60);
@@ -325,7 +326,7 @@ describe('PlanningScreen', () => {
 
   it('reopens at medium after expanding before closing', async () => {
     setDesktop(false);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const { user, summary, dialog } = await openMobileSheet();
 
     await user.click(within(dialog).getByRole('button', { name: 'Expandir' }));
@@ -357,7 +358,7 @@ describe('PlanningScreen', () => {
         }) as unknown as MediaQueryList,
     );
 
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const { dialog } = await openMobileSheet();
 
     startDrag(handleOf(dialog), 400, 300);
@@ -380,7 +381,7 @@ describe('PlanningScreen', () => {
 
   it('keeps the projected CR separate from the truncatable semester summary', async () => {
     setDesktop(false);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const summary = await screen.findByRole('button', { name: /Meu semestre,/ });
 
     expect(summary).toHaveAccessibleName(/^Meu semestre, \d+ disciplinas?, \d+ créditos?, CR projetado \d+,\d+, abrir$/);
@@ -399,7 +400,7 @@ describe('PlanningScreen', () => {
 
   it('flags the body while the summary bar is shown, so the bottom chrome clears it', async () => {
     setDesktop(false);
-    const { unmount } = render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    const { unmount } = render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     await screen.findByRole('button', { name: /CR projetado/ });
     expect(document.body).toHaveAttribute('data-bottom-accessory');
 
@@ -409,7 +410,7 @@ describe('PlanningScreen', () => {
 
   it('lists the catalog as an iOS grouped list with a capsule search', async () => {
     setDesktop(true);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const search = await screen.findByRole('searchbox');
     expect(search).toHaveClass('rounded-full', 'pl-10');
     const user = userEvent.setup({ delay: null });
@@ -420,14 +421,14 @@ describe('PlanningScreen', () => {
 
   it('shows the semester panel as an opaque card from lg up', async () => {
     setDesktop(true);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     const heading = await screen.findByRole('heading', { name: 'Meu semestre', level: 2 });
     expect(heading.closest('aside')).toHaveClass('rounded-card', 'bg-surface');
   });
 
   it('does not flag the body at lg and up, where the summary bar is not shown', async () => {
     setDesktop(true);
-    render(<PlanningScreen data={data} analysis={analyze(data)} savedAt={savedAt} />);
+    render(<PlanningScreen data={data} analysis={analyze(data)} planKey={planKey} savedAt={savedAt} />);
     await screen.findByRole('heading', { name: 'Meu semestre', level: 2 });
     expect(document.body).not.toHaveAttribute('data-bottom-accessory');
   });

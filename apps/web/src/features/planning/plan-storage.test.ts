@@ -13,6 +13,7 @@ vi.mock('idb-keyval', () => ({
   },
 }));
 
+import { setPersistence } from '@/lib/storage';
 import { clearPlan, loadPlan, savePlan } from './plan-storage';
 import type { PlanningState } from './planning-state';
 
@@ -21,28 +22,51 @@ const plan: PlanningState = {
   next: { ICC150: 8.5 },
   countInProgress: false,
 };
+const KEY = 'IE17:2025/2';
+const SAVED_AT = '2026-10-12T10:00:00.000Z';
 
 describe('plan storage', () => {
-  beforeEach(() => kv.clear());
-
-  it('restores the plan saved for the same dataset', async () => {
-    await savePlan('2026-10-12T10:00:00.000Z', plan);
-    expect(await loadPlan('2026-10-12T10:00:00.000Z')).toEqual(plan);
+  beforeEach(() => {
+    kv.clear();
+    setPersistence(true);
   });
 
-  it('ignores a plan saved for another dataset', async () => {
-    await savePlan('2026-10-12T10:00:00.000Z', plan);
-    expect(await loadPlan('2026-11-01T08:00:00.000Z')).toBeNull();
+  it('restores the plan of the same course and version across updates', async () => {
+    await savePlan(KEY, plan);
+    expect(await loadPlan(KEY, '2026-12-17T09:00:00.000Z')).toEqual(plan);
+  });
+
+  it('ignores a plan saved for another course or version', async () => {
+    await savePlan(KEY, plan);
+    expect(await loadPlan('IE17:2026/1', SAVED_AT)).toBeNull();
+  });
+
+  it('migrates a plan saved by the previous version for the dataset it belonged to', async () => {
+    kv.set('planning-plan', { version: 1, savedAt: SAVED_AT, ...plan });
+    expect(await loadPlan(KEY, SAVED_AT)).toEqual(plan);
+    expect(await loadPlan(KEY, '2026-12-17T09:00:00.000Z')).toEqual(plan);
+    expect(kv.get('planning-plan')).toMatchObject({ version: 2, datasetKey: KEY });
+  });
+
+  it('drops an old plan that belonged to another upload', async () => {
+    kv.set('planning-plan', { version: 1, savedAt: 'another', ...plan });
+    expect(await loadPlan(KEY, SAVED_AT)).toBeNull();
   });
 
   it('discards stored values that do not match the schema', async () => {
-    kv.set('planning-plan', { version: 1, savedAt: 'x', countInProgress: true, current: { ICC006: 99 }, next: {} });
-    expect(await loadPlan('x')).toBeNull();
+    kv.set('planning-plan', { version: 2, datasetKey: KEY, countInProgress: true, current: { ICC006: 99 }, next: {} });
+    expect(await loadPlan(KEY, SAVED_AT)).toBeNull();
+  });
+
+  it('writes nothing while persistence is off', async () => {
+    setPersistence(false);
+    await savePlan(KEY, plan);
+    expect(kv.size).toBe(0);
   });
 
   it('forgets the plan when the data is cleared', async () => {
-    await savePlan('2026-10-12T10:00:00.000Z', plan);
+    await savePlan(KEY, plan);
     await clearPlan();
-    expect(await loadPlan('2026-10-12T10:00:00.000Z')).toBeNull();
+    expect(await loadPlan(KEY, SAVED_AT)).toBeNull();
   });
 });

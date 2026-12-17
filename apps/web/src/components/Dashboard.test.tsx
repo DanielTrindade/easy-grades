@@ -6,9 +6,12 @@ import type { Dataset } from '@/lib/storage';
 import { Dashboard } from './Dashboard';
 
 const dataset: Dataset = {
-  data: { curriculum: sampleCurriculum, transcript: sampleTranscript },
+  data: { curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null },
   savedAt: '2026-10-16T00:00:00.000Z',
   revealed: true,
+  source: 'pdf',
+  profileCourse: null,
+  ephemeral: false,
 };
 
 function setWidth(desktop: boolean) {
