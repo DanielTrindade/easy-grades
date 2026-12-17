@@ -80,8 +80,13 @@ Material de apoio:
 
 Core (`feat/ecampus-core`):
 - [x] Schemas do semestre e do sync, códigos de erro novos e validação de CPF (`packages/core/src/semester-schemas.ts`, `cpf.ts`)
-- [x] Frequência e projeção (`packages/core/src/semester.ts`) — branch `feat/ecampus-core-t2`, ainda falta o `/code-review` e o merge
+- [x] Frequência e projeção (`packages/core/src/semester.ts`: `attendance`, `projectGrade`, `ceilTenth`), revisadas com `/code-review` e corrigidas:
+  - tolerância de ponto flutuante nos limites 8 e 10;
+  - nada de `-0`;
+  - previstas com peso ≤ 0 são ignoradas;
+  - falta não lançada continua desconhecida.
 - [ ] Novidades entre atualizações e o cartão "Agora" (`packages/core/src/changes.ts`)
+- [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
 
 API (`feat/ecampus-api`):
 - [ ] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`)
