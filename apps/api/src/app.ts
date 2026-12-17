@@ -13,13 +13,14 @@ import { parseTranscriptInWorker } from './parser-worker-client';
 import { curriculumRoute } from './routes/curriculum';
 import { ecampusRoute } from './routes/ecampus';
 import { MAX_FILE_BYTES, parseRoute } from './routes/parse';
+import type { TrustProxy } from './trust-proxy';
 
 export interface AppOptions {
   staticDir?: string;
   rateLimitMax?: number;
   parseTimeoutMs?: number;
   logger?: boolean;
-  trustProxy?: boolean;
+  trustProxy?: TrustProxy;
   /** Injected in tests so the e-Campus is never called. */
   ecampusClient?: EcampusReader;
   /** Injected in tests: the signed-in e-Campus session used by the sync. */

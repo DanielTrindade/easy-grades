@@ -159,7 +159,8 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 - `packages/core/src/__fixtures__/sample.ts` is FICTIONAL (`@easy-grades/core/fixtures`). Conference against real PDFs exists only in the local test `apps/api/test/real-pdfs.test.ts`, which is skipped unless `report.pdf` and `historico.pdf` sit at the repo root (or in `REAL_PDF_DIR`). Never commit those PDFs.
 
 ## Deploy
-- `docker build -t easy-grades .` → single image; `PORT` (8080), `STATIC_DIR`, `TRUST_PROXY=true` only behind a reverse proxy.
+- `docker build -t easy-grades .` → single image; `PORT` (8080), `STATIC_DIR`, `TRUST_PROXY` (a hop count; production runs `1`. The old value `true` now means one hop too, so a service still configured with it is safe; never set `1` on an image older than `parseTrustProxy`, which reads it as off and puts every user in one rate-limit bucket).
+  - Cloud Run appends the real client address as the last `X-Forwarded-For` entry and keeps whatever the caller sent before it (checked with `DIAG_IP` on 2026-12-17). `TRUST_PROXY=true` would take the first entry, which the caller controls, and both the per-IP sign-in limits and the request rate limit could be dodged. Fastify 5 ignores a bare number, so `parseTrustProxy` (`apps/api/src/trust-proxy.ts`) turns the count into a function; typos fail the boot. Trusting the first hop holds only while traffic reaches the container straight from the Google front end; an external load balancer would add a hop.
 - Production: Cloud Run service `easy-grades`, project `easy-grades-ufam`, region `us-central1` (Tier 1: the free tier covers it, including North America egress). URL: https://easy-grades-951677258273.us-central1.run.app
 - **CD deploys every merge to main** (`.github/workflows/cd.yml`, runs after CI succeeds on a push to main):
   1. `image`: builds once and pushes `ghcr.io/<owner>/<repo>:{sha-<commit>,latest}`.

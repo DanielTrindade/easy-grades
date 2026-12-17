@@ -89,7 +89,7 @@ Abra `http://localhost:8080`. A imagem serve o front e a API na mesma porta e ro
 | `PORT` | `8080` | Porta HTTP. |
 | `HOST` | `0.0.0.0` | Interface em que o servidor escuta. |
 | `STATIC_DIR` | `/app/public` | Pasta com o build do front. |
-| `TRUST_PROXY` | não definida | Use `true` apenas atrás de um proxy reverso, para que o limite por IP enxergue o cliente e não o proxy. |
+| `TRUST_PROXY` | não definida | Quantos proxies à frente do servidor são confiáveis. No Cloud Run, `1`: o front end do Google acrescenta o IP real como último item do `X-Forwarded-For`. `true` vale como `1` (confiar em todos os saltos deixaria o cliente forjar o IP). Valores inválidos impedem o servidor de subir, porque o limite por IP passaria a enxergar o proxy. |
 
 O health check fica em `/api/health`.
 
