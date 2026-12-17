@@ -14,20 +14,6 @@ Como usar:
 
 ## Em andamento
 
-### Contar como aprovada antes de efetivar (iniciado em 2026-12-17)
-
-Pedido do dono: disciplinas que já fecharam, mas que o e-Campus ainda não efetivou, devem poder entrar nas estatísticas (horas, progresso, CR) sem esperar.
-
-Decisões:
-- Só aprovação, e só quando o resultado já está garantido pelas notas: aprovado direto com todas as avaliações lançadas (MEE ≥ 8), ou aprovado na final (PF ou MF lançados, média final ≥ 5). Nunca passando do limite de faltas, e só com faltas lançadas e carga horária conhecida (sem isso o limite não pode ser conferido). Só nos períodos regulares (1 e 2), que são os que o histórico mostra como `2026.2`.
-- O aluno escolhe, na sheet da disciplina ("Contar como aprovada"), e pode desfazer. A nota que entra é a MEE ou a média final.
-- O app guarda só o código da disciplina por período, no aparelho. A nota é recalculada a cada atualização (MEE com duas casas, ou a média final). A marcação deixa de valer se a disciplina deixar de se qualificar (a sheet avisa e deixa remover) e é apagada quando o e-Campus a efetiva. A troca só vale para a linha `matriculado` do mesmo período e curso.
-- A troca acontece no histórico em memória (`matriculado` → `aprovado` com a nota), então Visão geral, Disciplinas, Fluxograma e Planejamento refletem sem código próprio. A Visão geral avisa quais disciplinas estão sendo contadas antes da efetivação.
-
-- [x] Core: `earlyApproval` e `applyEarlyApprovals` (`packages/core/src/approval.ts`). Só quando alguma linha é de fato trocada, o CR e o percentual oficiais do e-Campus deixam de valer e a Visão geral usa os calculados, que já a incluem; o cartão diz isso. O ritmo médio (`paceInsights`) não conta as horas aprovadas do período ainda em andamento.
-- [x] Web: armazenamento por período (`semester-counted`), "Contar como aprovada" / "Desfazer" na sheet, "contando nas estatísticas" na linha, `useCountedApprovals` no Dashboard e o cartão "Contando antes da efetivação" na Visão geral
-
-
 ### Entrar com o e-Campus (iniciado em 2026-12-16)
 
 O aluno entra com CPF e senha do e-Campus. Numa requisição sem estado, o servidor traz o **histórico**, que alimenta tudo o que o app já faz, e as **notas e faltas do semestre**, que vão para a tela nova "Semestre". Tudo fica só no aparelho e funciona offline. Cada atualização mostra o que mudou desde a anterior.
@@ -129,7 +115,7 @@ Passos do dono:
   - logout ok.
 
   Não apareceu nos dados: disciplina já lançada no histórico (o ícone EF só foi visto no reconhecimento, em semestres anteriores) e avaliação cadastrada sem nota.
-- [ ] Fazer um deploy temporário com `DIAG_IP=true`, anotar qual entrada do `X-Forwarded-For` é o cliente, ligar `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
+- [ ] `X-Forwarded-For` conferido em 2026-12-17 com `DIAG_IP=true`: o Cloud Run acrescenta o IP real como último item e mantém o que o cliente mandou antes. Com `TRUST_PROXY=true` o servidor pegava o primeiro (forjável). Falta: deploy de `parseTrustProxy`, `TRUST_PROXY=1`, `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
 - [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
 
 ## Implementado
@@ -148,3 +134,4 @@ Passos do dono:
 | 2026-10-21 | Export do fluxograma em PNG de alta resolução | #19 |
 | 2026-12-17 | Entrar com o e-Campus: domínio do semestre e novidades, rota de sincronização sem estado, login, Atualizar, tela Semestre e privacidade. Ficam em andamento só os passos do dono e a decisão sobre `pf`/`mf` | #20, #21, #22 |
 | 2026-12-17 | Semestre no celular: sem transbordar a largura, nomes sem caixa alta, nota acima da situação | #23 |
+| 2026-12-17 | Contar como aprovada antes de o e-Campus efetivar (horas, progresso e CR na hora) | #24 |

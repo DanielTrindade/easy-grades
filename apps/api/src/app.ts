@@ -4,6 +4,7 @@ import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply } from 'fastify';
+import type { TrustProxy } from './trust-proxy';
 import { basename } from 'node:path';
 import { ERROR_STATUS, ParseError } from './errors';
 import { CurriculumService, type EcampusReader } from './ecampus/curriculum-service';
@@ -19,7 +20,7 @@ export interface AppOptions {
   rateLimitMax?: number;
   parseTimeoutMs?: number;
   logger?: boolean;
-  trustProxy?: boolean;
+  trustProxy?: TrustProxy;
   /** Injected in tests so the e-Campus is never called. */
   ecampusClient?: EcampusReader;
   /** Injected in tests: the signed-in e-Campus session used by the sync. */
