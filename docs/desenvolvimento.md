@@ -96,7 +96,7 @@ API (`feat/ecampus-api`, PR #21, mergeado em 2026-12-17):
 - [x] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML (`apps/api/src/routes/ecampus.ts`)
 - [x] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
 
-Web (`feat/ecampus-web`, em andamento):
+Web (`feat/ecampus-web`, PR #22, mergeado em 2026-12-17):
 - [x] Tokens âmbar, estado "Atenção" (`ATTENTION_STYLE`) e a quinta aba (Semestre primeiro; "Planejar" na tab bar)
 - [x] Armazenamento v2 (`datasetKey` = curso:versão, migração da v1), modo sem salvar (`setPersistence`) e o armazenamento do semestre (avaliações previstas e novidades não vistas)
 - [x] Entrada com o e-Campus: formulário, etapas reais, escolha de curso, erros, matriz ausente e o PDF como alternativa (`apps/web/src/features/entry/`)
@@ -132,3 +132,4 @@ Passos do dono:
 | 2026-10-18 | Identidade "Caneta" inspirada no iOS: fundação, navegação, telas, sheets e marca | #11–#17 |
 | 2026-10-19 | Matriz curricular lida direto do e-Campus público; o aluno envia só o histórico | #18 |
 | 2026-10-21 | Export do fluxograma em PNG de alta resolução | #19 |
+| 2026-12-17 | Entrar com o e-Campus: domínio do semestre e novidades, rota de sincronização sem estado, login, Atualizar, tela Semestre e privacidade. Ficam em andamento só os passos do dono e a decisão sobre `pf`/`mf` | #20, #21, #22 |
