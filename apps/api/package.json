@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "curricula:check": "tsx scripts/check-curricula.mts"
+    "curricula:check": "tsx scripts/check-curricula.mts",
+    "ecampus:smoke": "tsx scripts/ecampus-smoke.mts"
   },
   "dependencies": {
     "@fastify/helmet": "^13.1.2",

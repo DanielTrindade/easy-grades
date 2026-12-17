@@ -94,7 +94,7 @@ API (`feat/ecampus-api`, em andamento):
 - [x] Parser do HTML de notas com `node-html-parser` (`parseSemesterHtml`, `parseProfileCourse`): duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
 - [x] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
 - [x] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML (`apps/api/src/routes/ecampus.ts`)
-- [ ] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
+- [x] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
 
 Web (`feat/ecampus-web`):
 - [ ] Tokens âmbar, estado "Atenção" e a quinta aba

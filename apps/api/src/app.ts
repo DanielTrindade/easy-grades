@@ -28,6 +28,8 @@ export interface AppOptions {
   parseTranscript?: (pdf: Uint8Array) => Promise<Transcript>;
   ipLimits?: boolean;
   syncTimeoutMs?: number;
+  /** Temporary: echoes X-Forwarded-For to the caller so the owner can confirm Cloud Run's format. */
+  diagIp?: boolean;
 }
 
 const MULTIPART_ERRORS: Record<string, ErrorCode> = {
@@ -57,6 +59,7 @@ const SAFE_ROUTE_IDS: Record<string, string> = {
   '/api/courses/:id/versions': 'api.courses.versions',
   '/api/curriculum': 'api.curriculum',
   '/api/ecampus/sync': 'api.ecampus.sync',
+  '/api/_diag/ip': 'api.diag.ip',
 };
 
 function safeRouteId(route: string | undefined): string {
@@ -126,6 +129,13 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
   });
 
   app.get('/api/health', async () => ({ ok: true }));
+  if (opts.diagIp) {
+    app.get('/api/_diag/ip', async (request, reply) => {
+      const forwarded = request.headers['x-forwarded-for'];
+      reply.header('cache-control', 'no-store');
+      return { forwardedFor: Array.isArray(forwarded) ? forwarded.join(', ') : (forwarded ?? null), ip: request.ip };
+    });
+  }
   const curriculumService = new CurriculumService(opts.ecampusClient);
   await app.register(parseRoute, {
     rateLimitMax: opts.rateLimitMax ?? 10,

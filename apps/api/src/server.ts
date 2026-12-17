@@ -6,5 +6,6 @@ const app = await buildApp({
   logger: true,
   trustProxy: process.env.TRUST_PROXY === 'true',
   ipLimits: process.env.ECAMPUS_IP_LIMITS === 'true',
+  diagIp: process.env.DIAG_IP === 'true',
 });
 await app.listen({ port: Number(process.env.PORT ?? 3001), host: process.env.HOST ?? '0.0.0.0' });
