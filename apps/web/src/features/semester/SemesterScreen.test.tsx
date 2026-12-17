@@ -2,7 +2,7 @@ import { sampleCurriculum } from '@easy-grades/core/fixtures';
 import type { Curriculum, Evaluation, Semester, SemesterCourse } from '@easy-grades/core';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPersistence } from '@/lib/storage';
 import { SemesterScreen } from './SemesterScreen';
 import { clearSemesterStorage, loadTermPlanned, loadUnseen, saveUnseen } from './semester-storage';
@@ -137,6 +137,30 @@ describe('SemesterScreen', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Sistemas Distribuídos' });
     expect(sheet).toHaveTextContent('Fez a final (5,0) e passou com média final 6,77.');
     expect(within(sheet).queryByLabelText('Peso da avaliação prevista')).not.toBeInTheDocument();
+  });
+
+  it('offers to count a settled course as approved, and shows it once counted', async () => {
+    const user = userEvent.setup();
+    const setCounted = vi.fn();
+    const settled = { ...semester, courses: [course('ICC245', 'Banco de Dados II', { absences: 4, evaluations: [graded(1, 1, 9), graded(2, 1, 8.6)], mee: 8.8 })] };
+    const { rerender } = renderScreen({ semester: settled, counting: { counted: new Set(), setCounted } });
+    await user.click(await screen.findByRole('button', { name: /Banco de Dados II/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Banco de Dados II' });
+    expect(sheet).toHaveTextContent('As notas já garantem a aprovação, com 8,80.');
+    await user.click(within(sheet).getByRole('button', { name: 'Contar como aprovada' }));
+    expect(setCounted).toHaveBeenCalledWith('ICC245', true);
+
+    rerender(<SemesterScreen semester={settled} curriculum={curriculum} changes={[]} counting={{ counted: new Set(['ICC245']), setCounted }} />);
+    expect(within(screen.getByRole('dialog', { name: 'Banco de Dados II' })).getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
+    expect(screen.getByText('contando nas estatísticas')).toBeInTheDocument();
+  });
+
+  it('does not offer counting while a grade is still open', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: /Sistemas Distribuídos/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Sistemas Distribuídos' });
+    expect(within(sheet).queryByRole('button', { name: 'Contar como aprovada' })).not.toBeInTheDocument();
   });
 
   it('adds a planned evaluation and recomputes the projection', async () => {

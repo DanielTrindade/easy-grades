@@ -14,6 +14,20 @@ Como usar:
 
 ## Em andamento
 
+### Contar como aprovada antes de efetivar (iniciado em 2026-12-17)
+
+Pedido do dono: disciplinas que já fecharam, mas que o e-Campus ainda não efetivou, devem poder entrar nas estatísticas (horas, progresso, CR) sem esperar.
+
+Decisões:
+- Só aprovação, e só quando o resultado já está garantido pelas notas: aprovado direto com todas as avaliações lançadas (MEE ≥ 8), ou aprovado na final (PF ou MF lançados, média final ≥ 5). Nunca passando do limite de faltas.
+- O aluno escolhe, na sheet da disciplina ("Contar como aprovada"), e pode desfazer. A nota que entra é a MEE ou a média final.
+- O app guarda só o código da disciplina por período, no aparelho. A nota é recalculada a cada atualização, e a marcação deixa de valer se a disciplina deixar de se qualificar ou quando o e-Campus a efetivar (a linha `matriculado` do histórico vira o status real).
+- A troca acontece no histórico em memória (`matriculado` → `aprovado` com a nota), então Visão geral, Disciplinas, Fluxograma e Planejamento refletem sem código próprio. A Visão geral avisa quais disciplinas estão sendo contadas antes da efetivação.
+
+- [x] Core: `earlyApproval` e `withEarlyApprovals` (`packages/core/src/approval.ts`). Com alguma disciplina contada, o CR e o percentual oficiais do e-Campus deixam de valer e a Visão geral usa os calculados, que já a incluem.
+- [x] Web: armazenamento por período (`semester-counted`), "Contar como aprovada" / "Desfazer" na sheet, "contando nas estatísticas" na linha, `useCountedApprovals` no Dashboard e o cartão "Contando antes da efetivação" na Visão geral
+
+
 ### Entrar com o e-Campus (iniciado em 2026-12-16)
 
 O aluno entra com CPF e senha do e-Campus. Numa requisição sem estado, o servidor traz o **histórico**, que alimenta tudo o que o app já faz, e as **notas e faltas do semestre**, que vão para a tela nova "Semestre". Tudo fica só no aparelho e funciona offline. Cada atualização mostra o que mudou desde a anterior.

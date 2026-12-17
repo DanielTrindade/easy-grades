@@ -2,6 +2,7 @@ import { sampleCurriculum, sampleTranscript } from '@easy-grades/core/fixtures';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clearSemesterStorage, saveCounted } from '@/features/semester/semester-storage';
 import type { Dataset } from '@/lib/storage';
 import { Dashboard } from './Dashboard';
 
@@ -195,6 +196,32 @@ describe('Dashboard shell', () => {
     const semester = { year: 2026, period: '2' as const, courseCode: 'IE17', courses: [] };
     renderAt('', { dataset: { ...dataset, data: { ...dataset.data, semester } } });
     expect(screen.getByRole('heading', { level: 1, name: 'Semestre' })).toBeInTheDocument();
+  });
+
+  it('counts the courses the student marked as approved in every screen, and says so on the overview', async () => {
+    setWidth(true);
+    await saveCounted('2026/2', ['ICC330']);
+    const settled = {
+      code: 'ICC330',
+      name: 'FUNDAMENTOS DE CIBERSEGURANÇA E DESENVOLVIMENTO SEGURO',
+      classGroup: 'T01',
+      evaluations: [
+        { index: 1, weight: 1, grade: 9.5 },
+        { index: 2, weight: 1, grade: 9.1 },
+      ],
+      mee: 9.3,
+      pf: null,
+      mf: null,
+      absences: 4,
+      status: null,
+      posted: false,
+    };
+    const semester = { year: 2026, period: '2' as const, courseCode: sampleTranscript.courseCode, courses: [settled] };
+    renderAt('#/visao-geral', { dataset: { ...dataset, data: { ...dataset.data, semester } } });
+    expect(
+      await screen.findByText(/Fundamentos de Cibersegurança e Desenvolvimento Seguro já entra como aprovada/),
+    ).toBeInTheDocument();
+    await clearSemesterStorage();
   });
 
   it('opens the refresh sheet from the wide header', async () => {

@@ -1,5 +1,5 @@
-import { DIRECT_PASS_MEAN, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
-import { Target, TriangleAlert, X } from 'lucide-react';
+import { DIRECT_PASS_MEAN, earlyApproval, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
+import { CircleCheck, Target, TriangleAlert, X } from 'lucide-react';
 import { useId, useState, type FormEvent, type RefObject } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
 import { ListGroup, ListGroupRow } from '@/components/ListGroup';
@@ -29,15 +29,27 @@ interface CourseDetailSheetProps {
   hours: number | null;
   planned: readonly PlannedEvaluation[];
   onPlannedChange: (course: SemesterCourse, items: PlannedEvaluation[]) => void;
+  counted: boolean;
+  onCount: (counted: boolean) => void;
   onOpenChange: (open: boolean) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 }
 
-export function CourseDetailSheet({ open, course, hours, planned, onPlannedChange, onOpenChange, returnFocusRef }: CourseDetailSheetProps) {
+export function CourseDetailSheet({
+  open,
+  course,
+  hours,
+  planned,
+  onPlannedChange,
+  counted,
+  onCount,
+  onOpenChange,
+  returnFocusRef,
+}: CourseDetailSheetProps) {
   const description = [course.code, course.classGroup, hours === null ? null : `${hours} h`].filter(Boolean).join(' · ');
   return (
     <DetentSheet open={open} onOpenChange={onOpenChange} title={course.name} description={description} initialDetent="large" returnFocusRef={returnFocusRef}>
-      <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} />
+      <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} counted={counted} onCount={onCount} />
     </DetentSheet>
   );
 }
@@ -47,9 +59,11 @@ interface CourseDetailProps {
   hours: number | null;
   planned: readonly PlannedEvaluation[];
   onPlannedChange: (course: SemesterCourse, items: PlannedEvaluation[]) => void;
+  counted: boolean;
+  onCount: (counted: boolean) => void;
 }
 
-function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailProps) {
+function CourseDetail({ course, hours, planned, onPlannedChange, counted, onCount }: CourseDetailProps) {
   const { presence, grade, projection, overLimit } = courseOutlook(course, hours, planned);
   const reachable = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed && !overLimit;
   const canPlan = !course.posted && projection.kind !== 'finalTaken' && course.evaluations.length + planned.length < MAX_EVALUATIONS;
@@ -64,6 +78,7 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
         onRemove={(index) => onPlannedChange(course, planned.filter((_, position) => position !== index))}
       />
       <ProjectionNote lines={projectionLines(course, planned, projection, overLimit)} tone={grade.tone} />
+      <CountAsApproved approval={earlyApproval(course, hours)} counted={counted} onCount={onCount} />
       {canPlan && <PlannedForm onAdd={(weight) => onPlannedChange(course, [...planned, { weight }])} />}
     </div>
   );
@@ -177,6 +192,30 @@ function ProjectionNote({ lines, tone }: { lines: string[]; tone: SummaryTone })
           </p>
         ),
       )}
+    </div>
+  );
+}
+
+interface CountAsApprovedProps {
+  approval: { grade: number } | null;
+  counted: boolean;
+  onCount: (counted: boolean) => void;
+}
+
+function CountAsApproved({ approval, counted, onCount }: CountAsApprovedProps) {
+  if (!approval) return null;
+  const grade = formatGrade(approval.grade);
+  return (
+    <div className="grid gap-3 rounded-group bg-surface p-4">
+      <p className="flex gap-1.5 text-callout">
+        <CircleCheck aria-hidden className={cn('mt-1 size-3.5 shrink-0', counted ? 'text-pen-ink' : 'text-success')} />
+        {counted
+          ? `Contando como aprovada, com ${grade}, nas horas, no progresso e no CR, até o e-Campus efetivar.`
+          : `As notas já garantem a aprovação, com ${grade}. O e-Campus ainda não efetivou.`}
+      </p>
+      <Button variant="outline" className="h-11 justify-self-start" onClick={() => onCount(!counted)}>
+        {counted ? 'Desfazer' : 'Contar como aprovada'}
+      </Button>
     </div>
   );
 }

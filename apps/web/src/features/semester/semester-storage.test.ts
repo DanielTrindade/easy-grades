@@ -4,9 +4,11 @@ import { setPersistence } from '@/lib/storage';
 import {
   clearSemesterStorage,
   clearUnseen,
+  loadCounted,
   loadTermPlanned,
   loadUnseen,
   reconcilePlanned,
+  saveCounted,
   savePlanned,
   saveUnseen,
   termKey,
@@ -61,6 +63,15 @@ describe('semester storage', () => {
     const graded = semester(2);
     graded.courses[0] = { ...graded.courses[0]!, pf: 6 };
     expect(await reconcilePlanned(graded)).toEqual(['FAK103']);
+  });
+
+  it('keeps the courses counted as approved for the current term only', async () => {
+    await saveCounted('2026/2', ['FAK103']);
+    expect(await loadCounted('2026/2')).toEqual(['FAK103']);
+    await saveCounted('2027/1', ['FAK105']);
+    expect(await loadCounted('2026/2')).toEqual([]);
+    await clearSemesterStorage();
+    expect(await loadCounted('2027/1')).toEqual([]);
   });
 
   it('remembers which courses have unseen news', async () => {

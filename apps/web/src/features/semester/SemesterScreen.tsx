@@ -9,6 +9,7 @@ import { CourseRow } from './CourseRow';
 import { NowCard } from './NowCard';
 import { courseOutlook, riskRank } from './projection-copy';
 import { withTitledNames } from './titled-names';
+import type { CountedApprovals } from './use-counted-approvals';
 import { clearUnseen, loadTermPlanned, loadUnseen, savePlanned, termKey } from './semester-storage';
 
 const PERIOD_LABELS: Record<Semester['period'], string> = {
@@ -25,9 +26,13 @@ interface SemesterScreenProps {
   changes: readonly Change[];
   /** The data came from the e-Campus, so a missing term is the e-Campus's answer, not a missing sign-in. */
   signedIn?: boolean;
+  counting?: Counting;
 }
 
-export function SemesterScreen({ semester, curriculum, changes, signedIn = false }: SemesterScreenProps) {
+export type Counting = Pick<CountedApprovals, 'counted' | 'setCounted'>;
+const NOT_COUNTING: Counting = { counted: new Set(), setCounted: () => {} };
+
+export function SemesterScreen({ semester, curriculum, changes, signedIn = false, counting = NOT_COUNTING }: SemesterScreenProps) {
   if (!semester) {
     return (
       <Card className="grid justify-items-start gap-2 p-5">
@@ -47,16 +52,17 @@ export function SemesterScreen({ semester, curriculum, changes, signedIn = false
       </Card>
     );
   }
-  return <SemesterBoard rawSemester={semester} curriculum={curriculum} changes={changes} />;
+  return <SemesterBoard rawSemester={semester} curriculum={curriculum} changes={changes} counting={counting} />;
 }
 
 interface SemesterBoardProps {
   rawSemester: Semester;
   curriculum: Curriculum;
   changes: readonly Change[];
+  counting: Counting;
 }
 
-function SemesterBoard({ rawSemester, curriculum, changes }: SemesterBoardProps) {
+function SemesterBoard({ rawSemester, curriculum, changes, counting }: SemesterBoardProps) {
   const semester = useMemo(() => withTitledNames(rawSemester), [rawSemester]);
   const term = termKey(semester);
   const [planned, setPlanned] = useState<Record<string, PlannedEvaluation[]>>({});
@@ -122,6 +128,7 @@ function SemesterBoard({ rawSemester, curriculum, changes }: SemesterBoardProps)
       presence={row.presence}
       grade={row.grade}
       unseen={unseen.has(row.course.code)}
+      counted={counting.counted.has(row.course.code)}
       onOpen={(opener) => openCourse(row.course.code, opener)}
     />
   );
@@ -147,6 +154,8 @@ function SemesterBoard({ rawSemester, curriculum, changes }: SemesterBoardProps)
           hours={selectedRow.hours}
           planned={planned[selectedRow.course.code] ?? []}
           onPlannedChange={changePlanned}
+          counted={counting.counted.has(selectedRow.course.code)}
+          onCount={(on) => counting.setCounted(selectedRow.course.code, on)}
           returnFocusRef={openerRef}
         />
       )}

@@ -1,6 +1,6 @@
 import type { Change } from '@easy-grades/core';
 import { RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { BrandMark } from '@/components/BrandMark';
 import { ClearDataDialog } from '@/components/ClearDataDialog';
@@ -19,7 +19,9 @@ import type { SyncOutcome } from '@/features/entry/use-ecampus-sync';
 import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { PlanningScreen } from '@/features/planning/PlanningScreen';
 import { ChangesCard } from '@/features/semester/ChangesCard';
+import { CountedNote } from '@/features/semester/CountedNote';
 import { SemesterScreen } from '@/features/semester/SemesterScreen';
+import { useCountedApprovals, type CountedApprovals } from '@/features/semester/use-counted-approvals';
 import { datasetKey, type Dataset } from '@/lib/storage';
 import { useAnalysis, type Analysis } from '@/lib/use-analysis';
 import { VIEW_LABELS, useHashView, type View } from '@/lib/use-hash-view';
@@ -118,7 +120,9 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
   const titleInView = useInView(titleEl);
   const title = VIEW_LABELS[view];
   const { curriculum } = dataset.data;
-  const analysis = useAnalysis(dataset.data);
+  const approvals = useCountedApprovals(dataset.data);
+  const shown = useMemo(() => (approvals.data === dataset.data ? dataset : { ...dataset, data: approvals.data }), [dataset, approvals.data]);
+  const analysis = useAnalysis(shown.data);
   const updated = dataset.source === 'ecampus' ? ` · atualizado ${formatUpdatedAt(dataset.savedAt)}` : '';
   const context = `${curriculum.courseName}, currículo ${curriculum.version}${updated}`;
   // On a phone the flowchart canvas needs the height, so its title lives in the compact header instead.
@@ -197,7 +201,8 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
         {!compactOnly && <PageTitle title={title} context={context} titleRef={setTitleEl} className="mb-8 pr-14 md:pr-0" />}
         <ViewScreen
           view={view}
-          dataset={dataset}
+          dataset={shown}
+          approvals={approvals}
           analysis={analysis}
           onRevealed={onRevealed}
           onResetDataset={onResetDataset}
@@ -213,13 +218,14 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
 interface ViewScreenProps {
   view: View;
   dataset: Dataset;
+  approvals: CountedApprovals;
   analysis: Analysis;
   onRevealed: () => void;
   onResetDataset: () => void;
   lastSync: LastSync | null;
 }
 
-function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset, lastSync }: ViewScreenProps) {
+function ViewScreen({ view, dataset, approvals, analysis, onRevealed, onResetDataset, lastSync }: ViewScreenProps) {
   switch (view) {
     case 'semestre':
       return (
@@ -228,12 +234,14 @@ function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset, lastS
           curriculum={dataset.data.curriculum}
           changes={lastSync?.changes ?? NO_CHANGES}
           signedIn={dataset.source === 'ecampus'}
+          counting={approvals}
         />
       );
     case 'visao-geral':
       return (
         <>
           {lastSync && lastSync.changes.length > 0 && <ChangesCard since={lastSync.since} changes={lastSync.changes} className="mb-6" />}
+          <CountedNote data={dataset.data} counted={approvals.counted} className="mb-6" />
           <OverviewScreen data={dataset.data} analysis={analysis} reveal={!dataset.revealed} onRevealed={onRevealed} />
         </>
       );

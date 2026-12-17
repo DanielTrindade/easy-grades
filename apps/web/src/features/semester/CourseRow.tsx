@@ -1,5 +1,5 @@
 import type { SemesterCourse } from '@easy-grades/core';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, CircleCheck } from 'lucide-react';
 import { ListGroupRow } from '@/components/ListGroup';
 import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
@@ -12,10 +12,11 @@ interface CourseRowProps {
   presence: AttendanceSummary;
   grade: GradeSummary;
   unseen: boolean;
+  counted: boolean;
   onOpen: (opener: HTMLElement) => void;
 }
 
-export function CourseRow({ course, presence, grade, unseen, onOpen }: CourseRowProps) {
+export function CourseRow({ course, presence, grade, unseen, counted, onOpen }: CourseRowProps) {
   return (
     <ListGroupRow className="py-0 pr-0">
       <button
@@ -57,6 +58,12 @@ export function CourseRow({ course, presence, grade, unseen, onOpen }: CourseRow
               <ToneIcon tone={grade.tone} className="mt-0.5" />
               {grade.text}
             </span>
+            {counted && (
+              <span className="flex items-center gap-1 text-caption text-pen-ink">
+                <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+                contando nas estatísticas
+              </span>
+            )}
           </span>
         </span>
       </button>
