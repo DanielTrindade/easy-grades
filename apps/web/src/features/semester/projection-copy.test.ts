@@ -45,6 +45,10 @@ describe('gradeSummary', () => {
     expect(gradeSummary(course([graded(1, 1, 9)], { posted: true }))).toEqual({ mean: '9,0', text: 'lançada no histórico', tone: 'ok' });
   });
 
+  it('says any final grade passes when the mean already guarantees it', () => {
+    expect(gradeSummary(course([graded(1, 1, 7.5), graded(2, 1, 7.9)])).text).toBe('final: passa com qualquer nota');
+  });
+
   it('fails on attendance past the absence limit, whatever the grade', () => {
     expect(gradeSummary(course([graded(1, 1, 9)]), [], true)).toMatchObject({ text: 'reprova por falta', tone: 'danger' });
     expect(gradeSummary(course([graded(1, 1, 9)], { posted: true }), [], true).text).toBe('lançada no histórico');

@@ -1,6 +1,6 @@
 import type { Change } from '@easy-grades/core';
 import { markUnseen, reconcilePlanned } from '@/features/semester/semester-storage';
-import { formatShortDate } from '@/lib/format';
+import { formatShortDate, toTitleCase } from '@/lib/format';
 import { saveDataset, type Dataset } from '@/lib/storage';
 import { mergeRefresh } from './merge-refresh';
 import type { SyncOutcome } from './use-ecampus-sync';
@@ -28,7 +28,7 @@ export async function applyRefresh(before: Dataset, { result, profileCourse }: S
   const notices: string[] = [];
   if (semesterKept) notices.push(`Não deu para ler as notas e faltas agora. As de ${since} continuam aqui.`);
   else if (changes.length === 0) notices.push(`Tudo em dia desde ${since}.`);
-  const names = data.semester?.courses.filter((course) => retired.has(course.code)).map((course) => course.name) ?? [];
+  const names = data.semester?.courses.filter((course) => retired.has(course.code)).map((course) => toTitleCase(course.name)) ?? [];
   if (names.length > 0) notices.push(`O e-Campus cadastrou novas avaliações em ${names.join(', ')}; suas previsões foram removidas.`);
 
   return { dataset, lastSync: { since: before.savedAt, changes }, notices };

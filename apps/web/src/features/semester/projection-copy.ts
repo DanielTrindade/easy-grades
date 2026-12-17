@@ -65,6 +65,7 @@ export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEv
     case 'finalImpossible':
       return { mean, text: 'não dá mais', tone: 'danger' };
     case 'final':
+      if (projection.needed === 0) return { mean, text: 'final: passa com qualquer nota', tone: 'pen' };
       return { mean, text: `final: precisa ${tenth(projection.needed)}`, tone: projection.needed >= DIRECT_PASS_MEAN ? 'warning' : 'pen' };
     case 'pending':
       if (projection.directImpossible) return { mean, text: 'vai para a final', tone: 'pen' };
@@ -93,6 +94,7 @@ export function projectionLines(
     case 'direct':
       return [`Passou direto, com média ${DIRECT_PASS_MEAN} ou mais.`];
     case 'final':
+      if (projection.needed === 0) return ['Vai para a final e passa com qualquer nota nela.'];
       return [`Vai para a final e precisa de ${tenth(projection.needed)} nela.`];
     case 'finalImpossible':
       return ['Não dá mais para aprovar, nem com 10 na final.'];

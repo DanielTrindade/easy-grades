@@ -8,6 +8,7 @@ import { CourseDetailSheet } from './CourseDetailSheet';
 import { CourseRow } from './CourseRow';
 import { NowCard } from './NowCard';
 import { attendanceSummary, gradeSummary, riskRank } from './projection-copy';
+import { withTitledChanges, withTitledNames } from './titled-names';
 import { clearUnseen, loadTermPlanned, loadUnseen, savePlanned, termKey } from './semester-storage';
 
 const PERIOD_LABELS: Record<Semester['period'], string> = {
@@ -46,10 +47,18 @@ export function SemesterScreen({ semester, curriculum, changes, signedIn = false
       </Card>
     );
   }
-  return <SemesterBoard semester={semester} curriculum={curriculum} changes={changes} />;
+  return <SemesterBoard rawSemester={semester} curriculum={curriculum} rawChanges={changes} />;
 }
 
-function SemesterBoard({ semester, curriculum, changes }: { semester: Semester; curriculum: Curriculum; changes: readonly Change[] }) {
+interface SemesterBoardProps {
+  rawSemester: Semester;
+  curriculum: Curriculum;
+  rawChanges: readonly Change[];
+}
+
+function SemesterBoard({ rawSemester, curriculum, rawChanges }: SemesterBoardProps) {
+  const semester = useMemo(() => withTitledNames(rawSemester), [rawSemester]);
+  const changes = useMemo(() => withTitledChanges(rawChanges), [rawChanges]);
   const term = termKey(semester);
   const [planned, setPlanned] = useState<Record<string, PlannedEvaluation[]>>({});
   const [unseen, setUnseen] = useState<ReadonlySet<string>>(new Set());
@@ -120,7 +129,7 @@ function SemesterBoard({ semester, curriculum, changes }: { semester: Semester; 
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <NowCard items={now} />
       {rows.open.length > 0 && (
         <ListGroup heading="Em curso" meta={`${termLabel} · ${pluralize(rows.open.length, 'disciplina', 'disciplinas')}`}>

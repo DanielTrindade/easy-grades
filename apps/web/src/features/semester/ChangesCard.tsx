@@ -5,6 +5,7 @@ import { Card } from '@/components/Card';
 import { CardCaption } from '@/components/CardCaption';
 import { formatShortDate, pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { withTitledChanges } from './titled-names';
 
 const VISIBLE = 5;
 
@@ -16,7 +17,7 @@ interface ChangesCardProps {
 
 export function ChangesCard({ since, changes, className }: ChangesCardProps) {
   const headingId = useId();
-  const texts = [...new Set(changes.map(changeText))];
+  const texts = [...new Set(withTitledChanges(changes).map(changeText))];
   const hidden = texts.length - VISIBLE;
   return (
     <Card className={cn('p-5', className)}>

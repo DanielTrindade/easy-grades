@@ -41,7 +41,7 @@ const semester: Semester = {
     course('ICC245', 'Banco de Dados II', { absences: 4, evaluations: [graded(1, 1, 8.5), graded(2, 1, 9), pending(3, 1)] }),
     course('ICC208', 'Estatística Aplicada', { absences: 6, evaluations: [graded(1, 1, 4), graded(2, 1, 6)] }),
     course('ICC312', 'Sistemas Distribuídos', { absences: 12, evaluations: [graded(1, 1, 6.5), graded(2, 1, 7), pending(3, 2)] }),
-    course('XYZ999', 'Optativa de outro currículo', { absences: 4 }),
+    course('XYZ999', 'Optativa de Outro Currículo', { absences: 4 }),
     course('ICC100', 'Gestão de Projetos', { absences: 2, evaluations: [graded(1, 1, 9)], status: 'AP', posted: true }),
   ],
 };
@@ -70,16 +70,25 @@ describe('SemesterScreen', () => {
       'Sistemas Distribuídos',
       'Banco de Dados II',
       'Estatística Aplicada',
-      'Optativa de outro currículo',
+      'Optativa de Outro Currículo',
     ]);
     expect(rows[0]).toHaveTextContent('resta 1 aula');
-    expect(rows[0]).toHaveTextContent('6,8 · precisa 9,3 na P3');
+    expect(rows[0]).toHaveTextContent('6,8');
+    expect(within(rows[0]!).getByText('precisa 9,3 na P3')).toHaveClass('text-warning');
     expect(within(rows[0]!).getByText('resta 1 aula')).toHaveClass('text-warning');
+  });
+
+  it('shows the capitalised e-Campus names in title case, in the rows and in "Agora"', async () => {
+    const shouting = { ...semester, courses: semester.courses.map((c) => ({ ...c, name: c.name.toLocaleUpperCase('pt-BR') })) };
+    renderScreen({ semester: shouting });
+    expect(await screen.findByText('Sistemas Distribuídos', { selector: '[data-slot="course-name"]' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Agora' })).toHaveTextContent('Sistemas Distribuídos: só pode faltar mais 1 aula');
+    expect(screen.getByRole('region', { name: 'Em curso' }).parentElement).toHaveClass('grid-cols-1');
   });
 
   it('shows only the absence count for a course outside the matrix [RF-5]', async () => {
     renderScreen();
-    const row = (await screen.findByText('Optativa de outro currículo')).closest('button')!;
+    const row = (await screen.findByText('Optativa de Outro Currículo')).closest('button')!;
     expect(row).toHaveTextContent('4 faltas');
     expect(within(row).queryByRole('img')).not.toBeInTheDocument();
   });
