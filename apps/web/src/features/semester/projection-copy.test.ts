@@ -1,6 +1,6 @@
 import type { Evaluation, SemesterCourse } from '@easy-grades/core';
 import { describe, expect, it } from 'vitest';
-import { attendanceSummary, courseOutlook, gradeSummary, riskRank } from './projection-copy';
+import { attendanceSummary, countedNoteText, courseOutlook, gradeSummary, riskRank } from './projection-copy';
 
 const graded = (index: number, weight: number, grade: number): Evaluation => ({ index, weight, grade });
 const pending = (index: number, weight: number): Evaluation => ({ index, weight, grade: null });
@@ -68,6 +68,13 @@ describe('gradeSummary', () => {
 
   it('counts planned evaluations as pending', () => {
     expect(gradeSummary(course([graded(1, 1, 6.5), graded(2, 1, 7), pending(3, 2)]), [{ weight: 1 }]).text).toBe('precisa 8,9 nas que faltam');
+  });
+});
+
+describe('countedNoteText', () => {
+  it('lists the counted courses the way a sentence would', () => {
+    expect(countedNoteText(['Redes'])).toMatch(/^Redes já entra como aprovada/);
+    expect(countedNoteText(['Redes', 'Compiladores', 'Banco de Dados'])).toMatch(/^Redes, Compiladores e Banco de Dados já entram como aprovadas/);
   });
 });
 

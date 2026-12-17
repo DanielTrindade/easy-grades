@@ -51,8 +51,10 @@ beforeEach(async () => {
   await clearSemesterStorage();
 });
 
+const idle = () => ({ counted: new Set<string>(), applied: new Set<string>(), setCounted: vi.fn() });
+
 function renderScreen(overrides: Partial<Parameters<typeof SemesterScreen>[0]> = {}) {
-  return render(<SemesterScreen semester={semester} curriculum={curriculum} changes={[]} {...overrides} />);
+  return render(<SemesterScreen semester={semester} curriculum={curriculum} changes={[]} counting={idle()} {...overrides} />);
 }
 
 describe('SemesterScreen', () => {
@@ -143,16 +145,28 @@ describe('SemesterScreen', () => {
     const user = userEvent.setup();
     const setCounted = vi.fn();
     const settled = { ...semester, courses: [course('ICC245', 'Banco de Dados II', { absences: 4, evaluations: [graded(1, 1, 9), graded(2, 1, 8.6)], mee: 8.8 })] };
-    const { rerender } = renderScreen({ semester: settled, counting: { counted: new Set(), setCounted } });
+    const { rerender } = renderScreen({ semester: settled, counting: { counted: new Set(), applied: new Set(), setCounted } });
     await user.click(await screen.findByRole('button', { name: /Banco de Dados II/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Banco de Dados II' });
     expect(sheet).toHaveTextContent('As notas já garantem a aprovação, com 8,80.');
     await user.click(within(sheet).getByRole('button', { name: 'Contar como aprovada' }));
     expect(setCounted).toHaveBeenCalledWith('ICC245', true);
 
-    rerender(<SemesterScreen semester={settled} curriculum={curriculum} changes={[]} counting={{ counted: new Set(['ICC245']), setCounted }} />);
-    expect(within(screen.getByRole('dialog', { name: 'Banco de Dados II' })).getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
+    rerender(<SemesterScreen semester={settled} curriculum={curriculum} changes={[]} counting={{ counted: new Set(['ICC245']), applied: new Set(['ICC245']), setCounted }} />);
+    expect(within(screen.getByRole('dialog', { name: 'Banco de Dados II' })).getByRole('button', { name: 'Não contar mais' })).toBeInTheDocument();
     expect(screen.getByText('contando nas estatísticas')).toBeInTheDocument();
+  });
+
+  it('lets the student remove a mark that no longer counts', async () => {
+    const user = userEvent.setup();
+    const setCounted = vi.fn();
+    renderScreen({ counting: { counted: new Set(['ICC312']), applied: new Set(), setCounted } });
+    await user.click(await screen.findByRole('button', { name: /Sistemas Distribuídos/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Sistemas Distribuídos' });
+    expect(sheet).toHaveTextContent('Marcada para contar, mas não está contando agora');
+    await user.click(within(sheet).getByRole('button', { name: 'Remover a marcação' }));
+    expect(setCounted).toHaveBeenCalledWith('ICC312', false);
+    expect(screen.queryByText('contando nas estatísticas')).not.toBeInTheDocument();
   });
 
   it('does not offer counting while a grade is still open', async () => {
@@ -176,10 +190,10 @@ describe('SemesterScreen', () => {
   });
 
   it('invites the student to sign in without term data, and says when a term has no courses', () => {
-    const { unmount } = render(<SemesterScreen semester={null} curriculum={curriculum} changes={[]} />);
+    const { unmount } = render(<SemesterScreen semester={null} curriculum={curriculum} changes={[]} counting={idle()} />);
     expect(screen.getByText('Entre com o e-Campus para ver notas e faltas do semestre.')).toBeInTheDocument();
     unmount();
-    const signedIn = render(<SemesterScreen semester={null} curriculum={curriculum} changes={[]} signedIn />);
+    const signedIn = render(<SemesterScreen semester={null} curriculum={curriculum} changes={[]} counting={idle()} signedIn />);
     expect(screen.getByText(/O e-Campus não trouxe notas e faltas de um período em curso/)).toBeInTheDocument();
     signedIn.unmount();
     renderScreen({ semester: { ...semester, courses: [] } });

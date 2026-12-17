@@ -95,7 +95,6 @@ export async function loadCounted(term: string): Promise<string[]> {
 }
 
 export async function saveCounted(term: string, codes: readonly string[]): Promise<void> {
-  // Only the current term matters; an older one is dropped when the next is saved.
   await write(COUNTED_KEY, codes.length === 0 ? {} : { [term]: [...codes] });
 }
 

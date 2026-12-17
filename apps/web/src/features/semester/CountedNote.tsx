@@ -1,22 +1,20 @@
-import { courseHours, earlyApproval } from '@easy-grades/core';
+import type { Semester } from '@easy-grades/core';
 import { CircleCheck } from 'lucide-react';
 import { useId } from 'react';
 import { Card } from '@/components/Card';
 import { CardCaption } from '@/components/CardCaption';
 import { toTitleCase } from '@/lib/format';
-import type { DatasetData } from '@/lib/storage';
+import { countedNoteText } from './projection-copy';
 
 interface CountedNoteProps {
-  data: DatasetData;
-  counted: ReadonlySet<string>;
+  semester: Semester | null;
+  applied: ReadonlySet<string>;
   className?: string;
 }
 
-export function CountedNote({ data, counted, className }: CountedNoteProps) {
+export function CountedNote({ semester, applied, className }: CountedNoteProps) {
   const headingId = useId();
-  const names = (data.semester?.courses ?? [])
-    .filter((course) => counted.has(course.code) && earlyApproval(course, courseHours(data.curriculum, course.code)) !== null)
-    .map((course) => toTitleCase(course.name));
+  const names = (semester?.courses ?? []).filter((course) => applied.has(course.code)).map((course) => toTitleCase(course.name));
   if (names.length === 0) return null;
   return (
     <Card className={className}>
@@ -24,10 +22,7 @@ export function CountedNote({ data, counted, className }: CountedNoteProps) {
         <CardCaption id={headingId} icon={CircleCheck}>
           Contando antes da efetivação
         </CardCaption>
-        <p className="text-subhead">
-          {names.join(', ')} {names.length === 1 ? 'já entra' : 'já entram'} como aprovada{names.length === 1 ? '' : 's'} nas horas, no
-          progresso e no CR, até o e-Campus efetivar.
-        </p>
+        <p className="text-subhead">{countedNoteText(names)}</p>
       </section>
     </Card>
   );

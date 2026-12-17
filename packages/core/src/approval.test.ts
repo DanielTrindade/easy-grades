@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleCurriculum, sampleTranscript } from './__fixtures__/sample';
-import { earlyApproval, withEarlyApprovals } from './approval';
+import { applyEarlyApprovals, earlyApproval } from './approval';
+import { paceInsights } from './insights';
 import { computeProgress } from './progress';
 import type { Evaluation, Semester, SemesterCourse } from './semester-schemas';
 
@@ -18,33 +19,44 @@ describe('earlyApproval', () => {
   it('qualifies a direct pass with every grade in, and a passed final, with the grade the transcript will get', () => {
     expect(earlyApproval(direct, 60)).toEqual({ grade: 9.3 });
     expect(earlyApproval(finalPassed, 60)).toEqual({ grade: 6.77 });
+    expect(earlyApproval(course('X', { evaluations: [graded(1, 1, 9), graded(2, 2, 8.5)] }), 60)).toEqual({ grade: 8.67 });
   });
 
-  it('refuses anything still open, failed, past the absence limit or already posted', () => {
+  it('refuses anything still open, failed, past or without a known absence limit, or already posted', () => {
     expect(earlyApproval(course('X', { evaluations: [graded(1, 1, 9), graded(2, 1, null)] }), 60)).toBeNull();
     expect(earlyApproval(course('X', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)] }), 60)).toBeNull();
     expect(earlyApproval(course('X', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 2, mf: 4 }), 60)).toBeNull();
     expect(earlyApproval({ ...direct, absences: 16 }, 60)).toBeNull();
+    expect(earlyApproval({ ...direct, absences: null }, 60)).toBeNull();
+    expect(earlyApproval(direct, null)).toBeNull();
     expect(earlyApproval({ ...direct, posted: true }, 60)).toBeNull();
     expect(earlyApproval(course('X'), 60)).toBeNull();
   });
 });
 
-describe('withEarlyApprovals', () => {
-  it('turns the counted enrolments into approvals, so hours and CR include them', () => {
-    const counted = withEarlyApprovals(sampleTranscript, semester, sampleCurriculum, new Set(['ICC330', 'ICC412']));
-    const entry = (code: string) => counted.entries.find((e) => e.code === code && e.term === '2026.2');
+describe('applyEarlyApprovals', () => {
+  it('turns the counted enrolments of the term into approvals, so hours and CR include them', () => {
+    const { transcript, applied } = applyEarlyApprovals(sampleTranscript, semester, sampleCurriculum, new Set(['ICC330', 'ICC412']));
+    const entry = (code: string) => transcript.entries.find((e) => e.code === code && e.term === '2026.2');
     expect(entry('ICC330')).toMatchObject({ status: 'aprovado', grade: 9.3 });
     expect(entry('ICC412')).toMatchObject({ status: 'aprovado', grade: 6.77 });
     expect(entry('ICC006')).toMatchObject({ status: 'matriculado', grade: null });
-    expect(counted).toMatchObject({ officialCr: null, officialProgressPercent: null });
-    const before = computeProgress(sampleCurriculum, sampleTranscript).doneHours;
-    expect(computeProgress(sampleCurriculum, counted).doneHours).toBe(before + 120);
+    expect(applied).toEqual(new Set(['ICC330', 'ICC412']));
+    expect(transcript).toMatchObject({ officialCr: null, officialProgressPercent: null });
+    expect(computeProgress(sampleCurriculum, transcript).doneHours).toBe(computeProgress(sampleCurriculum, sampleTranscript).doneHours + 120);
   });
 
-  it('leaves the transcript alone for codes that do not qualify or are no longer enrolled', () => {
+  it('changes nothing for codes that do not qualify, another term, or another programme', () => {
     const open = { ...semester, courses: [{ ...direct, evaluations: [graded(1, 1, 9.5), graded(2, 1, null)] }] };
-    expect(withEarlyApprovals(sampleTranscript, open, sampleCurriculum, new Set(['ICC330']))).toBe(sampleTranscript);
-    expect(withEarlyApprovals(sampleTranscript, semester, sampleCurriculum, new Set())).toBe(sampleTranscript);
+    const none = (s: Semester, codes: string[]) => applyEarlyApprovals(sampleTranscript, s, sampleCurriculum, new Set(codes));
+    expect(none(open, ['ICC330'])).toEqual({ transcript: sampleTranscript, applied: new Set() });
+    expect(none(semester, [])).toEqual({ transcript: sampleTranscript, applied: new Set() });
+    expect(none({ ...semester, year: 2027, period: '1' }, ['ICC330'])).toEqual({ transcript: sampleTranscript, applied: new Set() });
+    expect(none({ ...semester, courseCode: 'FA01' }, ['ICC330'])).toEqual({ transcript: sampleTranscript, applied: new Set() });
+  });
+
+  it('keeps the pace on the terms already closed', () => {
+    const { transcript } = applyEarlyApprovals(sampleTranscript, semester, sampleCurriculum, new Set(['ICC330', 'ICC412']));
+    expect(paceInsights(sampleCurriculum, transcript).avgHoursPerTerm).toBe(paceInsights(sampleCurriculum, sampleTranscript).avgHoursPerTerm);
   });
 });

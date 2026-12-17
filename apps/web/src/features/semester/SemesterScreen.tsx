@@ -26,13 +26,12 @@ interface SemesterScreenProps {
   changes: readonly Change[];
   /** The data came from the e-Campus, so a missing term is the e-Campus's answer, not a missing sign-in. */
   signedIn?: boolean;
-  counting?: Counting;
+  counting: Counting;
 }
 
-export type Counting = Pick<CountedApprovals, 'counted' | 'setCounted'>;
-const NOT_COUNTING: Counting = { counted: new Set(), setCounted: () => {} };
+export type Counting = Pick<CountedApprovals, 'counted' | 'applied' | 'setCounted'>;
 
-export function SemesterScreen({ semester, curriculum, changes, signedIn = false, counting = NOT_COUNTING }: SemesterScreenProps) {
+export function SemesterScreen({ semester, curriculum, changes, signedIn = false, counting }: SemesterScreenProps) {
   if (!semester) {
     return (
       <Card className="grid justify-items-start gap-2 p-5">
@@ -128,7 +127,7 @@ function SemesterBoard({ rawSemester, curriculum, changes, counting }: SemesterB
       presence={row.presence}
       grade={row.grade}
       unseen={unseen.has(row.course.code)}
-      counted={counting.counted.has(row.course.code)}
+      counted={counting.applied.has(row.course.code)}
       onOpen={(opener) => openCourse(row.course.code, opener)}
     />
   );
@@ -154,8 +153,11 @@ function SemesterBoard({ rawSemester, curriculum, changes, counting }: SemesterB
           hours={selectedRow.hours}
           planned={planned[selectedRow.course.code] ?? []}
           onPlannedChange={changePlanned}
-          counted={counting.counted.has(selectedRow.course.code)}
-          onCount={(on) => counting.setCounted(selectedRow.course.code, on)}
+          counting={{
+            counted: counting.counted.has(selectedRow.course.code),
+            applied: counting.applied.has(selectedRow.course.code),
+            onCount: (on) => counting.setCounted(selectedRow.course.code, on),
+          }}
           returnFocusRef={openerRef}
         />
       )}

@@ -12,10 +12,12 @@ import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
 import {
   courseOutlook,
+  countingCopy,
   projectionLines,
   tenth,
   weightText,
   type AttendanceSummary,
+  type CountingCopy,
   type SummaryTone,
 } from './projection-copy';
 import { TONE_TEXT } from './tone';
@@ -29,8 +31,7 @@ interface CourseDetailSheetProps {
   hours: number | null;
   planned: readonly PlannedEvaluation[];
   onPlannedChange: (course: SemesterCourse, items: PlannedEvaluation[]) => void;
-  counted: boolean;
-  onCount: (counted: boolean) => void;
+  counting: CourseCounting;
   onOpenChange: (open: boolean) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 }
@@ -41,15 +42,14 @@ export function CourseDetailSheet({
   hours,
   planned,
   onPlannedChange,
-  counted,
-  onCount,
+  counting,
   onOpenChange,
   returnFocusRef,
 }: CourseDetailSheetProps) {
   const description = [course.code, course.classGroup, hours === null ? null : `${hours} h`].filter(Boolean).join(' · ');
   return (
     <DetentSheet open={open} onOpenChange={onOpenChange} title={course.name} description={description} initialDetent="large" returnFocusRef={returnFocusRef}>
-      <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} counted={counted} onCount={onCount} />
+      <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} counting={counting} />
     </DetentSheet>
   );
 }
@@ -59,11 +59,10 @@ interface CourseDetailProps {
   hours: number | null;
   planned: readonly PlannedEvaluation[];
   onPlannedChange: (course: SemesterCourse, items: PlannedEvaluation[]) => void;
-  counted: boolean;
-  onCount: (counted: boolean) => void;
+  counting: CourseCounting;
 }
 
-function CourseDetail({ course, hours, planned, onPlannedChange, counted, onCount }: CourseDetailProps) {
+function CourseDetail({ course, hours, planned, onPlannedChange, counting }: CourseDetailProps) {
   const { presence, grade, projection, overLimit } = courseOutlook(course, hours, planned);
   const reachable = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed && !overLimit;
   const canPlan = !course.posted && projection.kind !== 'finalTaken' && course.evaluations.length + planned.length < MAX_EVALUATIONS;
@@ -78,7 +77,7 @@ function CourseDetail({ course, hours, planned, onPlannedChange, counted, onCoun
         onRemove={(index) => onPlannedChange(course, planned.filter((_, position) => position !== index))}
       />
       <ProjectionNote lines={projectionLines(course, planned, projection, overLimit)} tone={grade.tone} />
-      <CountAsApproved approval={earlyApproval(course, hours)} counted={counted} onCount={onCount} />
+      <CountAsApproved copy={countingCopy(earlyApproval(course, hours), counting.counted, counting.applied)} onCount={counting.onCount} />
       {canPlan && <PlannedForm onAdd={(weight) => onPlannedChange(course, [...planned, { weight }])} />}
     </div>
   );
@@ -196,25 +195,22 @@ function ProjectionNote({ lines, tone }: { lines: string[]; tone: SummaryTone })
   );
 }
 
-interface CountAsApprovedProps {
-  approval: { grade: number } | null;
+export interface CourseCounting {
   counted: boolean;
+  applied: boolean;
   onCount: (counted: boolean) => void;
 }
 
-function CountAsApproved({ approval, counted, onCount }: CountAsApprovedProps) {
-  if (!approval) return null;
-  const grade = formatGrade(approval.grade);
+function CountAsApproved({ copy, onCount }: { copy: CountingCopy | null; onCount: (counted: boolean) => void }) {
+  if (!copy) return null;
   return (
     <div className="grid gap-3 rounded-group bg-surface p-4">
-      <p className="flex gap-1.5 text-callout">
-        <CircleCheck aria-hidden className={cn('mt-1 size-3.5 shrink-0', counted ? 'text-pen-ink' : 'text-success')} />
-        {counted
-          ? `Contando como aprovada, com ${grade}, nas horas, no progresso e no CR, até o e-Campus efetivar.`
-          : `As notas já garantem a aprovação, com ${grade}. O e-Campus ainda não efetivou.`}
+      <p className={cn('flex gap-1.5 text-callout', copy.tone === 'muted' && 'text-ink-muted')}>
+        <CircleCheck aria-hidden className={cn('mt-1 size-3.5 shrink-0', copy.tone === 'ok' ? 'text-success' : 'text-ink-muted')} />
+        {copy.text}
       </p>
-      <Button variant="outline" className="h-11 justify-self-start" onClick={() => onCount(!counted)}>
-        {counted ? 'Desfazer' : 'Contar como aprovada'}
+      <Button variant="outline" className="h-11 justify-self-start" onClick={() => onCount(copy.next)}>
+        {copy.action}
       </Button>
     </div>
   );

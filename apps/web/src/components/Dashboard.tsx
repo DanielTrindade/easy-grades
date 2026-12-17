@@ -121,8 +121,11 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
   const title = VIEW_LABELS[view];
   const { curriculum } = dataset.data;
   const approvals = useCountedApprovals(dataset.data);
-  const shown = useMemo(() => (approvals.data === dataset.data ? dataset : { ...dataset, data: approvals.data }), [dataset, approvals.data]);
-  const analysis = useAnalysis(shown.data);
+  const withCounted = useMemo(
+    () => (approvals.data === dataset.data ? dataset : { ...dataset, data: approvals.data }),
+    [dataset, approvals.data],
+  );
+  const analysis = useAnalysis(withCounted.data);
   const updated = dataset.source === 'ecampus' ? ` · atualizado ${formatUpdatedAt(dataset.savedAt)}` : '';
   const context = `${curriculum.courseName}, currículo ${curriculum.version}${updated}`;
   // On a phone the flowchart canvas needs the height, so its title lives in the compact header instead.
@@ -201,7 +204,7 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
         {!compactOnly && <PageTitle title={title} context={context} titleRef={setTitleEl} className="mb-8 pr-14 md:pr-0" />}
         <ViewScreen
           view={view}
-          dataset={shown}
+          dataset={withCounted}
           approvals={approvals}
           analysis={analysis}
           onRevealed={onRevealed}
@@ -241,7 +244,7 @@ function ViewScreen({ view, dataset, approvals, analysis, onRevealed, onResetDat
       return (
         <>
           {lastSync && lastSync.changes.length > 0 && <ChangesCard since={lastSync.since} changes={lastSync.changes} className="mb-6" />}
-          <CountedNote data={dataset.data} counted={approvals.counted} className="mb-6" />
+          <CountedNote semester={dataset.data.semester} applied={approvals.applied} className="mb-6" />
           <OverviewScreen data={dataset.data} analysis={analysis} reveal={!dataset.revealed} onRevealed={onRevealed} />
         </>
       );

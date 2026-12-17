@@ -3,7 +3,7 @@ import { ChevronRight, CircleCheck } from 'lucide-react';
 import { ListGroupRow } from '@/components/ListGroup';
 import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
-import type { AttendanceSummary, GradeSummary } from './projection-copy';
+import { COUNTING_ROW, type AttendanceSummary, type GradeSummary } from './projection-copy';
 import { TONE_TEXT } from './tone';
 import { ToneIcon } from './ToneIcon';
 
@@ -59,9 +59,9 @@ export function CourseRow({ course, presence, grade, unseen, counted, onOpen }: 
               {grade.text}
             </span>
             {counted && (
-              <span className="flex items-center gap-1 text-caption text-pen-ink">
+              <span className="flex items-center gap-1 text-caption text-success">
                 <CircleCheck aria-hidden className="size-3.5 shrink-0" />
-                contando nas estatísticas
+                {COUNTING_ROW}
               </span>
             )}
           </span>

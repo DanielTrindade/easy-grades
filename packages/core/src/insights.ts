@@ -61,7 +61,11 @@ export function paceInsights(c: Curriculum, t: Transcript): PaceInsights {
   const completedTerms = Math.max(0, termsElapsed - (enrolledNow ? 1 : 0));
 
   const remainingHours = Math.max(0, progress.requiredHours - progress.doneHours);
-  const avgHoursPerTerm = Math.round(progress.doneHours / Math.max(1, completedTerms));
+  // A term still in progress is out of the average, and so are the courses of it already approved.
+  const closedHours = enrolledNow
+    ? computeProgress(c, { ...t, entries: t.entries.filter((e) => !(e.term === last && isCompleted(e.status))) }).doneHours
+    : progress.doneHours;
+  const avgHoursPerTerm = Math.round(closedHours / Math.max(1, completedTerms));
   const idealTermsLeft = Math.max(0, c.requirements.minPeriods - completedTerms);
   const maxTermsLeft = Math.max(0, c.requirements.maxPeriods - completedTerms);
   const requiredPaceIdeal = idealTermsLeft > 0 ? Math.ceil(remainingHours / idealTermsLeft) : null;
