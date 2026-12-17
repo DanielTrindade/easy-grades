@@ -24,7 +24,7 @@ describe('useEcampusSync', () => {
     });
     const { result: hook } = renderHook(() => useEcampusSync(null));
     act(() => hook.current.start(input));
-    await waitFor(() => expect(hook.current.state).toEqual({ kind: 'done', result, profileCourse: null }));
+    await waitFor(() => expect(hook.current.state).toEqual({ kind: 'done', outcome: { result, profileCourse: null } }));
   });
 
   it('asks for a programme and retries with the same credentials', async () => {
@@ -35,7 +35,7 @@ describe('useEcampusSync', () => {
     act(() => hook.current.start(input));
     await waitFor(() => expect(hook.current.state.kind).toBe('choose'));
     act(() => hook.current.choose('IE17'));
-    await waitFor(() => expect(hook.current.state).toEqual({ kind: 'done', result, profileCourse: 'IE17' }));
+    await waitFor(() => expect(hook.current.state).toEqual({ kind: 'done', outcome: { result, profileCourse: 'IE17' } }));
     expect(api.syncEcampus.mock.calls[1]![0]).toEqual({ ...input, perfilCurso: 'IE17' });
   });
 

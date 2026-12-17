@@ -14,7 +14,8 @@ const PlannedSchema = z.record(
   }),
 );
 type Planned = z.infer<typeof PlannedSchema>;
-const UnseenSchema = z.array(z.string().max(12)).max(30);
+const MAX_UNSEEN = 30;
+const UnseenSchema = z.array(z.string().max(12)).max(MAX_UNSEEN);
 
 export const termKey = (semester: Pick<Semester, 'year' | 'period'>): string => `${semester.year}/${semester.period}`;
 const plannedKey = (term: string, courseCode: string): string => `${term}|${courseCode}`;
@@ -75,6 +76,12 @@ export async function reconcilePlanned(semester: Semester): Promise<string[]> {
 
 export const loadUnseen = (): Promise<string[]> => read(UNSEEN_KEY, UnseenSchema, []);
 export const saveUnseen = (codes: string[]): Promise<void> => write(UNSEEN_KEY, codes);
+
+export async function markUnseen(codes: readonly string[]): Promise<void> {
+  if (codes.length === 0) return;
+  const unseen = new Set([...(await loadUnseen()), ...codes]);
+  await saveUnseen([...unseen].slice(0, MAX_UNSEEN));
+}
 
 export async function clearUnseen(): Promise<void> {
   try {

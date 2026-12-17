@@ -51,7 +51,7 @@ describe('EntryScreen', () => {
     expect(screen.getByText('Entrar no e-Campus').closest('li')).toHaveAttribute('data-state', 'done');
     expect(screen.getByText('Baixar o histórico').closest('li')).toHaveAttribute('aria-current', 'step');
     release(result);
-    await waitFor(() => expect(onReady).toHaveBeenCalledWith(result, { profileCourse: null, ephemeral: false }));
+    await waitFor(() => expect(onReady).toHaveBeenCalledWith({ result, profileCourse: null }, false));
   });
 
   it('asks which programme to follow and continues with it', async () => {
@@ -69,7 +69,7 @@ describe('EntryScreen', () => {
     await signIn(user);
     await user.click(await screen.findByRole('radio', { name: /Ciência da Computação/ }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await waitFor(() => expect(onReady).toHaveBeenCalledWith(result, { profileCourse: 'IE08', ephemeral: false }));
+    await waitFor(() => expect(onReady).toHaveBeenCalledWith({ result, profileCourse: 'IE08' }, false));
   });
 
   it('lets the student pick the course when the matrix is not published', async () => {
@@ -83,7 +83,7 @@ describe('EntryScreen', () => {
     await user.click(await screen.findByRole('button', { name: /Engenharia de Software/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await waitFor(() => expect(onReady).toHaveBeenCalledWith({ ...result, curriculum: sampleCurriculum, curriculumError: undefined }, expect.anything()));
+    await waitFor(() => expect(onReady).toHaveBeenCalledWith({ result: { ...result, curriculum: sampleCurriculum, curriculumError: undefined }, profileCourse: null }, false));
   });
 
   it('keeps the PDF upload as the other way in', async () => {

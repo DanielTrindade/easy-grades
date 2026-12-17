@@ -1,18 +1,18 @@
-import { ERROR_MESSAGES, type Change, type ParseResponse, type SyncResult } from '@easy-grades/core';
+import { ERROR_MESSAGES, type ParseResponse } from '@easy-grades/core';
 import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { EntryScreen, type ReadyMeta } from '@/features/entry/EntryScreen';
-import { mergeRefresh } from '@/features/entry/merge-refresh';
+import { applyRefresh, type LastSync } from '@/features/entry/apply-refresh';
+import { EntryScreen } from '@/features/entry/EntryScreen';
+import type { SyncOutcome } from '@/features/entry/use-ecampus-sync';
 import { PrivacyPage } from '@/features/privacy/PrivacyPage';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
-import { clearSemesterStorage, loadUnseen, reconcilePlanned, saveUnseen } from '@/features/semester/semester-storage';
+import { clearSemesterStorage } from '@/features/semester/semester-storage';
 import { PRIVACY_CONTACT } from '@/lib/contact';
-import { formatShortDate } from '@/lib/format';
 import { usePrivacyRoute } from '@/lib/use-hash-view';
 import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
@@ -27,7 +27,7 @@ type AppState =
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
   const privacy = usePrivacyRoute();
-  const [lastSync, setLastSync] = useState<{ since: string; changes: Change[] } | null>(null);
+  const [lastSync, setLastSync] = useState<LastSync | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +48,7 @@ export default function App() {
     setState({ status: 'ready', dataset });
   }
 
-  async function handleSynced(result: SyncResult, { profileCourse, ephemeral }: ReadyMeta) {
+  async function handleSynced({ result, profileCourse }: SyncOutcome, ephemeral: boolean) {
     if (!result.curriculum) return;
     setPersistence(!ephemeral);
     const data = { curriculum: result.curriculum, transcript: result.transcript, semester: result.semester };
@@ -57,28 +57,16 @@ export default function App() {
     setState({ status: 'ready', dataset });
   }
 
-  async function handleRefreshed(result: SyncResult, profileCourse: string | null) {
+  async function handleRefreshed(outcome: SyncOutcome) {
     if (state.status !== 'ready') return;
-    const before = state.dataset;
-    const merged = mergeRefresh(before.data, result);
-    if (!merged) {
+    const applied = await applyRefresh(state.dataset, outcome);
+    if (!applied) {
       toast.error(ERROR_MESSAGES.CURRICULUM_NOT_FOUND);
       return;
     }
-    const { data, changes, semesterKept } = merged;
-    const dataset = await saveDataset(data, { source: 'ecampus', profileCourse, previous: before });
-    if (changes.length > 0) {
-      const unseen = new Set([...(await loadUnseen()), ...changes.map((change) => change.courseCode)]);
-      await saveUnseen([...unseen].slice(0, 30));
-    }
-    const retired = data.semester ? await reconcilePlanned(data.semester) : [];
-    setState({ status: 'ready', dataset });
-    setLastSync({ since: before.savedAt, changes });
-    if (semesterKept) toast(`Não deu para ler as notas e faltas agora. As de ${formatShortDate(before.savedAt)} continuam aqui.`);
-    else if (changes.length === 0) toast(`Tudo em dia desde ${formatShortDate(before.savedAt)}.`);
-    const retiredCodes = new Set(retired);
-    const names = data.semester?.courses.filter((course) => retiredCodes.has(course.code)).map((course) => course.name) ?? [];
-    if (names.length > 0) toast(`O e-Campus cadastrou novas avaliações em ${names.join(', ')}; suas previsões foram removidas.`);
+    setState({ status: 'ready', dataset: applied.dataset });
+    setLastSync(applied.lastSync);
+    for (const notice of applied.notices) toast(notice);
   }
 
   async function handleClear() {

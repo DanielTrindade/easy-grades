@@ -7,7 +7,7 @@ import { CurriculumFallback } from './CurriculumFallback';
 import { EcampusLoginForm, type LoginInput } from './EcampusLoginForm';
 import { ProfileChoice } from './ProfileChoice';
 import { SyncProgress } from './SyncProgress';
-import { syncError, useEcampusSync } from './use-ecampus-sync';
+import { syncError, useEcampusSync, type SyncOutcome } from './use-ecampus-sync';
 
 interface RefreshSheetProps {
   open: boolean;
@@ -15,7 +15,7 @@ interface RefreshSheetProps {
   lastUpdated: string;
   curriculum: Curriculum;
   profileCourse: string | null;
-  onSynced: (result: SyncResult, profileCourse: string | null) => void;
+  onSynced: (outcome: SyncOutcome) => void;
   /** The e-Campus did not answer: the dashboard closes the sheet and keeps the saved data. */
   onUnavailable: () => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
@@ -34,9 +34,9 @@ export function RefreshSheet({
   const online = useOnline();
   const [lastCpf, setLastCpf] = useState('');
   const { state, start, choose, cancel } = useEcampusSync(profileCourse, {
-    onDone: (result, chosen) => {
-      if (needsCurriculum(result, curriculum)) return;
-      onSynced(result, chosen);
+    onDone: (outcome) => {
+      if (needsCurriculum(outcome.result, curriculum)) return;
+      onSynced(outcome);
       cancel();
     },
     onError: (code) => {
@@ -61,14 +61,14 @@ export function RefreshSheet({
     panel = <SyncProgress stage={state.stage} onCancel={cancel} />;
   } else if (state.kind === 'choose') {
     panel = <ProfileChoice options={state.options} onChoose={choose} onCancel={cancel} />;
-  } else if (state.kind === 'done' && needsCurriculum(state.result, curriculum)) {
-    const { result, profileCourse: chosen } = state;
+  } else if (state.kind === 'done' && needsCurriculum(state.outcome.result, curriculum)) {
+    const { result, profileCourse: chosen } = state.outcome;
     panel = (
       <CurriculumFallback
         transcript={result.transcript}
         onCancel={cancel}
         onPaired={(paired) => {
-          onSynced({ ...result, curriculum: paired, curriculumError: undefined }, chosen);
+          onSynced({ result: { ...result, curriculum: paired, curriculumError: undefined }, profileCourse: chosen });
           cancel();
         }}
       />

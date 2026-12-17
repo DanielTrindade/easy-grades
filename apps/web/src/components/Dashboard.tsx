@@ -1,4 +1,4 @@
-import type { Change, SyncResult } from '@easy-grades/core';
+import type { Change } from '@easy-grades/core';
 import { RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -13,7 +13,9 @@ import { SectionNav } from '@/components/SectionNav';
 import { TabBar } from '@/components/TabBar';
 import { Button } from '@/components/ui/button';
 import { CoursesScreen } from '@/features/courses/CoursesScreen';
+import type { LastSync } from '@/features/entry/apply-refresh';
 import { RefreshSheet } from '@/features/entry/RefreshSheet';
+import type { SyncOutcome } from '@/features/entry/use-ecampus-sync';
 import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { PlanningScreen } from '@/features/planning/PlanningScreen';
 import { ChangesCard } from '@/features/semester/ChangesCard';
@@ -41,14 +43,9 @@ interface DashboardProps {
   onClear: () => void;
   /** Crash recovery: removes only the parsed PDF data, never the activities the student registered. */
   onResetDataset: () => void | Promise<void>;
-  onRefreshed: (result: SyncResult, profileCourse: string | null) => void | Promise<void>;
+  onRefreshed: (outcome: SyncOutcome) => void | Promise<void>;
   /** What the last refresh of this session brought, for the "Novidades" card. */
   lastSync: LastSync | null;
-}
-
-export interface LastSync {
-  since: string;
-  changes: Change[];
 }
 
 function useRefreshSheet(dataset: Dataset, onRefreshed: DashboardProps['onRefreshed']) {
@@ -67,9 +64,9 @@ function useRefreshSheet(dataset: Dataset, onRefreshed: DashboardProps['onRefres
     });
   }
 
-  async function handleSynced(result: SyncResult, profileCourse: string | null) {
+  async function handleSynced(outcome: SyncOutcome) {
     setOpen(false);
-    await onRefreshed(result, profileCourse);
+    await onRefreshed(outcome);
   }
 
   const sheet = (

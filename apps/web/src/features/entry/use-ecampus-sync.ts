@@ -5,12 +5,18 @@ import { ApiError, syncEcampus } from '@/lib/api';
 /** "login" happens before the server streams its first stage, so only the client knows it. */
 export type ProgressStage = 'login' | SyncStage;
 
+/** What one sync brought, with the programme it was read for (sent again on every refresh). */
+export interface SyncOutcome {
+  result: SyncResult;
+  profileCourse: string | null;
+}
+
 export type SyncState =
   | { kind: 'idle' }
   | { kind: 'syncing'; stage: ProgressStage }
   | { kind: 'choose'; options: ProfileOption[] }
   | { kind: 'error'; code: ErrorCode; message: string }
-  | { kind: 'done'; result: SyncResult; profileCourse: string | null };
+  | { kind: 'done'; outcome: SyncOutcome };
 
 interface Credentials {
   cpf: string;
@@ -18,7 +24,7 @@ interface Credentials {
 }
 
 export interface SyncCallbacks {
-  onDone?: (result: SyncResult, profileCourse: string | null) => void;
+  onDone?: (outcome: SyncOutcome) => void;
   onError?: (code: ErrorCode) => void;
 }
 
@@ -50,8 +56,9 @@ export function useEcampusSync(savedProfile: string | null, callbacks: SyncCallb
         abort.signal,
       );
       credentials.current = null;
-      setState({ kind: 'done', result, profileCourse: perfilCurso });
-      callbacksRef.current.onDone?.(result, perfilCurso);
+      const outcome = { result, profileCourse: perfilCurso };
+      setState({ kind: 'done', outcome });
+      callbacksRef.current.onDone?.(outcome);
     } catch (error) {
       if (abort.signal.aborted) return;
       if (error instanceof ApiError && error.code === 'PROFILE_CHOICE' && error.options) {

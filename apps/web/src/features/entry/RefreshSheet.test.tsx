@@ -42,7 +42,7 @@ describe('RefreshSheet', () => {
     api.syncEcampus.mockResolvedValue(result);
     const { onSynced, user } = setup();
     await submit(user);
-    await waitFor(() => expect(onSynced).toHaveBeenCalledWith(result, 'IE17'));
+    await waitFor(() => expect(onSynced).toHaveBeenCalledWith({ result, profileCourse: 'IE17' }));
     expect(api.syncEcampus.mock.calls[0]![0]).toEqual({ cpf: '123.456.789-09', senha: 's3nha', perfilCurso: 'IE17' });
   });
 

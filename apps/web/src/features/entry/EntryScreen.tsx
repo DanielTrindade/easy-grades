@@ -1,4 +1,4 @@
-import type { ParseResponse, SyncResult } from '@easy-grades/core';
+import type { ParseResponse } from '@easy-grades/core';
 import { CalendarDays, FileText, Gauge, LayoutDashboard } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { BrandMark } from '@/components/BrandMark';
@@ -11,15 +11,11 @@ import { CurriculumFallback } from './CurriculumFallback';
 import { EcampusLoginForm, type LoginInput } from './EcampusLoginForm';
 import { ProfileChoice } from './ProfileChoice';
 import { SyncProgress } from './SyncProgress';
-import { syncError, useEcampusSync } from './use-ecampus-sync';
-
-export interface ReadyMeta {
-  profileCourse: string | null;
-  ephemeral: boolean;
-}
+import { syncError, useEcampusSync, type SyncOutcome } from './use-ecampus-sync';
 
 interface EntryScreenProps {
-  onReady: (result: SyncResult, meta: ReadyMeta) => void | Promise<void>;
+  /** `ephemeral`: "Não salvar neste aparelho" was ticked. */
+  onReady: (outcome: SyncOutcome, ephemeral: boolean) => void | Promise<void>;
   onPdf: (data: ParseResponse) => Promise<void>;
   onCancel?: () => void;
 }
@@ -36,8 +32,8 @@ export function EntryScreen({ onReady, onPdf, onCancel }: EntryScreenProps) {
   const [lastCpf, setLastCpf] = useState('');
   const online = useOnline();
   const { state, start, choose, cancel } = useEcampusSync(null, {
-    onDone: (result, profileCourse) => {
-      if (result.curriculum) void onReady(result, { profileCourse, ephemeral: ephemeral.current });
+    onDone: (outcome) => {
+      if (outcome.result.curriculum) void onReady(outcome, ephemeral.current);
     },
   });
 
@@ -54,14 +50,14 @@ export function EntryScreen({ onReady, onPdf, onCancel }: EntryScreenProps) {
     panel = <SyncProgress stage={state.stage} onCancel={cancel} />;
   } else if (state.kind === 'choose') {
     panel = <ProfileChoice options={state.options} onChoose={choose} onCancel={cancel} />;
-  } else if (state.kind === 'done' && !state.result.curriculum) {
-    const { result, profileCourse } = state;
+  } else if (state.kind === 'done' && !state.outcome.result.curriculum) {
+    const { result, profileCourse } = state.outcome;
     panel = (
       <CurriculumFallback
         transcript={result.transcript}
         onCancel={cancel}
         onPaired={(curriculum) =>
-          void onReady({ ...result, curriculum, curriculumError: undefined }, { profileCourse, ephemeral: ephemeral.current })
+          void onReady({ result: { ...result, curriculum, curriculumError: undefined }, profileCourse }, ephemeral.current)
         }
       />
     );
