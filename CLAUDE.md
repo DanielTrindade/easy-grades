@@ -53,8 +53,12 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 ## Security & privacy (hard rules)
 - The parser output is whitelisted. Never add student name, matrícula, CPF, RG, filiação, birth date, forma de ingresso or docente names to any schema. `apps/api/test/transcript.test.ts` has a PII leak test; keep it.
 - The server persists nothing: no disk writes, logs carry no body/filename/IP, buffers live only for the request.
-- The only outbound call is to the e-Campus, and it carries **no student data**: the app asks for the public course
-  list and the public matrices. Never send a CPF, a matrícula or a student document to it.
+- The only outbound call is to the e-Campus. The public course list and matrices carry **no student data**. The one
+  exception, being built (`docs/desenvolvimento.md`, "Entrar com o e-Campus"), is `POST /api/ecampus/sync`: it relays the
+  CPF and password the student typed to the e-Campus login, during that request only, and never stores, logs or returns
+  them. No other route may send a CPF, a matrícula or a student document to the e-Campus.
+- Profile choices carry the course code and name only (`ProfileOptionSchema` refuses long digit runs), never the
+  matrícula the e-Campus prints next to each profile.
 - `extractItems` copies the bytes before handing them to pdfjs, which takes the buffer and detaches it. Without the
   copy the caller's array comes back empty.
 - Real PDFs are never committed (`*.pdf` in .gitignore). Tests build synthetic PDFs with pdf-lib.

@@ -1,11 +1,12 @@
 import type { Curriculum } from './schemas';
 import type { Evaluation, SemesterCourse } from './semester-schemas';
 
-/** Res. 023/2017-CONSEPE: at most 25% of the course load in absences, and a direct pass needs MEE ≥ 8. */
+/** Res. 023/2017-CONSEPE, art. 8º: at most 25% of the course load in absences. */
 export const ABSENCE_SHARE_LIMIT = 0.25;
 /** Each missed class adds two absences (two class hours). */
 export const ABSENCES_PER_CLASS = 2;
 export const WARNING_CLASSES_LEFT = 2;
+/** Res. 023/2017-CONSEPE, art. 10: MEE ≥ 8 passes without the final exam. */
 export const DIRECT_PASS_MEAN = 8;
 export const FINAL_PASS_MEAN = 5;
 export const MAX_GRADE = 10;

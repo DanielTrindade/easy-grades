@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ErrorResponseSchema } from './errors';
-import { CurriculumSchema, TranscriptSchema, type Curriculum, type Transcript } from './schemas';
+import { CodeSchema, CurriculumSchema, NameSchema, ProgramCodeSchema, TranscriptSchema } from './schemas';
 
 export const PERIODS = ['1', '2', 'ferias1', 'ferias2', 'especial'] as const;
 export type Period = (typeof PERIODS)[number];
@@ -13,23 +13,23 @@ export const PERIOD_CODES: Record<string, Period> = {
   '401': 'especial',
 };
 
-export const Grade = z.number().min(0).max(10).nullable();
+const NullableGradeSchema = z.number().min(0).max(10).nullable();
 
 export const EvaluationSchema = z.object({
   index: z.number().int().min(1).max(10),
   weight: z.number().positive().max(100),
-  grade: Grade,
+  grade: NullableGradeSchema,
 });
 export type Evaluation = z.infer<typeof EvaluationSchema>;
 
 export const SemesterCourseSchema = z.object({
-  code: z.string().regex(/^[A-Z0-9]{3,10}$/),
-  name: z.string().min(1).max(200),
+  code: CodeSchema,
+  name: NameSchema,
   classGroup: z.string().max(12),
   evaluations: z.array(EvaluationSchema).max(10),
-  mee: Grade,
-  pf: Grade,
-  mf: Grade,
+  mee: NullableGradeSchema,
+  pf: NullableGradeSchema,
+  mf: NullableGradeSchema,
   absences: z.number().int().min(0).max(999).nullable(),
   status: z.string().max(4).nullable(),
   posted: z.boolean(),
@@ -39,7 +39,7 @@ export type SemesterCourse = z.infer<typeof SemesterCourseSchema>;
 export const SemesterSchema = z.object({
   year: z.number().int().min(1960).max(2100),
   period: z.enum(PERIODS),
-  courseCode: z.string().regex(/^[A-Z0-9]{2,8}$/),
+  courseCode: ProgramCodeSchema,
   courses: z.array(SemesterCourseSchema).max(30),
 });
 export type Semester = z.infer<typeof SemesterSchema>;
@@ -63,7 +63,3 @@ export const SyncLineSchema = z.union([
   z.object({ result: SyncResultSchema }).strict(),
   SyncErrorLineSchema,
 ]);
-
-export function checkPairing(curriculum: Curriculum, transcript: Transcript): boolean {
-  return curriculum.courseCode === transcript.courseCode && curriculum.version === transcript.curriculumVersion;
-}

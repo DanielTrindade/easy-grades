@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   ErrorResponseSchema,
+  ProfileOptionSchema,
   SemesterSchema,
   SyncLineSchema,
-  checkPairing,
+  SyncResultSchema,
+  isPaired,
   type Semester,
 } from './index';
 import { sampleCurriculum, sampleTranscript } from './__fixtures__/sample';
@@ -58,6 +60,28 @@ describe('semester schemas', () => {
     expect(JSON.stringify(parsed)).not.toContain('FULANO');
   });
 
+  it('strips unknown keys from evaluations, sync results and profile options', () => {
+    const course = semester.courses[0]!;
+    const evaluation = { ...course.evaluations[0]!, docente: 'FULANO' };
+    const withExtras = SyncResultSchema.parse({
+      curriculum: null,
+      transcript,
+      semester: { ...semester, courses: [{ ...course, evaluations: [evaluation] }] },
+      cpf: '12345678909',
+    });
+    expect(JSON.stringify(withExtras)).not.toContain('FULANO');
+    expect(JSON.stringify(withExtras)).not.toContain('12345678909');
+    expect(ProfileOptionSchema.parse({ courseCode: 'XX01', courseName: 'Curso Fictício', matricula: '00000000' })).toEqual({
+      courseCode: 'XX01',
+      courseName: 'Curso Fictício',
+    });
+  });
+
+  it('refuses a profile name that carries a registration number', () => {
+    expect(ProfileOptionSchema.safeParse({ courseCode: 'XX01', courseName: 'Aluno - 00000000' }).success).toBe(false);
+    expect(ProfileOptionSchema.safeParse({ courseCode: 'XX01', courseName: 'Engenharia de Software (Integral)' }).success).toBe(true);
+  });
+
   it('accepts every kind of sync line', () => {
     expect(SyncLineSchema.parse({ stage: 'notas' })).toEqual({ stage: 'notas' });
     expect(
@@ -96,15 +120,15 @@ describe('semester schemas', () => {
       error: {
         code: 'PROFILE_CHOICE' as const,
         message: 'Seu CPF tem mais de um curso ativo. Escolha qual acompanhar.',
-        options: [{ courseCode: 'XX01', label: 'XX01 - Curso Fictício (Integral)' }],
+        options: [{ courseCode: 'XX01', courseName: 'Curso Fictício (Integral)' }],
       },
     };
     expect(ErrorResponseSchema.parse(response)).toEqual(response);
   });
 
   it('rejects pairing when course or version differs', () => {
-    expect(checkPairing(sampleCurriculum, sampleTranscript)).toBe(true);
-    expect(checkPairing({ ...sampleCurriculum, courseCode: 'IE18' }, sampleTranscript)).toBe(false);
-    expect(checkPairing(sampleCurriculum, { ...sampleTranscript, curriculumVersion: '2025/1' })).toBe(false);
+    expect(isPaired(sampleCurriculum, sampleTranscript)).toBe(true);
+    expect(isPaired({ ...sampleCurriculum, courseCode: 'IE18' }, sampleTranscript)).toBe(false);
+    expect(isPaired(sampleCurriculum, { ...sampleTranscript, curriculumVersion: '2025/1' })).toBe(false);
   });
 });

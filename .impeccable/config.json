@@ -7,7 +7,7 @@
         "rule": "overused-font",
         "value": "mona sans",
         "createdAt": "2026-12-16T22:41:08.089Z",
-        "reason": "Mona Sans is the incumbent heading font of the Caneta identity (CLAUDE.md Typography, spec 2026-10-16 §3.2)"
+        "reason": "Mona Sans is the incumbent heading font of the Caneta identity (CLAUDE.md, Frontend conventions: Typography)"
       },
       {
         "rule": "codex-grid-background",
@@ -16,7 +16,7 @@
           "docs/mockups/entrada.html"
         ],
         "createdAt": "2026-12-16T22:41:08.225Z",
-        "reason": "grid-paper texture is the existing entry-screen background kept by the Caneta spec 2026-10-16 §5.5"
+        "reason": "grid-paper texture is the existing entry-screen background kept by the Caneta identity (CLAUDE.md, Frontend conventions: Upload)"
       },
       {
         "rule": "nested-cards",

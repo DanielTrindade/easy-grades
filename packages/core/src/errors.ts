@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NameSchema, ProgramCodeSchema } from './schemas';
 
 export const ERROR_CODES = [
   'INVALID_UPLOAD', 'MISSING_FILE', 'INVALID_PDF', 'TOO_LARGE', 'TOO_MANY_PAGES', 'NOT_CURRICULUM',
@@ -33,9 +34,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_CPF: 'CPF inválido.',
 };
 
+// The e-Campus profile list reads "Aluno - <matrícula>"; a long digit run here means the registration leaked in.
+const ProfileCourseNameSchema = NameSchema.regex(/^(?!.*\d{5})/);
+
 export const ProfileOptionSchema = z.object({
-  courseCode: z.string().regex(/^[A-Z0-9]{2,8}$/),
-  label: z.string().max(220),
+  courseCode: ProgramCodeSchema,
+  courseName: ProfileCourseNameSchema,
 });
 export type ProfileOption = z.infer<typeof ProfileOptionSchema>;
 

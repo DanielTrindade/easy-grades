@@ -86,6 +86,7 @@ Core (`feat/ecampus-core`):
   - previstas com peso ≤ 0 são ignoradas;
   - falta não lançada continua desconhecida.
 - [x] Novidades entre atualizações e o cartão "Agora" (`packages/core/src/changes.ts`: `diffSync`, `nowItems`, `changeText`)
+- [ ] As novidades ainda não registram avaliação removida nem disciplina que sumiu do histórico; os dois casos são raros e ficaram fora de propósito.
 - [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
 
 API (`feat/ecampus-api`):

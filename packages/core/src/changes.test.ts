@@ -72,21 +72,46 @@ describe('diffSync', () => {
       course(SD, 'Sistemas Distribuídos', { absences: 12, evaluations: [graded(1, 1, 6.5), pending(2, 2)] }),
     ]);
     expect(diffSync({ semester: before, transcript: sampleTranscript }, { semester: after, transcript: sampleTranscript })).toEqual<Change[]>([
-      { courseCode: EST, courseName: 'Estatística Aplicada', kind: 'grade', label: 'P2', to: 6 },
+      { courseCode: EST, courseName: 'Estatística Aplicada', kind: 'grade', label: 'P2', from: null, to: 6 },
       { courseCode: SD, courseName: 'Sistemas Distribuídos', kind: 'evaluationAdded', label: 'P2', weight: 2 },
       { courseCode: SD, courseName: 'Sistemas Distribuídos', kind: 'absences', from: 10, to: 12 },
     ]);
   });
 
-  it('reports a final exam grade only when it differs from the exercise mean', () => {
+  it('reports a final exam grade but not the exercise mean copied for an exempt student', () => {
     const prev = semester([course(EST, 'Estatística Aplicada', { mee: 5 })]);
     const taken = semester([course(EST, 'Estatística Aplicada', { mee: 5, pf: 7, mf: 5.66 })]);
+    const takenSameAsMean = semester([course(EST, 'Estatística Aplicada', { mee: 6, pf: 6, mf: 6 })]);
     const copied = semester([course(EST, 'Estatística Aplicada', { mee: 8.5, pf: 8.5, mf: 8.5 })]);
     const snapshot = (s: Semester) => ({ semester: s, transcript: sampleTranscript });
     expect(diffSync(snapshot(prev), snapshot(taken))).toEqual([
       { courseCode: EST, courseName: 'Estatística Aplicada', kind: 'final', to: 7 },
     ]);
+    expect(diffSync(snapshot(prev), snapshot(takenSameAsMean))).toEqual([
+      { courseCode: EST, courseName: 'Estatística Aplicada', kind: 'final', to: 6 },
+    ]);
     expect(diffSync(snapshot(prev), snapshot(copied))).toEqual([]);
+  });
+
+  it('reports corrected grades and absences posted for the first time', () => {
+    const prev = semester([course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 6)] })]);
+    const next = semester([course(EST, 'Estatística Aplicada', { absences: 6, evaluations: [graded(1, 1, 7)] })]);
+    const stillZero = semester([course(EST, 'Estatística Aplicada', { absences: 0, evaluations: [graded(1, 1, 6)] })]);
+    const snapshot = (s: Semester) => ({ semester: s, transcript: sampleTranscript });
+    expect(diffSync(snapshot(prev), snapshot(next))).toEqual([
+      { courseCode: EST, courseName: 'Estatística Aplicada', kind: 'grade', label: 'P1', from: 6, to: 7 },
+      { courseCode: EST, courseName: 'Estatística Aplicada', kind: 'absences', from: null, to: 6 },
+    ]);
+    expect(diffSync(snapshot(prev), snapshot(stillZero))).toEqual([]);
+  });
+
+  it('reports what a course added mid-term already has', () => {
+    const prev = semester([]);
+    const next = semester([course(BD, 'Banco de Dados II', { absences: 2, evaluations: [graded(1, 1, 7)] })]);
+    expect(diffSync({ semester: prev, transcript: sampleTranscript }, { semester: next, transcript: sampleTranscript })).toEqual([
+      { courseCode: BD, courseName: 'Banco de Dados II', kind: 'grade', label: 'P1', from: null, to: 7 },
+      { courseCode: BD, courseName: 'Banco de Dados II', kind: 'absences', from: null, to: 2 },
+    ]);
   });
 
   it('reports a course posted to the transcript', () => {
@@ -123,7 +148,7 @@ describe('nowItems', () => {
   });
 
   it('turns changes into news after the risks', () => {
-    const changes: Change[] = [{ courseCode: EST, courseName: 'Estatística Aplicada', kind: 'grade', label: 'P2', to: 6 }];
+    const changes: Change[] = [{ courseCode: EST, courseName: 'Estatística Aplicada', kind: 'grade', label: 'P2', from: null, to: 6 }];
     const items = nowItems(semester([course(EST, 'Estatística Aplicada', { absences: 6 }), sdAtRisk]), curriculum, changes);
     expect(items.map((item) => item.text)).toEqual([
       'Sistemas Distribuídos: só pode faltar mais 1 aula e precisa de 9,3 na P3.',
@@ -166,6 +191,12 @@ describe('nowItems', () => {
     ]);
   });
 
+  it('warns when the direct pass is out of reach but the final is not', () => {
+    expect(
+      nowItems(semester([course(ER, 'Engenharia de Requisitos', { evaluations: [graded(1, 2, 3), graded(2, 1, 4), pending(3, 2)] })]), curriculum, []),
+    ).toEqual([{ courseCode: ER, tone: 'warning', text: 'Engenharia de Requisitos: passar direto não dá mais; vai para a final.' }]);
+  });
+
   it('keeps at most three items', () => {
     const many = [SD, EST, BD, ER].map((code, i) => course(code, `Disciplina ${i + 1}`, { absences: 20 }));
     const changes: Change[] = [{ courseCode: SD, courseName: 'Disciplina 1', kind: 'posted' }];
@@ -194,7 +225,10 @@ describe('changeText', () => {
   it('writes one sentence per kind of change', () => {
     expect(changeText({ ...subject, kind: 'evaluationAdded', label: 'P4', weight: 2 })).toBe('Estatística Aplicada: nova avaliação P4 (peso 2).');
     expect(changeText({ ...subject, kind: 'evaluationAdded', label: 'P4', weight: 1.5 })).toBe('Estatística Aplicada: nova avaliação P4 (peso 1,5).');
+    expect(changeText({ ...subject, kind: 'grade', label: 'P2', from: null, to: 6 })).toBe('Estatística Aplicada: saiu a P2 (6,0).');
+    expect(changeText({ ...subject, kind: 'grade', label: 'P1', from: 6, to: 7 })).toBe('Estatística Aplicada: a P1 mudou de 6,0 para 7,0.');
     expect(changeText({ ...subject, kind: 'absences', from: 10, to: 12 })).toBe('Estatística Aplicada: faltas foram de 10 para 12.');
+    expect(changeText({ ...subject, kind: 'absences', from: null, to: 6 })).toBe('Estatística Aplicada: 6 faltas lançadas.');
     expect(changeText({ ...subject, kind: 'final', to: 7 })).toBe('Estatística Aplicada: saiu a prova final (7,0).');
     expect(changeText({ ...subject, kind: 'posted' })).toBe('Estatística Aplicada: lançada no histórico.');
     expect(changeText({ ...subject, kind: 'transcript', status: 'reprovado_freq' })).toBe(

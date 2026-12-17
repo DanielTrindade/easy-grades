@@ -2,7 +2,7 @@ import {
   CurriculumSchema,
   ParseResponseSchema,
   TranscriptSchema,
-  checkPairing,
+  isPaired,
   type Curriculum,
   type ParseResponse,
   type Transcript,
@@ -65,7 +65,7 @@ export async function parseTranscriptDocument(
 
 /** Pairs a curriculum with a transcript, refusing the pair when they belong to different courses or versions. */
 export function buildParseResponse(curriculum: Curriculum, transcript: Transcript): ParseResponse {
-  if (!checkPairing(curriculum, transcript)) {
+  if (!isPaired(curriculum, transcript)) {
     throw new ParseError('CURRICULUM_MISMATCH');
   }
   // Re-validating strips any key not in the whitelisted schema.

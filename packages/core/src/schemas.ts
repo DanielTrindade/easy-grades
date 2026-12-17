@@ -11,9 +11,11 @@ export const STATUSES = [
 export const StatusSchema = z.enum(STATUSES);
 export type Status = z.infer<typeof StatusSchema>;
 
-const CodeSchema = z.string().regex(/^[A-Z]{2,7}\d{2,3}$/);
+export const CodeSchema = z.string().regex(/^[A-Z]{2,7}\d{2,3}$/);
+/** The code of a degree programme (IE17), as opposed to a course code (ICC312). */
+export const ProgramCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}$/);
 const TermSchema = z.string().regex(/^\d{4}\.[12]$/);
-const NameSchema = z.string().min(1).max(200);
+export const NameSchema = z.string().min(1).max(200);
 const Int = z.number().int().min(0);
 
 export const CurriculumCourseSchema = z.object({
@@ -38,7 +40,7 @@ export const CURRICULUM_VERSION_RE = /^\d{2,4}(?:[/.-][A-Za-z0-9]+)?$/;
 export type RequirementKey = (typeof REQUIREMENT_KEYS)[number];
 
 export const CurriculumSchema = z.object({
-  courseCode: z.string().regex(/^[A-Z0-9]{2,8}$/),
+  courseCode: ProgramCodeSchema,
   courseName: z.string().max(200),
   version: z.string().regex(CURRICULUM_VERSION_RE),
   courses: z.array(CurriculumCourseSchema),
@@ -104,7 +106,7 @@ export const EnadeRecordSchema = z.object({
 export type EnadeRecord = z.infer<typeof EnadeRecordSchema>;
 
 export const TranscriptSchema = z.object({
-  courseCode: z.string().regex(/^[A-Z0-9]{2,8}$/),
+  courseCode: ProgramCodeSchema,
   curriculumVersion: z.string().regex(CURRICULUM_VERSION_RE),
   admissionTerm: TermSchema.nullable(),
   officialCr: z.number().min(0).max(10).nullable(),
@@ -121,3 +123,7 @@ export type Transcript = z.infer<typeof TranscriptSchema>;
 
 export const ParseResponseSchema = z.object({ curriculum: CurriculumSchema, transcript: TranscriptSchema });
 export type ParseResponse = z.infer<typeof ParseResponseSchema>;
+
+export function isPaired(curriculum: Curriculum, transcript: Transcript): boolean {
+  return curriculum.courseCode === transcript.courseCode && curriculum.version === transcript.curriculumVersion;
+}
