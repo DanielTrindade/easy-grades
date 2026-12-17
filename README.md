@@ -103,7 +103,7 @@ Monorepo pnpm com três partes:
 
 A extração usa `pdfjs-dist` e lê a posição de cada texto (x e y), não a ordem em que ele aparece no arquivo, porque a ordem de leitura desalinha códigos e nomes. O parse dos documentos enviados roda num worker thread com timeout de 10 s, que consegue interromper a extração de fato. A matriz do e-Campus é pequena e pública, então é lida no próprio processo: um worker custaria mais que a leitura.
 
-A especificação e o plano ficam em `docs/superpowers/specs/2026-10-10-easy-grades-design.md` e `docs/superpowers/plans/2026-10-10-easy-grades.md`. As convenções de código, as regras de domínio e os detalhes de cada ferramenta estão em `CLAUDE.md`.
+O que está planejado, em andamento e pronto fica em `docs/desenvolvimento.md`. As convenções de código, as regras de domínio e os detalhes de cada ferramenta estão em `CLAUDE.md`.
 
 ## Aplicativo instalável (PWA)
 
