@@ -1,0 +1,194 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Semestre v2 (Caneta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@87.5..112.5,500..800&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#f4f4f2;--surface:#fff;--ink:#18191c;--muted:#5d6068;--hair:#e2e2de;--field:#7f848c;--pen:#2a5bd7;--pen-ink:#2350c2;--tint:#e3eafb;--ok:#2a7348;--ok-tint:#e2efe6;--danger:#c23b3b;--warn:#8f5600;--warn-tint:#fbefd9;--danger-fg:#fff;--track:#ecece8;--glass:color-mix(in oklab,var(--surface) 84%,transparent);--spec:rgb(255 255 255/.7);--gshadow:0 8px 24px rgb(24 25 28/.12)}
+@media (prefers-color-scheme:dark){:root{--canvas:#0e0f11;--surface:#1b1c1f;--ink:#ecedee;--muted:#9a9ca3;--hair:#2a2c30;--field:#6e727b;--pen:#6f9bff;--pen-ink:#8fb0ff;--tint:#1c2a4d;--ok:#7fc79a;--ok-tint:#1c3326;--danger:#f07070;--warn:#f0b35b;--warn-tint:#3a2b12;--danger-fg:#0e0f11;--track:#26282c;--glass:color-mix(in oklab,var(--surface) 90%,transparent);--spec:rgb(255 255 255/.14);--gshadow:0 8px 24px rgb(0 0 0/.45)}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2b2d31;font:17px/22px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);padding:24px;display:flex;gap:28px;flex-wrap:wrap}
+.cap{width:390px;font:600 13px/18px system-ui;color:#fff;margin-bottom:8px}
+.phone{width:390px;height:844px;overflow:hidden;position:relative;background:var(--canvas);border-radius:44px;box-shadow:0 0 0 10px #111,0 20px 50px rgb(0 0 0/.35)}
+.scroll{position:absolute;inset:0;overflow:hidden;padding:54px 16px 110px}
+.hi{font-family:"Mona Sans",sans-serif;font-weight:750;font-stretch:106%;letter-spacing:-.015em}
+.code{font-family:"Mona Sans",sans-serif;font-stretch:87.5%;font-weight:550;font-size:12px;line-height:16px;color:var(--muted)}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(1.7);border:1px solid var(--spec);box-shadow:inset 0 1px 0 var(--spec),var(--gshadow)}
+.more{position:absolute;top:12px;right:16px;width:44px;height:44px;border-radius:999px;display:grid;place-items:center;z-index:3}
+.ctx{font-size:13px;line-height:18px;color:var(--muted);padding:0 4px}
+h1{font-size:34px;line-height:41px;padding:0 4px}
+.upd{display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--muted);padding:2px 4px 0}
+.upd .d{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.card{background:var(--surface);border-radius:20px;padding:16px;margin-top:16px}
+.lab{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:var(--pen-ink)}
+.lab svg{width:16px;height:16px}
+.lab .r{margin-left:auto;color:var(--muted);font-weight:400}
+.gh{display:flex;justify-content:space-between;font-size:13px;line-height:18px;padding:0 16px;margin:22px 0 6px}
+.gh b{font-weight:600}
+.gh span{color:var(--muted)}
+.group{background:var(--surface);border-radius:16px;padding-left:16px}
+.li{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 16px 10px 0}
+.li+.li{border-top:1px solid var(--hair)}
+.grow{flex:1;min-width:0}
+.t{font-size:17px;line-height:22px;font-weight:600}
+.f{font-size:13px;line-height:18px;color:var(--muted)}
+.num{font-size:28px;line-height:30px;text-align:right}
+.num small{display:block;font:400 12px/16px system-ui;color:var(--muted)}
+.bad .num{color:var(--danger)}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;font-size:12px;line-height:16px;font-weight:500;padding:2px 8px;white-space:nowrap}
+.badge svg{width:13px;height:13px}
+.b-pen{background:var(--tint);color:var(--pen-ink)}
+.b-ok{background:var(--ok-tint);color:var(--ok)}
+.b-warn{background:var(--warn-tint);color:var(--warn)}
+.rule{position:relative;height:6px;border-radius:3px;background:var(--track);margin-top:8px}
+.rule i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:color-mix(in oklab,var(--pen) 45%,var(--track))}
+.rule b{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--pen)}
+.bad .rule b{background:var(--danger)}
+.seg{display:flex;background:var(--track);border-radius:999px;padding:3px;margin-top:16px}
+.seg span{flex:1;text-align:center;font-size:15px;line-height:20px;padding:9px 0;border-radius:999px;color:var(--muted)}
+.seg .on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.bars .row{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center;min-height:56px}
+.bars .row+.row{border-top:1px solid var(--hair)}
+.trk{position:relative;height:12px;border-radius:6px;background:var(--track)}
+.trk i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--pen)}
+.trk.bad i{background:var(--danger)}
+.limit{position:absolute;top:-6px;bottom:-6px;left:75%;width:2px;border-radius:1px;background:var(--ink);opacity:.8}
+.aul{display:flex;gap:4px;margin-top:6px}
+.aul i{flex:1;height:10px;border-radius:3px;background:var(--track)}
+.aul i.f{background:var(--pen)}
+.aul i.n{background:var(--pen);box-shadow:0 0 0 2px var(--surface),0 0 0 4px color-mix(in oklab,var(--pen) 50%,transparent)}
+.aul i.x{background:transparent;box-shadow:inset 0 0 0 1.5px var(--danger)}
+.ev{display:flex;gap:6px;margin-top:6px}
+.ev div{border-radius:12px;background:var(--canvas);padding:6px 10px;font-size:12px;line-height:16px;color:var(--muted)}
+.ev b{display:block;font:750 17px/22px "Mona Sans",sans-serif;font-stretch:106%;color:var(--ink)}
+.ev .p{background:transparent;box-shadow:inset 0 0 0 1.5px var(--hair)}
+.ev .lit{background:var(--tint)}
+.ev .lit b{color:var(--pen-ink)}
+.proj{font-size:15px;line-height:20px;margin-top:10px}
+.proj b{font-family:"Mona Sans",sans-serif;font-weight:750;font-stretch:106%}
+.proj.bad b{color:var(--warn)}
+.news li{list-style:none;display:flex;justify-content:space-between;font-size:15px;line-height:20px;margin-top:6px}
+.news li span:last-child{color:var(--muted)}
+.tabbar{position:absolute;left:12px;right:12px;bottom:22px;height:58px;border-radius:999px;padding:4px;z-index:3}
+.tabbar ul{display:grid;grid-template-columns:repeat(5,1fr);height:100%;position:relative}
+.pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/5);border-radius:999px;background:var(--tint)}
+.tabbar li{list-style:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:13px;font-weight:500;color:var(--muted);position:relative;white-space:nowrap}
+.tabbar li.on{color:var(--pen-ink);font-weight:600}
+.tabbar svg{width:20px;height:20px}
+.tabbar li.on svg{fill:color-mix(in oklab,currentColor 15%,transparent)}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<style>
+.now{padding:14px 16px}
+.now li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:20px;padding:9px 0}
+.now li+li{border-top:1px solid var(--hair)}
+.now li svg{width:18px;height:18px;flex:none;margin-top:1px}
+.now .w svg{color:var(--warn)} .now .s svg{color:var(--pen-ink)}
+.now b{font-weight:600}
+.crs{display:block;padding:12px 16px 12px 0}
+.crs+.crs{border-top:1px solid var(--hair)}
+.crs .top{display:flex;align-items:center;gap:8px}
+.crs .top .nm{flex:1;font-size:17px;line-height:22px;font-weight:600}
+.crs .top .chev{width:16px;height:16px;color:var(--muted)}
+.newdot{width:8px;height:8px;border-radius:50%;background:var(--pen)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.k{font-size:12px;line-height:16px;color:var(--muted)}
+.v{font-size:15px;line-height:20px;margin-top:2px}
+.v .n{font-family:"Mona Sans",sans-serif;font-weight:750;font-stretch:106%;font-size:17px}
+.v.risk{color:var(--warn);font-weight:600}
+.v.risk .n{color:var(--warn)}
+.dots{display:flex;gap:3px;margin-top:4px}
+.dots i{width:12px;height:6px;border-radius:3px;background:var(--track)}
+.dots i.f{background:var(--pen)}
+.dots.risk i.f{background:var(--warn)}
+.dim{position:absolute;inset:0;background:rgb(0 0 0/.38);z-index:4}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:72%;border-radius:28px 28px 0 0;z-index:5;padding:8px 16px 24px;overflow:hidden}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--field);opacity:.6;margin:0 auto 10px}
+.sh{display:flex;align-items:flex-start;gap:8px}
+.sh .x{width:32px;height:32px;border-radius:999px;background:var(--track);display:grid;place-items:center;color:var(--muted);font-size:15px}
+.big{font-family:"Mona Sans",sans-serif;font-weight:750;font-stretch:106%;font-size:28px;line-height:32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;border-radius:999px;padding:0 18px;font-size:15px;font-weight:600;background:var(--track);color:var(--ink);margin-top:12px;width:100%}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+ <symbol id="i-dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+ <symbol id="i-flow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3"/><path d="M12 18v3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="m5.6 5.6 2.1 2.1"/><path d="m16.3 16.3 2.1 2.1"/><path d="m5.6 18.4 2.1-2.1"/><path d="m16.3 7.7 2.1-2.1"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+ <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+</svg>
+<section><div class="cap">Semestre: notas e faltas juntas</div><div class="phone"><div class="more glass"><svg width="20" height="20"><use href="#i-more"/></svg></div><div class="scroll">
+  <div class="ctx">Engenharia de Software, currículo 2025/2</div>
+  <h1 class="hi">Semestre</h1>
+  <div class="upd"><span class="d"></span>2026/2 · atualizado hoje, 14:32</div>
+  <div class="card now">
+   <div class="lab"><svg><use href="#i-spark"/></svg>Agora</div>
+   <ul>
+    <li class="w"><svg><use href="#i-alert"/></svg><span><b>Sistemas Distribuídos:</b> só pode faltar mais 1 aula e precisa de 9,3 na P3.</span></li>
+    <li class="s"><svg><use href="#i-spark"/></svg><span><b>Estatística Aplicada:</b> saiu a P2 (6,0). Vai para a final e precisa de 5,0.</span></li>
+   </ul>
+  </div>
+  <div class="gh"><b>Em curso</b><span>5 disciplinas</span></div>
+  <div class="group">
+   <div class="crs"><div class="top"><span class="nm">Sistemas Distribuídos</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots risk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div><div class="v risk">resta 1 aula</div></div>
+<div><div class="k">Nota</div><div class="v risk"><span class="n">6,7</span> · precisa 9,3 na P3</div></div></div></div>
+   <div class="crs"><div class="top"><span class="newdot" title="novidade"></span><span class="nm">Estatística Aplicada</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i></div><div class="v">restam 4 aulas</div></div>
+<div><div class="k">Nota</div><div class="v"><span class="n">5,0</span> · final: precisa 5,0</div></div></div></div>
+   <div class="crs"><div class="top"><span class="nm">Engenharia de Requisitos</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="v">restam 7 aulas</div></div>
+<div><div class="k">Nota</div><div class="v"><span class="n">6,0</span> · vai para a final</div></div></div></div>
+   <div class="crs"><div class="top"><span class="nm">Banco de Dados II</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i></div><div class="v">restam 5 aulas</div></div>
+<div><div class="k">Nota</div><div class="v"><span class="n">8,7</span> · precisa 6,5 no trabalho</div></div></div></div>
+  </div>
+</div><nav class="tabbar glass"><ul><span class="pill"></span><li class="on"><svg><use href="#i-gauge"/></svg>Semestre</li><li><svg><use href="#i-dash"/></svg>Visão geral</li><li><svg><use href="#i-book"/></svg>Disciplinas</li><li><svg><use href="#i-flow"/></svg>Fluxograma</li><li><svg><use href="#i-cal"/></svg>Planejar</li></ul></nav></div></section>
+<section><div class="cap">Ao tocar numa disciplina: sheet com os detalhes</div><div class="phone"><div class="more glass"><svg width="20" height="20"><use href="#i-more"/></svg></div><div class="scroll">
+  <div class="ctx">Engenharia de Software, currículo 2025/2</div>
+  <h1 class="hi">Semestre</h1>
+  <div class="upd"><span class="d"></span>2026/2 · atualizado hoje, 14:32</div>
+  <div class="card now">
+   <div class="lab"><svg><use href="#i-spark"/></svg>Agora</div>
+   <ul>
+    <li class="w"><svg><use href="#i-alert"/></svg><span><b>Sistemas Distribuídos:</b> só pode faltar mais 1 aula e precisa de 9,3 na P3.</span></li>
+    <li class="s"><svg><use href="#i-spark"/></svg><span><b>Estatística Aplicada:</b> saiu a P2 (6,0). Vai para a final e precisa de 5,0.</span></li>
+   </ul>
+  </div>
+  <div class="gh"><b>Em curso</b><span>5 disciplinas</span></div>
+  <div class="group">
+   <div class="crs"><div class="top"><span class="nm">Sistemas Distribuídos</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots risk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div><div class="v risk">resta 1 aula</div></div>
+<div><div class="k">Nota</div><div class="v risk"><span class="n">6,7</span> · precisa 9,3 na P3</div></div></div></div>
+   <div class="crs"><div class="top"><span class="newdot" title="novidade"></span><span class="nm">Estatística Aplicada</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i></div><div class="v">restam 4 aulas</div></div>
+<div><div class="k">Nota</div><div class="v"><span class="n">5,0</span> · final: precisa 5,0</div></div></div></div>
+   <div class="crs"><div class="top"><span class="nm">Engenharia de Requisitos</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="v">restam 7 aulas</div></div>
+<div><div class="k">Nota</div><div class="v"><span class="n">6,0</span> · vai para a final</div></div></div></div>
+   <div class="crs"><div class="top"><span class="nm">Banco de Dados II</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="two"><div><div class="k">Faltas</div><div class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i></div><div class="v">restam 5 aulas</div></div>
+<div><div class="k">Nota</div><div class="v"><span class="n">8,7</span> · precisa 6,5 no trabalho</div></div></div></div>
+  </div>
+</div><nav class="tabbar glass"><ul><span class="pill"></span><li class="on"><svg><use href="#i-gauge"/></svg>Semestre</li><li><svg><use href="#i-dash"/></svg>Visão geral</li><li><svg><use href="#i-book"/></svg>Disciplinas</li><li><svg><use href="#i-flow"/></svg>Fluxograma</li><li><svg><use href="#i-cal"/></svg>Planejar</li></ul></nav><div class="dim"></div>
+<div class="sheet glass">
+ <div class="grab"></div>
+ <div class="sh"><div style="flex:1"><div class="code">ICC312 · T02 · 60 h</div><div class="t" style="font-size:20px;line-height:25px" >Sistemas Distribuídos</div></div><div class="x">✕</div></div>
+ <div class="two" style="margin-top:14px">
+  <div class="card" style="margin:0;padding:12px 14px"><div class="k">Faltas</div><div class="big" style="color:var(--warn)">12<span style="font-size:15px;color:var(--muted)"> de 15</span></div><div class="dots risk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div><div class="f" style="margin-top:4px">resta 1 aula</div></div>
+  <div class="card" style="margin:0;padding:12px 14px"><div class="k">Média hoje</div><div class="big">6,7</div><div class="f" style="margin-top:4px">P1 e P2 lançadas · falta a P3</div></div>
+ </div>
+ <div class="gh" style="margin-top:16px"><b>Avaliações</b><span>MEE ponderada</span></div>
+ <div class="group">
+  <div class="li"><div class="grow"><div class="t" style="font-size:15px">P1</div><div class="f">peso 1</div></div><div class="hi" style="font-size:17px">6,5</div></div>
+  <div class="li"><div class="grow"><div class="t" style="font-size:15px">P2</div><div class="f">peso 1</div></div><div class="hi" style="font-size:17px">7,0</div></div>
+  <div class="li"><div class="grow"><div class="t" style="font-size:15px">P3</div><div class="f">peso 2 · ainda sem nota</div></div><span class="badge b-warn"><svg><use href="#i-target"/></svg>precisa 9,3</span></div>
+ </div>
+ <div class="card" style="padding:12px 14px">
+  <p class="proj bad" style="margin:0">Para passar direto (média 8): <b>9,3</b> na P3.</p>
+  <p class="f" style="margin-top:6px">Se não chegar lá: com 7,0 na P3, você vai para a final e precisa de 1,3 nela.</p>
+ </div>
+</div></div></section>
+</body></html>

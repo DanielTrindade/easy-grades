@@ -1,0 +1,125 @@
+# Desenvolvimento
+
+O único registro do que quero implementar, do que está em andamento e do que já foi feito. As convenções duráveis (domínio, segurança, frontend, deploy) ficam no `CLAUDE.md`. Este arquivo guarda o trabalho.
+
+Como usar:
+- **Ideia nova:** entra em "Quero implementar", com uma ou duas linhas.
+- **Começar um item:** ele passa para "Em andamento", com as decisões e o checklist do que falta.
+- **Terminar um item:** ele passa para "Implementado", com a data e o PR.
+
+## Quero implementar
+
+- **Repensar as outras telas na linguagem Caneta:** Visão geral, gráficos e projeções primeiro; depois Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
+- **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
+
+## Em andamento
+
+### Entrar com o e-Campus (iniciado em 2026-12-16)
+
+O aluno entra com CPF e senha do e-Campus. Numa requisição sem estado, o servidor traz o **histórico**, que alimenta tudo o que o app já faz, e as **notas e faltas do semestre**, que vão para a tela nova "Semestre". Tudo fica só no aparelho e funciona offline. Cada atualização mostra o que mudou desde a anterior.
+
+Material de apoio:
+- `docs/research/2026-12-16-seguranca-login-ecampus.md`: segurança, LGPD e auditoria do Projeto-MeuCampus.
+- `docs/research/2026-12-16-ecampus-paginas-autenticadas.md` e `docs/research/2026-12-16-ecampus-amostras/`: as páginas reais do e-Campus.
+- `docs/mockups/entrada.html` e `docs/mockups/semestre.html`: mockups aprovados.
+
+#### Decisões
+
+1. **Política da UFAM:**
+   - A PoCA v1.6 (itens 1.4 e 1.6-b) proíbe o aluno de compartilhar a senha. Mesmo assim, o login vai pelo nosso servidor, como faz o MeuCampus. A tela de login avisa disso, sem esconder.
+   - Por enquanto, só CPF; quem não tiver usa o upload do PDF.
+2. **Uma requisição, sem estado.** `POST /api/ecampus/sync` faz tudo de uma vez: login, módulo, perfil, PDF do histórico e notas, e sai do e-Campus num `finally`.
+   - A senha, os cookies e a sessão nunca são guardados nem logados.
+   - Nada de token, fila, Redis ou sessão no servidor.
+   - O `us-central1` continua (LGPD, art. 33, IX).
+3. **Caminho no e-Campus:**
+   - `POST /home/loginValida` com `usuario`, `senha` e `enviar=Entrar`. Se a resposta trouxer "Acesso ecampus", a senha está errada.
+   - `GET /home/setModulo/22`, que é obrigatório: sem ele, o `getNotas` responde 500.
+   - Escolha do perfil.
+   - `POST /reportHistoricoEscolarAnalitico/index` com `_action_report=Emitir Documento`, que devolve o PDF.
+   - `GET /notasEFrequencia/index`, só para ler o ano (`#ano`) e o período (`#periodo option[selected]`).
+   - `POST /notasEFrequencia/getNotas`, que devolve o HTML das notas.
+   - `GET /home/logout`.
+   - A allowlist cobre só esse host e esses caminhos. Redirecionamentos são tratados à mão, TLS é sempre verificado e as respostas têm limite: PDF até 5 MB e HTML até 1 MB.
+4. **Resposta:**
+   - Validação, limites, senha errada e escolha de perfil vêm como erros HTTP normais.
+   - Depois disso, a resposta é NDJSON: as etapas `historico`, `notas` e `montando`, e no fim `result` ou `error`. A etapa "Entrar no e-Campus" existe só no cliente.
+   - Se a matriz não estiver publicada, o `result` vem com `curriculum: null`, e o aluno escolhe o curso, sem novo login.
+   - Se o layout das notas mudar, vem `semester: null`, mas o histórico chega.
+5. **Mais de um perfil ativo:** o app mostra a lista pelo curso, nunca pela matrícula. A escolha fica salva pelo código do curso.
+6. **Limites contra abuso, por instância:**
+   - 2 falhas por CPF a cada 15 min. O e-Campus bloqueia a conta depois de 5 erros, e são 2 instâncias.
+   - 10 falhas por IP a cada 15 min e 60 syncs por IP a cada 15 min. Esses só valem depois de confirmar o `X-Forwarded-For` no Cloud Run.
+   - 30 logins por minuto no total.
+   - O CPF é guardado como HMAC, com uma chave que vive só na memória.
+7. **Regras acadêmicas (Res. 023/2017-CONSEPE):**
+   - média dos exercícios (MEE) ponderada pelos pesos;
+   - aprovação direta com MEE ≥ 8;
+   - média final `MF = (2·MEE + PF)/3`, aprovando com MF ≥ 5;
+   - presença mínima de 75%, com cada aula perdida valendo 2 faltas;
+   - limite de faltas `⌊0,25 × CH⌋`, e as aulas restantes são `⌊(limite − FT)/2⌋`;
+   - a nota necessária é arredondada para cima em 0,1.
+8. **Telas, na linguagem Caneta:**
+   - **Entrada:** login como caminho principal, com o PDF como alternativa.
+   - **Carregamento:** mostra as etapas reais.
+   - **Erros:** senha errada aparece no campo; o limite por CPF aparece num aviso âmbar.
+   - **Atualizar:** numa sheet. Se o e-Campus estiver fora, um toast avisa e o cache continua valendo.
+   - **"Semestre" como primeira aba.** Na tab bar, "Planejamento" vira "Planejar". A tela traz:
+     - o cartão "Agora", com até 3 frases;
+     - uma linha por disciplina, com faltas e nota lado a lado;
+     - uma sheet de detalhe com as avaliações, os pesos e a projeção;
+     - o grupo "Encerradas".
+   - **Tom âmbar `--warning`:** `#8F5600`/`#FBEFD9` no claro e `#F0B35B`/`#3A2B12` no escuro. Âmbar significa atenção; vermelho significa que já se perdeu.
+9. **No aparelho:**
+   - O armazenamento passa a v2, com a identidade `curso:versão`, para o plano e o `revealed` sobreviverem às atualizações.
+   - "Não salvar neste aparelho" mantém tudo só na memória.
+   - As avaliações previstas ficam guardadas por disciplina.
+   - Uma página de privacidade em `#/privacidade` explica tudo isso. O contato é o e-mail do dono, que ele mesmo preenche em `apps/web/src/lib/contact.ts`.
+
+#### Checklist
+
+Core (`feat/ecampus-core`):
+- [x] Schemas do semestre e do sync, códigos de erro novos e validação de CPF (`packages/core/src/semester-schemas.ts`, `cpf.ts`)
+- [x] Frequência e projeção (`packages/core/src/semester.ts`: `attendance`, `projectGrade`, `ceilTenth`), revisadas com `/code-review` e corrigidas:
+  - tolerância de ponto flutuante nos limites 8 e 10;
+  - nada de `-0`;
+  - previstas com peso ≤ 0 são ignoradas;
+  - falta não lançada continua desconhecida.
+- [x] Novidades entre atualizações e o cartão "Agora" (`packages/core/src/changes.ts`: `diffSync`, `nowItems`, `changeText`)
+- [ ] As novidades ainda não registram avaliação removida nem disciplina que sumiu do histórico; os dois casos são raros e ficaram fora de propósito.
+- [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
+
+API (`feat/ecampus-api`):
+- [ ] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`)
+- [ ] Parser do HTML de notas com cheerio: duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
+- [ ] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
+- [ ] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML
+- [ ] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
+
+Web (`feat/ecampus-web`):
+- [ ] Tokens âmbar, estado "Atenção" e a quinta aba
+- [ ] Armazenamento v2 e o modo sem salvar
+- [ ] Entrada com o e-Campus: formulário, etapas, perfis, erros e matriz ausente
+- [ ] Atualizar, "Atualizado em", e-Campus fora do ar e novidades
+- [ ] Tela Semestre e a sheet de detalhe
+- [ ] Página de privacidade e regras novas no `CLAUDE.md`
+
+Passos do dono:
+- [ ] Rodar `! ECAMPUS_CPF=… ECAMPUS_SENHA=… pnpm --filter @easy-grades/api ecampus:smoke` para confirmar `setPerfil`, `setModulo` e o ícone EF.
+- [ ] Fazer um deploy temporário com `DIAG_IP=true`, anotar qual entrada do `X-Forwarded-For` é o cliente, ligar `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
+- [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
+
+## Implementado
+
+| Data | O quê | PR |
+|---|---|---|
+| 2026-10-11 | MVP: upload do currículo e do histórico, progresso, CR, fluxograma, sugestões, previsão e projeção do CR | — |
+| 2026-10-11 | Fluxograma e README corrigidos; gate de score do react-doctor no CI | #1, #2 |
+| 2026-10-11 | Visão geral mais rica | #3 |
+| 2026-10-13 | UX mobile e PWA | #4 |
+| 2026-10-13 | Deploy no Cloud Run (CD a cada merge, Workload Identity Federation) | #5, #6 |
+| 2026-10-14 | Cartões do fluxograma no celular e extensão no planejamento | #7, #8, #9 |
+| 2026-10-15 | Visão geral com métricas de trajetória | #10 |
+| 2026-10-18 | Identidade "Caneta" inspirada no iOS: fundação, navegação, telas, sheets e marca | #11–#17 |
+| 2026-10-19 | Matriz curricular lida direto do e-Campus público; o aluno envia só o histórico | #18 |
+| 2026-10-21 | Export do fluxograma em PNG de alta resolução | #19 |

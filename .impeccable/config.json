@@ -1,0 +1,50 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "mona sans",
+        "createdAt": "2026-12-16T22:41:08.089Z",
+        "reason": "Mona Sans is the incumbent heading font of the Caneta identity (CLAUDE.md, Frontend conventions: Typography)"
+      },
+      {
+        "rule": "codex-grid-background",
+        "value": "*",
+        "files": [
+          "docs/mockups/entrada.html"
+        ],
+        "createdAt": "2026-12-16T22:41:08.225Z",
+        "reason": "grid-paper texture is the existing entry-screen background kept by the Caneta identity (CLAUDE.md, Frontend conventions: Upload)"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/entrada.html"
+        ],
+        "createdAt": "2026-12-16T22:41:08.372Z",
+        "reason": "static mockup: phone/desktop presentation frames wrap the app cards; not shipped UI"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/mockups/semestre.html"
+        ],
+        "createdAt": "2026-12-16T22:41:08.501Z",
+        "reason": "static mockup: phone/desktop presentation frames wrap the app cards; not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/mockups/entrada.html"
+        ],
+        "createdAt": "2026-12-16T22:41:08.718Z",
+        "reason": "static mockup: centered label inside a 50px capsule button and the clipped desktop presentation frame; not shipped UI"
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 # Easy Grades — project memory
 
 Platform for UFAM students: pick the course, upload the e-Campus "Histórico Escolar Analítico" PDF and get progress, a flowchart, suggestions, a forecast and a CR projection.
-Spec: `docs/superpowers/specs/2026-10-10-easy-grades-design.md`. Plan: `docs/superpowers/plans/2026-10-10-easy-grades.md`.
+What to build, what is in progress and what is done: `docs/desenvolvimento.md` (the only work log; keep it up to date).
 
 ## Architecture
 - `packages/core`: pure TS domain logic + zod schemas. Shared by api and web. Exported as TS source (`exports: ./src/index.ts`).
@@ -53,8 +53,12 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 ## Security & privacy (hard rules)
 - The parser output is whitelisted. Never add student name, matrícula, CPF, RG, filiação, birth date, forma de ingresso or docente names to any schema. `apps/api/test/transcript.test.ts` has a PII leak test; keep it.
 - The server persists nothing: no disk writes, logs carry no body/filename/IP, buffers live only for the request.
-- The only outbound call is to the e-Campus, and it carries **no student data**: the app asks for the public course
-  list and the public matrices. Never send a CPF, a matrícula or a student document to it.
+- The only outbound call is to the e-Campus. The public course list and matrices carry **no student data**. The one
+  exception, being built (`docs/desenvolvimento.md`, "Entrar com o e-Campus"), is `POST /api/ecampus/sync`: it relays the
+  CPF and password the student typed to the e-Campus login, during that request only, and never stores, logs or returns
+  them. No other route may send a CPF, a matrícula or a student document to the e-Campus.
+- Profile choices carry the course code and name only (`ProfileOptionSchema` refuses long digit runs), never the
+  matrícula the e-Campus prints next to each profile.
 - `extractItems` copies the bytes before handing them to pdfjs, which takes the buffer and detaches it. Without the
   copy the caller's array comes back empty.
 - Real PDFs are never committed (`*.pdf` in .gitignore). Tests build synthetic PDFs with pdf-lib.
@@ -65,9 +69,14 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 - GitHub: this is a personal project. Before creating remotes or pushing, run `gh auth status` and make sure the active account is the owner's personal account.
 
 ## Workflow
-- One branch per group from `main` (see plan "Branches & review"). Merge with `--no-ff` after the whole-branch review.
-- Implementation runs through **Orca orchestration** (`orca orchestration worker-start`, loaded via the `orca-cli` / `orchestration` skills); Claude only coordinates and routes, it does not implement. Implementers, alternating per task: **OpenCode v2** (Orca agent id `opencode2`, never plain `opencode`) with `opencode-go/deepseek-v4.1-flash#max` (reasoning max; set in a git-excluded `opencode.json` at the worktree root, since Orca cannot pass an OpenCode model) and **Codex** with `gpt-6-luna`, effort **high**. Review: **Claude `claude-opus-5-5`, effort medium**, after each task and on the whole branch; if Opus is unavailable or out of quota, use **Codex `gpt-6.1-sol`, effort low**. Fixes from a review go back to an implementer, not to the coordinator. Independent tasks run in parallel, each in its own Orca worktree branched from the feature branch, and are merged back after their review.
-- Progress is tracked on the **Orca board**: every worktree card carries `--workspace-status` (`todo` / `in-progress` / `in-review` / `completed`) and a short PT-BR `--comment` with the task, its state and the agent; the feature branch's card lists the tasks done and pending. Update the cards at every dispatch, review and merge (`orca worktree set --worktree <id> --workspace-status ... --comment ...`).
+- One branch per feature (or per group of tasks) from `main`. Merge with `--no-ff` after the whole-branch review.
+- **Default: Claude implements directly in the session**, item by item from `docs/desenvolvimento.md` (TDD, commit per item). No spec/plan documents: record what you are about to build, what is in progress and what got done in that file, and move items between its sections as work advances. Do not start subagents, Orca workers or orchestration unless the user asks for them in that session.
+- **Review with the `code-review` skill** (`/code-review`) on the task's or the branch's diff, not with reviewer subagents or workers. Apply the fixes directly and re-run the gates.
+- **Orca orchestration only on request.** When the user asks for it, the recipe is:
+  - implementers, alternating per task: **OpenCode v2** (agent id `opencode2`, never plain `opencode`, model `opencode-go/deepseek-v4.1-flash#max` in a git-excluded `opencode.json` at the worktree root) and **Codex** `gpt-6-luna`, effort high;
+  - reviewer: Claude `claude-opus-5-5`, effort medium; if Opus is out of quota, Codex `gpt-6.1-sol`, effort low;
+  - each worktree card on the Orca board carries `--workspace-status` and a short PT-BR `--comment`.
+- **Machine memory is tight:** run one full test suite at a time (never `pnpm test` in parallel with lint, typecheck or another suite) and remove finished worktrees.
 - **Every branch touching `apps/web`: run `pnpm react-doctor:changed` and fix every error before requesting review.**
 - **Score gate:** the pre-push hook (simple-git-hooks, installed by `prepare`) runs `pnpm react-doctor:gate` (score ≥ 90 and 0 errors) before any push or PR. CI runs the same gate in the "Lint, types, tests, React Doctor, build" job and blocks the merge when it fails. The gate calls react-doctor's score API and sends the diagnostics report (rules, files and lines) to that service, so it does not use `--no-telemetry`. `REACT_DOCTOR_MIN_SCORE` overrides the minimum. `pnpm react-doctor:changed` stays local and without telemetry.
 - TDD: failing test first. Commit per task.
@@ -81,7 +90,7 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 - `pnpm doctor` is pnpm's built-in environment check and shadows any script with that name, so react-doctor runs as `pnpm react-doctor` / `pnpm react-doctor:changed`.
 
 ## Frontend conventions
-- Design "Caneta" (spec 4.0, `docs/superpowers/specs/2026-10-16-caneta-rebranding-design.md`, replaces "Grafite"), iOS-inspired, not an iOS copy. Tokens are English and live in `apps/web/src/styles/index.css` (light, `prefers-color-scheme: dark`, `prefers-contrast: more`): `--canvas`, `--surface`, `--ink`, `--ink-muted`, `--hairline`, `--field`, `--pen` (pen blue, the one accent), `--pen-ink` (the accent as text), `--pen-tint`, `--pen-foreground`, `--success` / `--success-tint` (approval and positive status or trend icons, always with text), `--danger` / `--danger-foreground`, with Tailwind aliases such as `bg-pen`, `text-ink-muted`, `border-hairline`. Blue marks navigation, progress, focus, "em curso" and at most one primary action per screen (`<Button variant="accent">`); other buttons use `ink`. `src/styles/tokens.test.ts` reads `index.css` and enforces the WCAG ratios in every mode, including text on the glass over any content color; run it after any color change.
+- Design "Caneta" (replaces "Grafite"; research in `docs/research/2026-10-16-rebranding-estetica-ios.md`), iOS-inspired, not an iOS copy. Tokens are English and live in `apps/web/src/styles/index.css` (light, `prefers-color-scheme: dark`, `prefers-contrast: more`): `--canvas`, `--surface`, `--ink`, `--ink-muted`, `--hairline`, `--field`, `--pen` (pen blue, the one accent), `--pen-ink` (the accent as text), `--pen-tint`, `--pen-foreground`, `--success` / `--success-tint` (approval and positive status or trend icons, always with text), `--danger` / `--danger-foreground`, with Tailwind aliases such as `bg-pen`, `text-ink-muted`, `border-hairline`. Blue marks navigation, progress, focus, "em curso" and at most one primary action per screen (`<Button variant="accent">`); other buttons use `ink`. `src/styles/tokens.test.ts` reads `index.css` and enforces the WCAG ratios in every mode, including text on the glass over any content color; run it after any color change.
 - Copy is PT-BR, sentence case, no ALL-CAPS labels, no "→". The brand symbol source is `apps/web/brand/icon.svg` (3×3 grid on a pen blue gradient `#4677EE`→`#1F47B4`, done cells white, pending cells white at 22%); the favicon is a copy, `BrandMark` inlines it (a test compares both, gradient included), and `scripts/generate-icons.mjs` renders the PNGs with the same continuous full-bleed gradient background. `BrandMark` accepts `size` and `className`; each gradient uses a local ID from `useId`. Run `pnpm --filter @easy-grades/web icons` to regenerate the committed PNGs.
 - Typography: the body is the system font (`-apple-system, system-ui, "Segoe UI", Roboto`); Mona Sans (self-hosted, `@fontsource-variable/mona-sans/wdth.css`) is only for headings, big numbers and course codes through `heading-ink` (weight 750, wdth 106) and `code-label` (87.5% width). The scale follows iOS Dynamic Type with fixed line heights: `text-large-title` (34) for each screen's `h1`, `text-title1`–`text-title3`, `text-headline`, `text-body` (17 on mobile, 16 from md), `text-callout`, `text-subhead`, `text-footnote`, `text-caption`, `text-stat`. There is no `text-display`.
 - Shape: controls (buttons, inputs, chips, segmented, badges) are capsules (`rounded-full`); cards `rounded-card` (20), list groups `rounded-group` (16), flowchart nodes `rounded-node` (12), sheet tops `rounded-sheet` (28); inner elements are concentric (`calc(parent radius − padding)`).
