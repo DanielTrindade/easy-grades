@@ -1,15 +1,11 @@
-export type TrustProxy = boolean | ((address: string, hop: number) => boolean);
+export type TrustProxy = false | ((address: string, hop: number) => boolean);
 
-/**
- * TRUST_PROXY: a hop count, or "true" to trust every hop. Cloud Run appends the real client address as the last
- * X-Forwarded-For entry and keeps whatever the caller sent before it, so there it must be 1: "true" would take the
- * first entry, which the caller controls, and the per-IP sign-in limits could be dodged. Fastify ignores a bare
- * number (it cannot tell a proxy from a direct client), so the count becomes a function; every request reaches a
- * Cloud Run container through the Google front end, which makes the first hop trustworthy there.
- */
+// Fastify ignores a bare hop count (it cannot tell a proxy from a direct client), so the count becomes a function.
+// "true" is refused: behind Cloud Run it trusts the X-Forwarded-For entries the caller writes. A typo fails the boot,
+// because a silent fallback would put every user in the proxy's rate-limit bucket.
 export function parseTrustProxy(value: string | undefined): TrustProxy {
-  if (value === 'true') return true;
-  if (value === undefined || !/^[1-9]\d?$/.test(value)) return false;
+  if (value === undefined || value === '' || value === 'false' || value === '0') return false;
+  if (!/^[1-9]$/.test(value)) throw new Error('TRUST_PROXY must be a hop count from 1 to 9 (Cloud Run: 1).');
   const hops = Number(value);
   return (_address, hop) => hop < hops;
 }

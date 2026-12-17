@@ -4,7 +4,6 @@ import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply } from 'fastify';
-import type { TrustProxy } from './trust-proxy';
 import { basename } from 'node:path';
 import { ERROR_STATUS, ParseError } from './errors';
 import { CurriculumService, type EcampusReader } from './ecampus/curriculum-service';
@@ -14,6 +13,7 @@ import { parseTranscriptInWorker } from './parser-worker-client';
 import { curriculumRoute } from './routes/curriculum';
 import { ecampusRoute } from './routes/ecampus';
 import { MAX_FILE_BYTES, parseRoute } from './routes/parse';
+import type { TrustProxy } from './trust-proxy';
 
 export interface AppOptions {
   staticDir?: string;
