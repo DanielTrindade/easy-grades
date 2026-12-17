@@ -91,6 +91,18 @@ export class CurriculumService {
     return curriculum;
   }
 
+  /** Null when the course or the version is not published, or when the public lists are down. */
+  async findIds(courseCode: string, version: string): Promise<{ courseId: number; versionId: number } | null> {
+    try {
+      const course = (await this.listCourses()).find((candidate) => candidate.code === courseCode);
+      if (!course) return null;
+      const match = (await this.listVersions(course.id)).find((candidate) => candidate.version === version);
+      return match ? { courseId: course.id, versionId: match.id } : null;
+    } catch {
+      return null;
+    }
+  }
+
   clearCaches(): void {
     this.coursesCache.clear();
     this.versionsCache.clear();

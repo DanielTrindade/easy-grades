@@ -1,4 +1,4 @@
-import { PERIOD_CODES, SemesterSchema, type Evaluation, type Semester, type SemesterCourse } from '@easy-grades/core';
+import { PERIOD_CODES, SemesterSchema, type Evaluation, type ProfileOption, type Semester, type SemesterCourse } from '@easy-grades/core';
 import { parse, type HTMLElement } from 'node-html-parser';
 
 /** The grades page moved away from the structure documented in docs/research/2026-12-16-ecampus-paginas-autenticadas.md. */
@@ -75,12 +75,12 @@ function headerValue(root: HTMLElement, label: string): string | null {
   return null;
 }
 
-function programme(root: HTMLElement): { courseCode: string; courseName: string } | null {
+function programme(root: HTMLElement): ProfileOption | null {
   const match = /^([A-Z0-9]{2,8})\s*-\s*(.+)$/.exec(headerValue(root, 'Curso:') ?? '');
   return match ? { courseCode: match[1]!, courseName: match[2]!.trim() } : null;
 }
 
-/** Reads the fragment `POST /notasEFrequencia/getNotas` returns. Only the programme is read from its header. */
+// Only the programme is read from the header; the matrícula and the name next to it are never touched.
 export function parseSemesterHtml(html: string, context: { year: number; periodCode: string }): Semester {
   const root = parse(html);
   const period = PERIOD_CODES[context.periodCode];
@@ -121,7 +121,6 @@ export function parseSemesterHtml(html: string, context: { year: number; periodC
   return parsed.data;
 }
 
-/** The programme a profile belongs to, for the profile choice; the matrícula next to it is never read. */
-export function parseProfileCourse(html: string): { courseCode: string; courseName: string } | null {
+export function parseProfileCourse(html: string): ProfileOption | null {
   return programme(parse(html));
 }

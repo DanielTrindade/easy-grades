@@ -19,6 +19,7 @@ const ORIGIN = 'https://ecampus.ufam.edu.br';
 interface Call {
   method: string;
   path: string;
+  search: string;
   body: string;
   headers: Headers;
   redirect: RequestInit['redirect'];
@@ -33,6 +34,7 @@ function fakeEcampus(routes: Record<string, Route>) {
     const call: Call = {
       method: init.method ?? 'GET',
       path: url.pathname,
+      search: url.search,
       body: init.body ? String(init.body) : '',
       headers: new Headers(init.headers),
       redirect: init.redirect,
@@ -104,6 +106,27 @@ describe('e-Campus session', () => {
     expect(offPath.calls).toHaveLength(1);
   });
 
+  it('refuses a redirect without a location instead of looping', async () => {
+    const { calls, fetchImpl } = fakeEcampus({ 'GET /ecampus/home/setModulo/22': () => new Response(null, { status: 302 }) });
+    await expect(session(fetchImpl).activateStudentModule()).rejects.toBeInstanceOf(EcampusUnavailableError);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps the query string and repeats the method on 307 and 308', async () => {
+    const { calls, fetchImpl } = fakeEcampus({
+      'POST /ecampus/home/setPerfil': (call) =>
+        call.search === '' ? new Response(null, { status: 307, headers: { location: '/ecampus/home/setPerfil?ok=1' } }) : redirectTo('/ecampus/home/index?aba=2'),
+      'GET /ecampus/home/index': () => html(HOME),
+    });
+    await session(fetchImpl).selectProfile('22-00000000');
+    expect(calls.map((call) => `${call.method} ${call.path}${call.search}`)).toEqual([
+      'POST /ecampus/home/setPerfil',
+      'POST /ecampus/home/setPerfil?ok=1',
+      'GET /ecampus/home/index?aba=2',
+    ]);
+    expect(calls[1]!.body).toBe('perfil=22-00000000');
+  });
+
   it('treats the login page in the middle of the flow as a lost session [RF-1]', async () => {
     const page = fakeEcampus({ 'GET /ecampus/notasEFrequencia/index': () => html(LOGIN) });
     await expect(session(page.fetchImpl).fetchSemesterHtml()).rejects.toBeInstanceOf(EcampusUnavailableError);
@@ -141,7 +164,7 @@ describe('e-Campus session', () => {
 
   it('decodes pages in the charset the e-Campus declares', async () => {
     const latin1 = (text: string) =>
-      new Response(Buffer.from(text, 'latin1'), { status: 200, headers: { 'content-type': 'text/html; charset=ISO-8859-1' } });
+      new Response(Buffer.from(text, 'latin1'), { status: 200, headers: { 'content-type': 'text/html; charset="ISO-8859-1"' } });
     const { fetchImpl } = fakeEcampus({
       'GET /ecampus/notasEFrequencia/index': () => latin1(NOTAS_INDEX),
       'POST /ecampus/notasEFrequencia/getNotas': () => latin1(GET_NOTAS),

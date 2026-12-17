@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-const ECAMPUS_BASE = 'https://ecampus.ufam.edu.br/ecampus';
+export const ECAMPUS_ORIGIN = 'https://ecampus.ufam.edu.br';
+const ECAMPUS_BASE = `${ECAMPUS_ORIGIN}/ecampus`;
 /** "Ensino Superior - Graduação Regular" — the level the matrices the app supports live under. */
 export const GRADUACAO_REGULAR = '3';
-const REQUEST_TIMEOUT_MS = 20_000;
-const PDF_TIMEOUT_MS = 30_000;
+export const REQUEST_TIMEOUT_MS = 20_000;
+export const PDF_TIMEOUT_MS = 30_000;
 
 const CourseRowSchema = z.object({
   IDCURSO: z.number(),
@@ -49,7 +50,6 @@ class Semaphore {
   }
 }
 
-/** Shared by every call to the e-Campus, public or signed in. */
 export const ecampusGate = new Semaphore(3);
 
 async function post(path: string, body: string, timeoutMs: number): Promise<Response> {

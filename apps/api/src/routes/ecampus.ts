@@ -12,9 +12,8 @@ import {
   type SyncStage,
   type Transcript,
 } from '@easy-grades/core';
-import type { FastifyPluginAsync, FastifyReply } from 'fastify';
+import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { findCurriculumIds } from '../ecampus/curriculum-lookup';
 import type { CurriculumService } from '../ecampus/curriculum-service';
 import type { LoginGuard } from '../ecampus/login-guard';
 import {
@@ -31,11 +30,9 @@ export interface EcampusRouteOptions {
   curriculumService: CurriculumService;
   guard: LoginGuard;
   createSession: (signal: AbortSignal) => EcampusSessionLike;
-  parseTranscript: (pdf: Uint8Array) => Promise<Transcript>;
+  parseTranscript: (pdf: Uint8Array, timeoutMs: number) => Promise<Transcript>;
   syncTimeoutMs: number;
 }
-
-export const SYNC_BODY_LIMIT = 4096;
 
 const SyncBodySchema = z
   .object({
@@ -53,41 +50,58 @@ function errorCode(error: unknown): ErrorCode {
   return 'INTERNAL';
 }
 
-interface ChosenProfile {
-  /** The grades page already fetched while choosing, reused instead of asking the e-Campus again. */
-  page: SemesterPage | null;
+const isLayoutError = (error: unknown): boolean => error instanceof EcampusLayoutError || error instanceof SemesterLayoutError;
+
+function untilAborted(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
 }
 
-/** Picks the student profile, or returns the options when the student has to choose. */
-async function resolveProfile(session: EcampusSessionLike, wanted: string | undefined): Promise<ChosenProfile | ProfileOption[]> {
+/** `page` is the grades page already read while choosing, reused instead of asking the e-Campus again. */
+type ProfileResolution = { kind: 'chosen'; page: SemesterPage | null } | { kind: 'choose'; options: ProfileOption[] };
+
+async function resolveProfile(session: EcampusSessionLike, wanted: string | undefined): Promise<ProfileResolution> {
   const profiles = await session.listProfiles();
   const active = profiles.filter((profile) => profile.active);
-  const candidates = active.length > 0 ? active : profiles;
-  if (candidates.length <= 1) return { page: null };
+  // Spec: with no active profile, follow the first one rather than asking.
+  const candidates = active.length > 0 ? active : profiles.slice(0, 1);
+  if (candidates.length <= 1) return { kind: 'chosen', page: null };
 
   const options: ProfileOption[] = [];
   for (const profile of candidates) {
     await session.selectProfile(profile.value);
-    const page = await session.fetchSemesterHtml();
+    let page: SemesterPage;
+    try {
+      page = await session.fetchSemesterHtml();
+    } catch (error) {
+      if (isLayoutError(error)) continue;
+      throw error;
+    }
     const programme = ProfileOptionSchema.safeParse(parseProfileCourse(page.html));
     if (!programme.success) continue;
-    if (programme.data.courseCode === wanted) return { page };
+    if (programme.data.courseCode === wanted) return { kind: 'chosen', page };
     options.push(programme.data);
   }
-  return options;
+  if (options.length > 0) return { kind: 'choose', options };
+  // No profile page could be read: follow the first one and let the grades step report the layout change.
+  await session.selectProfile(candidates[0]!.value);
+  return { kind: 'chosen', page: null };
 }
 
-function readSemester(page: SemesterPage): Semester | null {
+async function readSemester(session: EcampusSessionLike, page: SemesterPage | null): Promise<Semester | null> {
   try {
-    return parseSemesterHtml(page.html, page);
+    const loaded = page ?? (await session.fetchSemesterHtml());
+    return parseSemesterHtml(loaded.html, loaded);
   } catch (error) {
-    if (error instanceof SemesterLayoutError) return null;
+    if (isLayoutError(error)) return null;
     throw error;
   }
 }
 
 async function readCurriculum(service: CurriculumService, transcript: Transcript): Promise<Curriculum | null> {
-  const ids = await findCurriculumIds(service, transcript.courseCode, transcript.curriculumVersion);
+  const ids = await service.findIds(transcript.courseCode, transcript.curriculumVersion);
   if (!ids) return null;
   try {
     return await service.getCurriculum(ids.courseId, ids.versionId);
@@ -96,23 +110,19 @@ async function readCurriculum(service: CurriculumService, transcript: Transcript
   }
 }
 
-function sendError(reply: FastifyReply, code: ErrorCode, options?: ProfileOption[]): FastifyReply {
-  return reply.code(ERROR_STATUS[code]).send({ error: { code, message: ERROR_MESSAGES[code], ...(options ? { options } : {}) } });
-}
-
 export const ecampusRoute: FastifyPluginAsync<EcampusRouteOptions> = async (app, opts) => {
-  app.post('/api/ecampus/sync', { bodyLimit: SYNC_BODY_LIMIT }, async (request, reply) => {
+  app.post('/api/ecampus/sync', { bodyLimit: 4096 }, async (request, reply) => {
     const body = SyncBodySchema.safeParse(request.body);
-    if (!body.success) return sendError(reply, 'INVALID_UPLOAD');
+    if (!body.success) throw new ParseError('INVALID_UPLOAD');
     const cpf = normalizeCpf(body.data.cpf);
-    if (cpf === null) return sendError(reply, 'INVALID_CPF');
+    if (cpf === null) throw new ParseError('INVALID_CPF');
 
-    const ip = request.ip ?? null;
-    const verdict = opts.guard.check(cpf, ip);
-    if (verdict === 'cpf') return sendError(reply, 'ECAMPUS_LOCK_GUARD');
-    if (verdict !== 'ok') return sendError(reply, 'RATE_LIMITED');
-    opts.guard.recordAttempt(ip);
+    const verdict = opts.guard.check(cpf, request.ip);
+    if (verdict === 'cpf') throw new ParseError('ECAMPUS_LOCK_GUARD');
+    if (verdict !== 'ok') throw new ParseError('RATE_LIMITED');
+    opts.guard.startLogin(cpf, request.ip);
 
+    const deadlineAt = Date.now() + opts.syncTimeoutMs;
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort(new EcampusUnavailableError('sync deadline')), opts.syncTimeoutMs);
     reply.raw.on('close', () => {
@@ -124,25 +134,27 @@ export const ecampusRoute: FastifyPluginAsync<EcampusRouteOptions> = async (app,
       await session.logout();
     };
 
-    let chosen: ChosenProfile;
+    let chosen: SemesterPage | null;
     try {
       try {
         await session.login(cpf, body.data.senha);
       } catch (error) {
-        if (error instanceof EcampusAuthError) opts.guard.recordFailure(cpf, ip);
+        if (error instanceof EcampusAuthError) opts.guard.failLogin(request.ip);
+        else opts.guard.abandonLogin(cpf);
         throw error;
       }
-      opts.guard.recordSuccess(cpf);
+      opts.guard.passLogin(cpf);
       await session.activateStudentModule();
       const profile = await resolveProfile(session, body.data.perfilCurso);
-      if (Array.isArray(profile)) {
+      if (profile.kind === 'choose') {
         await finish();
-        return sendError(reply, 'PROFILE_CHOICE', profile);
+        const code = 'PROFILE_CHOICE';
+        return reply.code(ERROR_STATUS[code]).send({ error: { code, message: ERROR_MESSAGES[code], options: profile.options } });
       }
-      chosen = profile;
+      chosen = profile.page;
     } catch (error) {
       await finish();
-      return sendError(reply, errorCode(error));
+      throw new ParseError(errorCode(error));
     }
 
     const stream = new PassThrough();
@@ -152,17 +164,12 @@ export const ecampusRoute: FastifyPluginAsync<EcampusRouteOptions> = async (app,
     void (async () => {
       try {
         stage('historico');
-        const transcript = await opts.parseTranscript(await session.fetchTranscriptPdf());
-        controller.signal.throwIfAborted();
+        const pdf = await session.fetchTranscriptPdf();
+        const remainingMs = Math.max(1, deadlineAt - Date.now());
+        const transcript = await Promise.race([opts.parseTranscript(pdf, remainingMs), untilAborted(controller.signal)]);
 
         stage('notas');
-        let semester: Semester | null;
-        try {
-          semester = readSemester(chosen.page ?? (await session.fetchSemesterHtml()));
-        } catch (error) {
-          if (!(error instanceof EcampusLayoutError)) throw error;
-          semester = null;
-        }
+        const semester = await readSemester(session, chosen);
         controller.signal.throwIfAborted();
 
         stage('montando');
@@ -180,8 +187,9 @@ export const ecampusRoute: FastifyPluginAsync<EcampusRouteOptions> = async (app,
         const code = errorCode(controller.signal.aborted ? controller.signal.reason : error);
         write({ error: { code, message: ERROR_MESSAGES[code] } });
       } finally {
-        await finish();
+        // The student gets the answer first; the logout still runs before this request is done.
         stream.end();
+        await finish();
       }
     })();
 

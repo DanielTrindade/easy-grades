@@ -1,18 +1,14 @@
 import { parse } from 'node-html-parser';
-import { ecampusGate } from './client';
+import { ECAMPUS_ORIGIN as ORIGIN, PDF_TIMEOUT_MS, REQUEST_TIMEOUT_MS, ecampusGate } from './client';
 
-const ORIGIN = 'https://ecampus.ufam.edu.br';
 const USER_AGENT = 'EasyGrades/1.0 (+https://github.com/DanielTrindade/easy-grades)';
-const REQUEST_TIMEOUT_MS = 20_000;
-const PDF_TIMEOUT_MS = 30_000;
 const LOGOUT_TIMEOUT_MS = 5_000;
 const MAX_REDIRECTS = 3;
 export const MAX_HTML_BYTES = 1024 * 1024;
-export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const LOGIN_PATH = '/ecampus/home/login';
 const LOGIN_MARKER = 'Acesso ecampus';
 
-/** The only e-Campus pages the sign-in flow may touch. */
 export const ECAMPUS_PATHS: ReadonlySet<string> = new Set([
   LOGIN_PATH,
   '/ecampus/home/loginValida',
@@ -32,7 +28,6 @@ export class EcampusAuthError extends Error {
   }
 }
 
-/** The e-Campus did not answer as expected: down, slow, too large, a redirect off the allowlist or a lost session. */
 export class EcampusUnavailableError extends Error {
   constructor(reason: string) {
     super(reason);
@@ -40,7 +35,6 @@ export class EcampusUnavailableError extends Error {
   }
 }
 
-/** A page answered but no longer has the structure the app reads. */
 export class EcampusLayoutError extends Error {
   constructor(reason: string) {
     super(reason);
@@ -76,7 +70,7 @@ export interface SessionOptions {
   fetch?: typeof fetch;
 }
 
-export async function readLimited(response: Response, maxBytes: number): Promise<Uint8Array> {
+async function readLimited(response: Response, maxBytes: number): Promise<Uint8Array> {
   const declared = Number(response.headers.get('content-length'));
   if (declared > maxBytes) throw new EcampusUnavailableError('response too large');
   if (!response.body) return new Uint8Array();
@@ -164,15 +158,14 @@ class EcampusSession implements EcampusSessionLike {
 
   async logout(): Promise<void> {
     try {
-      // Runs from a `finally`, often after the request was aborted, so it gets its own deadline.
-      const response = await ecampusGate.run(() =>
-        this.fetchImpl(`${ORIGIN}/ecampus/home/logout`, {
-          method: 'GET',
-          headers: this.headers(),
-          redirect: 'manual',
-          signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS),
-        }),
-      );
+      // Runs from a `finally`, often after the request was aborted, so it gets its own deadline; it skips the gate
+      // so a busy queue never keeps a signed-in session alive.
+      const response = await this.fetchImpl(`${ORIGIN}/ecampus/home/logout`, {
+        method: 'GET',
+        headers: this.headers(),
+        redirect: 'manual',
+        signal: AbortSignal.timeout(LOGOUT_TIMEOUT_MS),
+      });
       await response.body?.cancel();
     } catch {
       // The session dies with the e-Campus timeout anyway; a failed logout must not fail the sync.
@@ -204,33 +197,39 @@ class EcampusSession implements EcampusSessionLike {
     init: { method?: string; body?: URLSearchParams; headers?: Record<string, string> } = {},
     timeoutMs = REQUEST_TIMEOUT_MS,
   ): Promise<Page> {
-    let current = path;
+    let current = new URL(`${ORIGIN}${path}`);
     let method = init.method ?? 'GET';
     let body: URLSearchParams | undefined = init.body;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (!ECAMPUS_PATHS.has(current)) throw new EcampusUnavailableError('path outside the allowlist');
+      if (current.origin !== ORIGIN || !ECAMPUS_PATHS.has(current.pathname)) {
+        throw new EcampusUnavailableError('address outside the allowlist');
+      }
       const signal = AbortSignal.any([this.signal, AbortSignal.timeout(timeoutMs)]);
+      const target = current.href;
       const response = await ecampusGate.run(() =>
-        this.fetchImpl(`${ORIGIN}${current}`, { method, body, headers: this.headers(init.headers), redirect: 'manual', signal }),
+        this.fetchImpl(target, { method, body, headers: this.headers(init.headers), redirect: 'manual', signal }),
       );
       this.signal.throwIfAborted();
       this.storeCookies(response);
       if (response.status < 300 || response.status >= 400) {
         if (!response.ok) throw new EcampusUnavailableError(`e-Campus answered ${response.status}`);
-        return { path: current, response };
+        return { path: current.pathname, response };
       }
       await response.body?.cancel();
-      const location = new URL(response.headers.get('location') ?? '', `${ORIGIN}${current}`);
-      if (location.origin !== ORIGIN) throw new EcampusUnavailableError('redirect to another host');
-      current = location.pathname;
-      method = 'GET';
-      body = undefined;
+      const location = response.headers.get('location')?.trim();
+      if (!location) throw new EcampusUnavailableError('redirect without a location');
+      current = new URL(location, current);
+      // 307 and 308 repeat the same request; every other redirect is followed with a GET, as browsers do.
+      if (response.status !== 307 && response.status !== 308) {
+        method = 'GET';
+        body = undefined;
+      }
     }
     throw new EcampusUnavailableError('too many redirects');
   }
 
   private async readHtml(page: Page): Promise<string> {
-    const charset = /charset=([\w-]+)/i.exec(page.response.headers.get('content-type') ?? '')?.[1] ?? 'utf-8';
+    const charset = /charset\s*=\s*["']?([\w-]+)/i.exec(page.response.headers.get('content-type') ?? '')?.[1] ?? 'utf-8';
     const bytes = await readLimited(page.response, MAX_HTML_BYTES);
     try {
       return new TextDecoder(charset).decode(bytes);
@@ -247,7 +246,6 @@ class EcampusSession implements EcampusSessionLike {
   }
 }
 
-/** One session per request: its cookie jar lives in memory and is discarded with it. */
 export function createEcampusSession(options: SessionOptions): EcampusSessionLike {
   return new EcampusSession(options.signal, options.fetch ?? fetch);
 }

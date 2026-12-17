@@ -28,6 +28,7 @@ describe('production request logging', () => {
         trustProxy: true,
         rateLimitMax: 1,
         createEcampusSession: fakeSession,
+        diagIp: true,
         parseTranscript: async () => sampleTranscript,
         ecampusClient: { listCourses: async () => [], listVersions: async () => [], fetchCurriculumPdf: async () => new Uint8Array() },
       });
@@ -65,6 +66,7 @@ describe('production request logging', () => {
           payload: { cpf: '123.456.789-09', senha },
         });
       }
+      await app.inject({ method: 'GET', url: '/api/_diag/ip', headers: { 'x-forwarded-for': ip } });
       await app.inject({
         method: 'GET',
         url: '/private/FULANO%20DE%20TAL?cpf=123.456.789-00',
@@ -95,6 +97,7 @@ describe('production request logging', () => {
     expect(requestLogs).toContainEqual({ method: 'POST', route: 'api.parse' });
     expect(requestLogs).toContainEqual({ method: 'GET', route: 'unmatched' });
     expect(requestLogs).toContainEqual({ method: 'POST', route: 'api.ecampus.sync' });
+    expect(requestLogs).toContainEqual({ method: 'GET', route: 'api.diag.ip' });
     expect(logEntries).toContainEqual(expect.objectContaining({ method: 'POST', route: 'api.parse', msg: 'rate limit exceeded' }));
     expect(logEntries).toContainEqual(expect.objectContaining({ method: 'GET', route: 'unmatched', msg: 'unhandled error' }));
     for (const secret of [

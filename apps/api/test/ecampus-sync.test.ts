@@ -158,6 +158,26 @@ describe('POST /api/ecampus/sync', () => {
     expect(sessions).toHaveLength(2);
   });
 
+  it('lets at most two simultaneous wrong-password logins reach the e-Campus', async () => {
+    const slowWrong = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      throw new EcampusAuthError();
+    };
+    const { appPromise, sessions } = setup({ login: slowWrong });
+    const app = await appPromise;
+    const responses = await Promise.all(Array.from({ length: 5 }, () => sync(app, { cpf: CPF, senha: 'errada' })));
+    expect(sessions.filter((session) => session.calls.includes('login'))).toHaveLength(2);
+    expect(responses.map((response) => response.statusCode).sort()).toEqual([401, 401, 429, 429, 429]);
+  });
+
+  it('does not count an e-Campus outage as a wrong password', async () => {
+    const { appPromise } = setup({ login: async () => Promise.reject(new EcampusUnavailableError('down')) });
+    const app = await appPromise;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      expect((await sync(app, { cpf: CPF, senha: 'x' })).statusCode).toBe(503);
+    }
+  });
+
   it('refuses an invalid CPF without touching the e-Campus', async () => {
     const { appPromise, sessions } = setup();
     const response = await sync(await appPromise, { cpf: '123.456.789-00', senha: 'x' });
@@ -193,6 +213,34 @@ describe('POST /api/ecampus/sync', () => {
     const result = (lines(chosen.body).at(-1) as { result: SyncResult }).result;
     expect(result.semester!.courseCode).toBe('XX02');
     expect(sessions[1]!.calls).toContain('selectProfile:22-00000002');
+  });
+
+  it('follows the first profile when none is active', async () => {
+    const { appPromise, sessions } = setup({
+      profiles: [
+        { value: '1407-00000001', label: 'Aluno Desistente - 00000001', active: false },
+        { value: '1408-00000003', label: 'Aluno Egresso - 00000003', active: false },
+      ],
+    });
+    const response = await sync(await appPromise, { cpf: CPF, senha: 'x' });
+    expect(response.statusCode).toBe(200);
+    expect(sessions[0]!.calls.some((call) => call.startsWith('selectProfile'))).toBe(false);
+  });
+
+  it('keeps going with the transcript when the grades page changed during the profile choice', async () => {
+    const { appPromise, sessions } = setup({
+      profiles: [
+        { value: '22-00000000', label: 'Aluno - 00000000', active: true },
+        { value: '22-00000002', label: 'Aluno - 00000002', active: true },
+      ],
+      semester: async () => Promise.reject(new EcampusLayoutError('form changed')),
+    });
+    const response = await sync(await appPromise, { cpf: CPF, senha: 'x' });
+    expect(response.statusCode).toBe(200);
+    const result = (lines(response.body).at(-1) as { result: SyncResult }).result;
+    expect(result.semester).toBeNull();
+    expect(result.semesterError).toBe('ECAMPUS_CHANGED');
+    expect(sessions[0]!.calls.filter((call) => call.startsWith('selectProfile')).at(-1)).toBe('selectProfile:22-00000000');
   });
 
   it('still returns the transcript when the grades page changed', async () => {

@@ -25,7 +25,7 @@ export interface AppOptions {
   /** Injected in tests: the signed-in e-Campus session used by the sync. */
   createEcampusSession?: (signal: AbortSignal) => EcampusSessionLike;
   /** Injected in tests to read the transcript in process instead of booting the worker. */
-  parseTranscript?: (pdf: Uint8Array) => Promise<Transcript>;
+  parseTranscript?: (pdf: Uint8Array, timeoutMs: number) => Promise<Transcript>;
   ipLimits?: boolean;
   syncTimeoutMs?: number;
   /** Temporary: echoes X-Forwarded-For to the caller so the owner can confirm Cloud Run's format. */
@@ -147,7 +147,8 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
     guard: new LoginGuard({ ipLimits: opts.ipLimits ?? false }),
     createSession: opts.createEcampusSession ?? ((signal) => createEcampusSession({ signal })),
     parseTranscript:
-      opts.parseTranscript ?? ((pdf) => parseTranscriptInWorker(pdf, { timeoutMs: opts.parseTimeoutMs ?? 10_000 })),
+      opts.parseTranscript ??
+      ((pdf, timeoutMs) => parseTranscriptInWorker(pdf, { timeoutMs: Math.min(timeoutMs, opts.parseTimeoutMs ?? 10_000) })),
     syncTimeoutMs: opts.syncTimeoutMs ?? 30_000,
   });
   await app.register(curriculumRoute, {

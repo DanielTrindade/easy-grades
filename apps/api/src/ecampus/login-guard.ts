@@ -21,106 +21,113 @@ const IP_ATTEMPTS = 60;
 const GLOBAL_ATTEMPTS = 30;
 const DEFAULT_MAX_ENTRIES = 10_000;
 
-interface Window {
-  count: number;
-  resetAt: number;
-}
-
-class WindowCounter {
-  private readonly windows = new Map<string, Window>();
+class SlidingCounter {
+  private readonly events = new Map<string, number[]>();
 
   constructor(
     private readonly windowMs: number,
+    private readonly limit: number,
     private readonly maxEntries: number,
     private readonly now: () => number,
   ) {}
 
-  count(key: string): number {
-    return this.live(key)?.count ?? 0;
+  full(key: string): boolean {
+    return this.live(key).length >= this.limit;
   }
 
   add(key: string): void {
-    const window = this.live(key) ?? { count: 0, resetAt: this.now() + this.windowMs };
-    this.windows.delete(key);
-    if (this.windows.size >= this.maxEntries) {
-      const oldest = this.windows.keys().next();
-      if (!oldest.done) this.windows.delete(oldest.value);
+    const events = [...this.live(key), this.now()].slice(-this.limit);
+    this.events.delete(key);
+    if (this.events.size >= this.maxEntries) {
+      const oldest = this.events.keys().next();
+      if (!oldest.done) this.events.delete(oldest.value);
     }
-    this.windows.set(key, { count: window.count + 1, resetAt: window.resetAt });
+    this.events.set(key, events);
+  }
+
+  removeLast(key: string): void {
+    const events = this.live(key).slice(0, -1);
+    if (events.length === 0) this.events.delete(key);
+    else this.events.set(key, events);
   }
 
   clear(key: string): void {
-    this.windows.delete(key);
+    this.events.delete(key);
   }
 
   keys(): string[] {
-    return [...this.windows.keys()];
+    return [...this.events.keys()];
   }
 
-  private live(key: string): Window | undefined {
-    const window = this.windows.get(key);
-    if (window && window.resetAt <= this.now()) {
-      this.windows.delete(key);
-      return undefined;
-    }
-    return window;
+  private live(key: string): number[] {
+    const since = this.now() - this.windowMs;
+    return (this.events.get(key) ?? []).filter((at) => at > since);
   }
 }
 
-/**
- * Keeps the e-Campus from being used to guess passwords or to lock a student out. Everything lives in this
- * instance's memory and the CPF is kept only as an HMAC with a key that never leaves the process.
- */
 export class LoginGuard {
-  private readonly now: () => number;
   private readonly key: Uint8Array;
   private readonly ipLimits: boolean;
-  private readonly cpfFailures: WindowCounter;
-  private readonly ipFailures: WindowCounter;
-  private readonly ipAttempts: WindowCounter;
-  private readonly globalAttempts: WindowCounter;
+  private readonly cpfFailures: SlidingCounter;
+  private readonly ipFailures: SlidingCounter;
+  private readonly ipAttempts: SlidingCounter;
+  private readonly globalAttempts: SlidingCounter;
 
   constructor(options: LoginGuardOptions = {}) {
-    this.now = options.now ?? Date.now;
+    const now = options.now ?? Date.now;
+    const max = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
     this.key = options.key ?? randomBytes(32);
     this.ipLimits = options.ipLimits ?? false;
-    const max = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
-    this.cpfFailures = new WindowCounter(FIFTEEN_MINUTES, max, this.now);
-    this.ipFailures = new WindowCounter(FIFTEEN_MINUTES, max, this.now);
-    this.ipAttempts = new WindowCounter(FIFTEEN_MINUTES, max, this.now);
-    this.globalAttempts = new WindowCounter(ONE_MINUTE, 1, this.now);
+    this.cpfFailures = new SlidingCounter(FIFTEEN_MINUTES, CPF_FAILURES, max, now);
+    this.ipFailures = new SlidingCounter(FIFTEEN_MINUTES, IP_FAILURES, max, now);
+    this.ipAttempts = new SlidingCounter(FIFTEEN_MINUTES, IP_ATTEMPTS, max, now);
+    this.globalAttempts = new SlidingCounter(ONE_MINUTE, GLOBAL_ATTEMPTS, 1, now);
   }
 
   check(cpf: string, ip: string | null): GuardVerdict {
-    if (this.cpfFailures.count(this.cpfKey(cpf)) >= CPF_FAILURES) return 'cpf';
-    if (this.ipLimits && ip !== null) {
-      if (this.ipFailures.count(ip) >= IP_FAILURES || this.ipAttempts.count(ip) >= IP_ATTEMPTS) return 'ip';
-    }
-    if (this.globalAttempts.count('all') >= GLOBAL_ATTEMPTS) return 'global';
+    if (this.cpfFailures.full(this.hash(this.cpfDigits(cpf)))) return 'cpf';
+    const ipKey = this.ipKey(ip);
+    if (ipKey && (this.ipFailures.full(ipKey) || this.ipAttempts.full(ipKey))) return 'ip';
+    if (this.globalAttempts.full('all')) return 'global';
     return 'ok';
   }
 
-  recordAttempt(ip: string | null): void {
+  /** Counts the attempt as a failure up front, so logins running at the same time cannot all slip under the limit. */
+  startLogin(cpf: string, ip: string | null): void {
+    this.cpfFailures.add(this.hash(this.cpfDigits(cpf)));
     this.globalAttempts.add('all');
-    if (this.ipLimits && ip !== null) this.ipAttempts.add(ip);
+    const ipKey = this.ipKey(ip);
+    if (ipKey) this.ipAttempts.add(ipKey);
   }
 
-  recordFailure(cpf: string, ip: string | null): void {
-    this.cpfFailures.add(this.cpfKey(cpf));
-    if (this.ipLimits && ip !== null) this.ipFailures.add(ip);
+  failLogin(ip: string | null): void {
+    const ipKey = this.ipKey(ip);
+    if (ipKey) this.ipFailures.add(ipKey);
   }
 
-  recordSuccess(cpf: string): void {
-    this.cpfFailures.clear(this.cpfKey(cpf));
+  passLogin(cpf: string): void {
+    this.cpfFailures.clear(this.hash(this.cpfDigits(cpf)));
   }
 
-  /** Test-only view of what is kept. */
+  /** The e-Campus never answered, so the attempt says nothing about the password. */
+  abandonLogin(cpf: string): void {
+    this.cpfFailures.removeLast(this.hash(this.cpfDigits(cpf)));
+  }
+
   debugSnapshot(): unknown {
     return { cpf: this.cpfFailures.keys(), ip: [...this.ipFailures.keys(), ...this.ipAttempts.keys()] };
   }
 
-  private cpfKey(cpf: string): string {
-    const digits = normalizeCpf(cpf) ?? cpf.replace(/\D/g, '');
-    return createHmac('sha256', this.key).update(digits).digest('base64url');
+  private cpfDigits(cpf: string): string {
+    return normalizeCpf(cpf) ?? cpf.replace(/\D/g, '');
+  }
+
+  private ipKey(ip: string | null): string | null {
+    return this.ipLimits && ip ? this.hash(`ip:${ip}`) : null;
+  }
+
+  // CPFs and IPs are kept only as an HMAC whose key never leaves this process.
+  private hash(value: string): string {
+    return createHmac('sha256', this.key).update(value).digest('base64url');
   }
 }
