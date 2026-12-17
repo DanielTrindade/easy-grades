@@ -77,6 +77,22 @@ describe('projectGrade', () => {
     expect((projectGrade(noMf) as { finalMean: number }).finalMean).toBeCloseTo(4);
   });
 
+  it('lets a posted final win over an empty evaluation column and over planned evaluations', () => {
+    const withEmptyColumn = course([graded(1, 4), graded(1, 6, 2), pending(1, 3)], { pf: 6, mf: 5.33 });
+    expect(projectGrade(withEmptyColumn)).toMatchObject({ kind: 'finalTaken', passed: true });
+    expect(projectGrade(course([graded(1, 4), graded(1, 6, 2)], { pf: 6, mf: 5.33 }), [{ weight: 1 }])).toMatchObject({ kind: 'finalTaken' });
+  });
+
+  it('decides with the MEE the e-Campus publishes when it has one', () => {
+    expect(projectGrade(course([graded(1, 7.99), graded(1, 8, 2)], { mee: 8, pf: 8, mf: 8 }))).toEqual({ kind: 'direct' });
+    expect(projectGrade(course([graded(1, 4.9), graded(1, 5.2, 2)], { mee: 5, pf: 5 }))).toEqual({
+      kind: 'finalTaken',
+      finalGrade: 5,
+      finalMean: 5,
+      passed: true,
+    });
+  });
+
   it('keeps a direct pass when the e-Campus copies an exempt MEE into the PF', () => {
     expect(projectGrade(course([graded(1, 9), graded(1, 8.6, 2)], { mee: 8.8, pf: 8.8, mf: 8.8 }))).toEqual({ kind: 'direct' });
   });

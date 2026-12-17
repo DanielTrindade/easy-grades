@@ -145,8 +145,10 @@ describe('nowItems', () => {
     const passed = course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 5, mf: 5 });
     const failed = course(EST, 'Estatística Aplicada', { evaluations: [graded(1, 1, 4), graded(2, 1, 6)], pf: 2, mf: 4 });
     expect(nowItems(semester([passed]), null, [])).toEqual([]);
+    const lastClass = { ...passed, absences: 13 };
+    expect(nowItems(semester([lastClass]), curriculum, [])).toEqual([]);
     expect(nowItems(semester([failed]), null, [])).toEqual([
-      { courseCode: EST, courseName: 'Estatística Aplicada', tone: 'danger', text: 'Estatística Aplicada: ficou com média final 4,0, abaixo de 5.' },
+      { courseCode: EST, courseName: 'Estatística Aplicada', tone: 'danger', text: 'Estatística Aplicada: ficou com média final 4,00, abaixo de 5.' },
     ]);
   });
 

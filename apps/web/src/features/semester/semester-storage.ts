@@ -65,7 +65,9 @@ export async function reconcilePlanned(semester: Semester): Promise<string[]> {
   const retired = semester.courses
     .filter((course) => {
       const entry = planned[plannedKey(term, course.code)];
-      return entry !== undefined && course.evaluations.length > entry.registered;
+      // A graded final ends the term, so whatever the student planned no longer applies.
+      const finalGraded = course.pf !== null || course.mf !== null;
+      return entry !== undefined && (course.evaluations.length > entry.registered || finalGraded);
     })
     .map((course) => course.code);
   if (retired.length === 0) return [];

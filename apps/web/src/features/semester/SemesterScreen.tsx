@@ -7,7 +7,7 @@ import { pluralize } from '@/lib/format';
 import { CourseDetailSheet } from './CourseDetailSheet';
 import { CourseRow } from './CourseRow';
 import { NowCard } from './NowCard';
-import { attendanceSummary, gradeSummary, riskRank } from './projection-copy';
+import { courseOutlook, riskRank } from './projection-copy';
 import { withTitledNames } from './titled-names';
 import { clearUnseen, loadTermPlanned, loadUnseen, savePlanned, termKey } from './semester-storage';
 
@@ -91,8 +91,7 @@ function SemesterBoard({ rawSemester, curriculum, changes }: SemesterBoardProps)
   const rows = useMemo(() => {
     const described = semester.courses.map((course) => {
       const hours = courseHours(curriculum, course.code);
-      const presence = attendanceSummary(course.absences, hours);
-      const grade = gradeSummary(course, planned[course.code] ?? [], presence.tone === 'danger');
+      const { presence, grade } = courseOutlook(course, hours, planned[course.code] ?? []);
       return { course, hours, presence, grade, rank: Math.max(riskRank(presence.tone), riskRank(grade.tone)) };
     });
     return {

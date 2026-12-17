@@ -89,29 +89,32 @@ export function projectGrade(course: SemesterCourse, planned: readonly PlannedEv
   if (course.posted) return { kind: 'posted' };
 
   const { gradedWeight, gradedTotal, pendingWeight } = tally(course.evaluations, planned);
+  const computedMean = gradedWeight === 0 ? null : gradedTotal / gradedWeight;
+  // The MEE the e-Campus publishes is the one it applies, and the one it copies into PF for an exempt student.
+  const mee = course.mee ?? computedMean;
+  // The e-Campus shows PF and MF as soon as the final is graded, before the course reaches the transcript; an
+  // evaluation column left empty or one the student planned no longer matters then.
+  if (mee !== null && mee < DIRECT_PASS_MEAN - EPSILON) {
+    if (course.mf !== null) return finalTaken(course.pf, course.mf);
+    if (course.pf !== null) return finalTaken(course.pf, (2 * mee + course.pf) / 3);
+  }
   if (pendingWeight > 0) {
     const needed = (DIRECT_PASS_MEAN * (gradedWeight + pendingWeight) - gradedTotal) / pendingWeight;
     const directImpossible = needed > MAX_GRADE + EPSILON;
     const rounded = directImpossible ? null : Math.max(0, ceilTenth(needed));
-    return {
-      kind: 'pending',
-      mean: gradedWeight === 0 ? null : gradedTotal / gradedWeight,
-      neededForDirect: rounded,
-      directImpossible,
-      guaranteed: rounded === 0,
-    };
+    return { kind: 'pending', mean: computedMean, neededForDirect: rounded, directImpossible, guaranteed: rounded === 0 };
   }
-  if (gradedWeight === 0) return { kind: 'waiting' };
+  if (mee === null) return { kind: 'waiting' };
 
-  const mean = gradedTotal / gradedWeight;
-  if (mean >= DIRECT_PASS_MEAN - EPSILON) return { kind: 'direct' };
-  // The e-Campus shows PF and MF as soon as the final is graded, before the course reaches the transcript.
-  if (course.pf !== null || course.mf !== null) {
-    const finalMean = course.mf ?? (2 * mean + course.pf!) / 3;
-    return { kind: 'finalTaken', finalGrade: course.pf, finalMean, passed: finalMean >= FINAL_PASS_MEAN - EPSILON };
-  }
+  if (mee >= DIRECT_PASS_MEAN - EPSILON) return { kind: 'direct' };
   // MF = (2·MEE + PF) / 3 ≥ 5, so PF ≥ 15 − 2·MEE.
-  const needed = 3 * FINAL_PASS_MEAN - 2 * mean;
+  const needed = 3 * FINAL_PASS_MEAN - 2 * mee;
   if (needed > MAX_GRADE + EPSILON) return { kind: 'finalImpossible' };
   return { kind: 'final', needed: Math.max(0, ceilTenth(needed)) };
+}
+
+function finalTaken(finalGrade: number | null, finalMean: number): Projection {
+  // The e-Campus prints MF with two decimals; a computed one is rounded the same way before it is compared.
+  const shown = Math.round(finalMean * 100) / 100;
+  return { kind: 'finalTaken', finalGrade, finalMean: shown, passed: shown >= FINAL_PASS_MEAN - EPSILON };
 }

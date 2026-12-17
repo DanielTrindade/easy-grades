@@ -130,12 +130,12 @@ describe('SemesterScreen', () => {
     });
     renderScreen({ semester: { ...semester, courses: [taken] } });
     const row = await screen.findByRole('button', { name: /Sistemas Distribuídos/ });
-    expect(row).toHaveTextContent('6,8');
+    expect(row).toHaveTextContent('6,77');
     expect(row).toHaveTextContent('aprovado na final');
     expect(row).not.toHaveTextContent('precisa');
     await user.click(row);
     const sheet = await screen.findByRole('dialog', { name: 'Sistemas Distribuídos' });
-    expect(sheet).toHaveTextContent('Fez a final (5,0) e passou com média final 6,8.');
+    expect(sheet).toHaveTextContent('Fez a final (5,0) e passou com média final 6,77.');
     expect(within(sheet).queryByLabelText('Peso da avaliação prevista')).not.toBeInTheDocument();
   });
 

@@ -1,4 +1,4 @@
-import { DIRECT_PASS_MEAN, attendance, projectGrade, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
+import { DIRECT_PASS_MEAN, weightedMean, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
 import { Target, TriangleAlert, X } from 'lucide-react';
 import { useId, useState, type FormEvent, type RefObject } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
@@ -11,8 +11,7 @@ import { formatGrade } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
 import {
-  attendanceSummary,
-  gradeSummary,
+  courseOutlook,
   projectionLines,
   tenth,
   weightText,
@@ -51,16 +50,13 @@ interface CourseDetailProps {
 }
 
 function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailProps) {
-  const presence = attendanceSummary(course.absences, hours);
-  const overLimit = presence.tone === 'danger';
-  const grade = gradeSummary(course, planned, overLimit);
-  const projection = projectGrade(course, planned);
+  const { presence, grade, projection, overLimit } = courseOutlook(course, hours, planned);
   const reachable = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed && !overLimit;
   const canPlan = !course.posted && projection.kind !== 'finalTaken' && course.evaluations.length + planned.length < MAX_EVALUATIONS;
 
   return (
     <div className="grid gap-5 pb-4">
-      <SummaryCards course={course} hours={hours} presence={presence} />
+      <SummaryCards course={course} presence={presence} />
       <EvaluationList
         course={course}
         planned={planned}
@@ -75,12 +71,11 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
 
 interface SummaryCardsProps {
   course: SemesterCourse;
-  hours: number | null;
   presence: AttendanceSummary;
 }
 
-function SummaryCards({ course, hours, presence }: SummaryCardsProps) {
-  const { limit } = attendance(course.absences, hours);
+function SummaryCards({ course, presence }: SummaryCardsProps) {
+  const { limit } = presence;
   const mean = weightedMean(course.evaluations);
   const graded = course.evaluations.filter((evaluation) => evaluation.grade !== null).length;
   return (
