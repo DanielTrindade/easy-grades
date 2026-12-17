@@ -45,6 +45,11 @@ describe('gradeSummary', () => {
     expect(gradeSummary(course([graded(1, 1, 9)], { posted: true }))).toEqual({ mean: '9,0', text: 'lançada no histórico', tone: 'ok' });
   });
 
+  it('fails on attendance past the absence limit, whatever the grade', () => {
+    expect(gradeSummary(course([graded(1, 1, 9)]), [], true)).toMatchObject({ text: 'reprova por falta', tone: 'danger' });
+    expect(gradeSummary(course([graded(1, 1, 9)], { posted: true }), [], true).text).toBe('lançada no histórico');
+  });
+
   it('counts planned evaluations as pending', () => {
     expect(gradeSummary(course([graded(1, 1, 6.5), graded(2, 1, 7), pending(3, 2)]), [{ weight: 1 }]).text).toBe('precisa 8,9 nas que faltam');
   });

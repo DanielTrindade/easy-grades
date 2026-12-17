@@ -4,7 +4,7 @@ import { setPersistence } from '@/lib/storage';
 import {
   clearSemesterStorage,
   clearUnseen,
-  loadPlanned,
+  loadTermPlanned,
   loadUnseen,
   reconcilePlanned,
   savePlanned,
@@ -45,15 +45,15 @@ describe('semester storage', () => {
     const term = termKey(semester(2));
     expect(term).toBe('2026/2');
     await savePlanned(term, semester(2).courses[0]!, [{ weight: 2 }]);
-    expect(await loadPlanned(term, 'FAK103')).toEqual([{ weight: 2 }]);
-    expect(await loadPlanned('2027/1', 'FAK103')).toEqual([]);
+    expect((await loadTermPlanned(term)).FAK103).toEqual([{ weight: 2 }]);
+    expect((await loadTermPlanned('2027/1')).FAK103).toBeUndefined();
   });
 
   it('drops planned evaluations once the e-Campus registers a new one', async () => {
     await savePlanned('2026/2', semester(2).courses[0]!, [{ weight: 2 }]);
     expect(await reconcilePlanned(semester(2))).toEqual([]);
     expect(await reconcilePlanned(semester(3))).toEqual(['FAK103']);
-    expect(await loadPlanned('2026/2', 'FAK103')).toEqual([]);
+    expect((await loadTermPlanned('2026/2')).FAK103).toBeUndefined();
   });
 
   it('remembers which courses have unseen news', async () => {
@@ -67,8 +67,10 @@ describe('semester storage', () => {
     setPersistence(false);
     await savePlanned('2026/2', semester(2).courses[0]!, [{ weight: 2 }]);
     await saveUnseen(['FAK103']);
+    expect(await loadTermPlanned('2026/2')).toEqual({ FAK103: [{ weight: 2 }] });
+    expect(await loadUnseen()).toEqual(['FAK103']);
     setPersistence(true);
-    expect(await loadPlanned('2026/2', 'FAK103')).toEqual([]);
+    expect(await loadTermPlanned('2026/2')).toEqual({});
     expect(await loadUnseen()).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
-import { DIRECT_PASS_MEAN, attendance, projectGrade, type PlannedEvaluation, type Projection, type SemesterCourse } from '@easy-grades/core';
-import { Target, X } from 'lucide-react';
+import { DIRECT_PASS_MEAN, attendance, projectGrade, type PlannedEvaluation, type SemesterCourse } from '@easy-grades/core';
+import { Target, TriangleAlert, X } from 'lucide-react';
 import { useId, useState, type FormEvent, type RefObject } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
 import { ListGroup, ListGroupRow } from '@/components/ListGroup';
@@ -10,35 +10,11 @@ import { Label } from '@/components/ui/label';
 import { formatGrade } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AbsenceDots } from './AbsenceDots';
-import { attendanceSummary, gradeSummary, pendingTarget } from './projection-copy';
+import { attendanceSummary, gradeSummary, projectionLines, tenth, weightText } from './projection-copy';
 import { TONE_TEXT } from './tone';
+import { ToneIcon } from './ToneIcon';
 
 const MAX_EVALUATIONS = 10;
-const tenth = (value: number): string => value.toFixed(1).replace('.', ',');
-const weightText = (weight: number): string => (Number.isInteger(weight) ? String(weight) : tenth(weight));
-
-function projectionLines(course: SemesterCourse, planned: readonly PlannedEvaluation[], projection: Projection): string[] {
-  const final = 'vai para a final e precisa de 15 − 2 × MEE nela.';
-  switch (projection.kind) {
-    case 'posted':
-      return ['A nota já está no histórico.'];
-    case 'waiting':
-      return ['Ainda sem notas lançadas.'];
-    case 'direct':
-      return [`Passou direto, com média ${tenth(DIRECT_PASS_MEAN)} ou mais.`];
-    case 'final':
-      return [`Vai para a final e precisa de ${tenth(projection.needed)} nela.`];
-    case 'finalImpossible':
-      return ['Não dá mais para aprovar, nem com 10 na final.'];
-    case 'pending':
-      if (projection.guaranteed) return ['Passa direto mesmo sem nota nas que faltam.'];
-      if (projection.directImpossible) return [`Passar direto não dá mais; ${final}`];
-      return [
-        `Para passar direto (média 8): ${tenth(projection.neededForDirect!)} ${pendingTarget(course, planned)}.`,
-        `Se não chegar a 8, ${final}`,
-      ];
-  }
-}
 
 interface CourseDetailSheetProps {
   open: boolean;
@@ -68,9 +44,11 @@ interface CourseDetailProps {
 
 function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailProps) {
   const presence = attendanceSummary(course.absences, hours);
-  const grade = gradeSummary(course, planned);
+  const overLimit = presence.tone === 'danger';
+  const grade = gradeSummary(course, planned, overLimit);
   const projection = projectGrade(course, planned);
-  const needed = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed ? projection.neededForDirect : null;
+  const reachable = projection.kind === 'pending' && !projection.directImpossible && !projection.guaranteed && !overLimit;
+  const needed = reachable ? projection.neededForDirect : null;
   const graded = course.evaluations.filter((evaluation) => evaluation.grade !== null).length;
   const { limit } = attendance(course.absences, hours);
   // Planned evaluations have no identity beyond their place in the list, which is also how they are named.
@@ -81,7 +59,8 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
       <div className="grid grid-cols-2 gap-3">
         <div className="grid content-start gap-1 rounded-group bg-surface p-3.5">
           <p className="text-caption text-ink-muted">Faltas</p>
-          <p className={cn('heading-ink text-title2 tabular-nums', TONE_TEXT[presence.tone])}>
+          <p className={cn('flex items-baseline gap-1.5 heading-ink text-title2 tabular-nums', TONE_TEXT[presence.tone])}>
+            <ToneIcon tone={presence.tone} className="size-4 self-center" />
             {course.absences ?? '—'}
             {limit !== null && course.absences !== null && <span className="text-subhead text-ink-muted"> de {limit}</span>}
           </p>
@@ -147,11 +126,18 @@ function CourseDetail({ course, hours, planned, onPlannedChange }: CourseDetailP
       </ListGroup>
 
       <div className="grid gap-1.5 rounded-group bg-surface p-4">
-        {projectionLines(course, planned, projection).map((line, index) => (
-          <p key={line} className={index === 0 ? cn('text-callout', TONE_TEXT[grade.tone]) : 'text-footnote text-ink-muted'}>
-            {line}
-          </p>
-        ))}
+        {projectionLines(course, planned, projection, overLimit).map((line, index) =>
+          index === 0 ? (
+            <p key={line} className={cn('flex gap-1.5 text-callout', TONE_TEXT[grade.tone])}>
+              <ToneIcon tone={grade.tone} className="mt-1" />
+              {line}
+            </p>
+          ) : (
+            <p key={line} className="text-footnote text-ink-muted">
+              {line}
+            </p>
+          ),
+        )}
       </div>
 
       {!course.posted && course.evaluations.length + planned.length < MAX_EVALUATIONS && (
@@ -170,7 +156,7 @@ function NeededBadge({ needed }: { needed: number }) {
         hard ? ATTENTION_STYLE.badge : 'border-hairline text-ink',
       )}
     >
-      <Target aria-hidden className="size-3.5" />
+      {hard ? <TriangleAlert aria-hidden className="size-3.5" /> : <Target aria-hidden className="size-3.5" />}
       precisa {tenth(needed)}
     </span>
   );

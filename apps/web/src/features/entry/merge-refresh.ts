@@ -1,11 +1,19 @@
 import { diffSync, isPaired, type Change, type SyncResult } from '@easy-grades/core';
 import type { DatasetData } from '@/lib/storage';
 
-/** The data a refresh leaves on the device, or null when there is no matrix to pair the new transcript with. */
-export function mergeRefresh(before: DatasetData, result: SyncResult): { data: DatasetData; changes: Change[] } | null {
+export interface MergedRefresh {
+  data: DatasetData;
+  changes: Change[];
+  /** The grades page could not be read, so the term shown is the one saved before. */
+  semesterKept: boolean;
+}
+
+export function mergeRefresh(before: DatasetData, result: SyncResult): MergedRefresh | null {
   // A refresh keeps the matrix already paired when the e-Campus no longer publishes it.
   const curriculum = result.curriculum ?? (isPaired(before.curriculum, result.transcript) ? before.curriculum : null);
   if (!curriculum) return null;
-  const data: DatasetData = { curriculum, transcript: result.transcript, semester: result.semester };
-  return { data, changes: diffSync(before, data) };
+  const semesterKept = result.semester === null && result.semesterError !== undefined && before.semester !== null;
+  const semester = semesterKept ? before.semester : result.semester;
+  const data: DatasetData = { curriculum, transcript: result.transcript, semester };
+  return { data, changes: diffSync(before, data), semesterKept };
 }

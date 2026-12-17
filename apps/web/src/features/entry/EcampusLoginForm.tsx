@@ -1,11 +1,12 @@
 import { isValidCpf, type ErrorCode } from '@easy-grades/core';
-import { Eye, EyeOff, RefreshCw, ShieldCheck } from 'lucide-react';
+import { CircleX, Eye, EyeOff, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { ATTENTION_STYLE } from '@/components/state-style';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PRIVACY_HASH } from '@/lib/use-hash-view';
 import { cn } from '@/lib/utils';
 import { formatCpf } from './cpf-mask';
 
@@ -20,10 +21,13 @@ interface EcampusLoginFormProps {
   busy: boolean;
   online: boolean;
   error: { code: ErrorCode; message: string } | null;
+  /** The CPF of the last attempt, so a wrong password does not cost the student both fields. */
+  defaultCpf?: string;
   onSubmit: (input: LoginInput) => void;
 }
 
-const FIELD = 'h-12 text-body md:text-body';
+// The patched Input drops to 14 px from md; these fields keep the body size, as the sign-in is the screen's task.
+const FIELD_SIZE = 'h-12 text-body md:text-body';
 
 function FieldError({ id, message }: { id: string; message: string | null }) {
   if (!message) return null;
@@ -64,7 +68,7 @@ function PasswordField({ id, value, onChange, error, disabled }: PasswordFieldPr
           id={id}
           name="password"
           type={shown ? 'text' : 'password'}
-          className={cn(FIELD, 'pr-12')}
+          className={cn(FIELD_SIZE, 'pr-12')}
           autoComplete="current-password"
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -118,13 +122,15 @@ function NoSaveOption({ id, checked, onChange, disabled }: NoSaveOptionProps) {
   );
 }
 
-function PrivacyNotice() {
+function PrivacyNotice({ variant }: { variant: EcampusLoginFormProps['variant'] }) {
   return (
     <p className="flex gap-2.5 text-footnote text-ink-muted">
       <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>
-        Sua senha vai direto ao e-Campus e não fica guardada. A UFAM não autoriza apps de terceiros: use por sua conta.{' '}
-        <a href="#/privacidade" className="font-semibold text-pen-ink underline-offset-2 hover:underline">
+        {variant === 'refresh'
+          ? 'O gerenciador de senhas do navegador pode preencher para você. Nós não guardamos a senha.'
+          : 'Sua senha vai direto ao e-Campus e não fica guardada. A UFAM não autoriza apps de terceiros: use por sua conta.'}{' '}
+        <a href={PRIVACY_HASH} className="font-semibold text-pen-ink underline-offset-2 hover:underline">
           Como tratamos seus dados
         </a>
       </span>
@@ -132,9 +138,9 @@ function PrivacyNotice() {
   );
 }
 
-export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: EcampusLoginFormProps) {
+export function EcampusLoginForm({ variant, busy, online, error, defaultCpf = '', onSubmit }: EcampusLoginFormProps) {
   const id = useId();
-  const [cpf, setCpf] = useState('');
+  const [cpf, setCpf] = useState(defaultCpf);
   const [senha, setSenha] = useState('');
   const [ephemeral, setEphemeral] = useState(false);
   const [cpfError, setCpfError] = useState<string | null>(null);
@@ -163,7 +169,7 @@ export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: Eca
         <Input
           id={`${id}-cpf`}
           name="username"
-          className={FIELD}
+          className={FIELD_SIZE}
           autoComplete="username"
           inputMode="numeric"
           value={cpf}
@@ -180,8 +186,9 @@ export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: Eca
       {variant === 'entry' && <NoSaveOption id={`${id}-nosave`} checked={ephemeral} onChange={setEphemeral} disabled={busy} />}
 
       {otherMessage && (
-        <p role="alert" className="rounded-group bg-danger/10 p-4 text-subhead text-danger">
-          {otherMessage}
+        <p role="alert" className="flex gap-2.5 rounded-group bg-danger/10 p-4 text-subhead text-danger">
+          <CircleX aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <span>{otherMessage}</span>
         </p>
       )}
 
@@ -190,7 +197,7 @@ export function EcampusLoginForm({ variant, busy, online, error, onSubmit }: Eca
         <span className="text-headline">{variant === 'refresh' ? 'Atualizar agora' : 'Entrar com o e-Campus'}</span>
       </Button>
 
-      <PrivacyNotice />
+      <PrivacyNotice variant={variant} />
     </form>
   );
 }

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setPersistence } from '@/lib/storage';
 import { SemesterScreen } from './SemesterScreen';
-import { clearSemesterStorage, loadPlanned, loadUnseen, saveUnseen } from './semester-storage';
+import { clearSemesterStorage, loadTermPlanned, loadUnseen, saveUnseen } from './semester-storage';
 
 const template = sampleCurriculum.courses[0]!;
 const curriculum: Curriculum = {
@@ -108,7 +108,7 @@ describe('SemesterScreen', () => {
     expect(sheet).toHaveTextContent('Média hoje');
     expect(within(sheet).getByText('P3').closest('li')).toHaveTextContent('precisa 9,3');
     expect(sheet).toHaveTextContent('Para passar direto (média 8): 9,3 na P3.');
-    expect(sheet).toHaveTextContent('Se não chegar a 8, vai para a final e precisa de 15 − 2 × MEE nela.');
+    expect(sheet).toHaveTextContent('Se a média ficar abaixo de 8, vai para a final e precisa de 15 − 2 × média nela.');
   });
 
   it('adds a planned evaluation and recomputes the projection', async () => {
@@ -120,13 +120,16 @@ describe('SemesterScreen', () => {
     await user.type(within(sheet).getByLabelText('Peso da avaliação prevista'), '1');
     await user.click(within(sheet).getByRole('button', { name: 'Adicionar avaliação prevista' }));
     expect(await within(sheet).findByText('Para passar direto (média 8): 8,9 nas que faltam.')).toBeInTheDocument();
-    expect(await loadPlanned('2026/2', 'ICC312')).toEqual([{ weight: 1 }]);
+    expect(await loadTermPlanned('2026/2')).toEqual({ ICC312: [{ weight: 1 }] });
   });
 
   it('invites the student to sign in without term data, and says when a term has no courses', () => {
     const { unmount } = render(<SemesterScreen semester={null} curriculum={curriculum} changes={[]} />);
     expect(screen.getByText('Entre com o e-Campus para ver notas e faltas do semestre.')).toBeInTheDocument();
     unmount();
+    const signedIn = render(<SemesterScreen semester={null} curriculum={curriculum} changes={[]} signedIn />);
+    expect(screen.getByText(/O e-Campus não trouxe notas e faltas de um período em curso/)).toBeInTheDocument();
+    signedIn.unmount();
     renderScreen({ semester: { ...semester, courses: [] } });
     expect(screen.getByText('Nenhuma disciplina neste período.')).toBeInTheDocument();
   });

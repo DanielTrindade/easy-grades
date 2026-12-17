@@ -129,14 +129,14 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 - Vite `assetsInlineLimit: 0` keeps fonts out of `data:` URIs (CSP `font-src 'self'`).
 
 ## Entrar com o e-Campus (web)
-- Storage v2 (`lib/storage.ts`): the dataset carries `semester`, `source` ('ecampus' | 'pdf') and `profileCourse`; plans and reveals are keyed by `datasetKey` (course code + version), so a refresh keeps them. `setPersistence(false)` ("Não salvar neste aparelho") keeps everything in memory: every storage write checks `isPersistent()`.
+- Storage v2 (`lib/storage.ts`): the dataset carries `semester`, `source` ('ecampus' | 'pdf') and `profileCourse`; plans and reveals are keyed by `datasetKey` (course code + version), so a refresh keeps them. Every record goes through `kvGet` / `kvSet` / `kvDel` in `lib/storage.ts`. `setPersistence(false)` ("Não salvar neste aparelho") routes reads and writes to an in-memory map, so nothing reaches the disk and nothing an earlier session saved on that browser leaks in; `kvDel` ("Limpar dados") reaches the disk in either mode. Never call idb-keyval directly.
 - The password lives only in `useEcampusSync`'s ref during one sync and is cleared when it ends, fails or is cancelled.
 - "Atualizar" (⋯ menu and the wide header) opens `RefreshSheet`. `mergeRefresh` keeps the paired matrix when the e-Campus stops publishing it; `diffSync` feeds the "Novidades" card (Visão geral), the unseen marks (shown on the next Semestre visit only) and the retired planned evaluations. An unreachable e-Campus keeps the saved data and toasts "Tentar".
-- Semestre: `NowCard` ("Agora", at most 3 items), "Em curso" rows ordered by risk with absences and grade side by side, "Encerradas", and `CourseDetailSheet`. Copy lives in `projection-copy.ts`; planned evaluations in `semester-storage.ts`, retired when the e-Campus registers more evaluations than when they were planned.
+- Semestre: `NowCard` ("Agora", at most 3 items), "Em curso" rows ordered by risk with absences and grade side by side, "Encerradas", and `CourseDetailSheet`. Copy lives in `projection-copy.ts` (past the absence limit the course reads "reprova por falta", whatever the grade); planned evaluations in `semester-storage.ts`, retired when the e-Campus registers more evaluations than when they were planned.
 - `#/privacidade` (`PrivacyPage`) renders above every app state. `lib/contact.ts` holds the contact address, which only the owner fills in; empty shows "Contato em breve".
 
 ## Planejamento
-- The plan (chosen courses and grades) is stored in IndexedDB under `planning-plan` (`features/planning/plan-storage.ts`). It is tied to the dataset by `savedAt`, so a new upload starts with an empty plan. "Limpar dados" clears it with the dataset (`App.tsx`, `handleClear`).
+- The plan (chosen courses and grades) is stored under `planning-plan` (`features/planning/plan-storage.ts`), keyed by `datasetKey` (course code + version): a refresh of the same version keeps it, another course or version starts empty. "Limpar dados" clears it with the dataset (`App.tsx`, `handleClear`).
 - Toasts: Sonner sets its offsets as inline custom properties, so `index.css` sets `bottom` with `!important`, from `--bottom-chrome` (tab bar + the "Meu semestre" bar while `PlanningBoard` shows it below lg, via `useBodyData('bottomAccessory', ...)`).
 
 ## API parsing

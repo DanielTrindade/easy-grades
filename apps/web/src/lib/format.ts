@@ -30,10 +30,8 @@ export function toTitleCase(name: string): string {
 const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 
-/** "14/12" for "Desde 14/12" and "Seus dados de 14/12". */
 export const formatShortDate = (iso: string): string => dayMonth.format(new Date(iso));
 
-/** "hoje, 14:32", "ontem, 09:10" or "14/12, 09:10", in the device's own time zone. */
 export function formatUpdatedAt(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();

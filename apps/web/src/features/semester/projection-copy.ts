@@ -1,17 +1,21 @@
 import {
   ABSENCES_PER_CLASS,
   DIRECT_PASS_MEAN,
+  FINAL_PASS_MEAN,
   attendance,
   projectGrade,
   weightedMean,
   type PlannedEvaluation,
+  type Projection,
   type RiskTone,
   type SemesterCourse,
 } from '@easy-grades/core';
 
 export type SummaryTone = RiskTone | 'pen';
 
-const tenth = (value: number): string => value.toFixed(1).replace('.', ',');
+export const tenth = (value: number): string => value.toFixed(1).replace('.', ',');
+export const weightText = (weight: number): string => (Number.isInteger(weight) ? String(weight) : tenth(weight));
+const FINAL_FORMULA = `${3 * FINAL_PASS_MEAN} − 2 × média`;
 
 export interface AttendanceSummary {
   text: string;
@@ -45,10 +49,12 @@ export function pendingTarget(course: SemesterCourse, planned: readonly PlannedE
   return pending.length === 1 && planned.length === 0 ? `na P${pending[0]!.index}` : 'nas que faltam';
 }
 
-export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEvaluation[] = []): GradeSummary {
+/** `overLimit`: past the absence limit, the course fails on attendance whatever the grade. */
+export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEvaluation[] = [], overLimit = false): GradeSummary {
   const average = weightedMean(course.evaluations);
   const mean = average === null ? null : tenth(average);
   const projection = projectGrade(course, planned);
+  if (overLimit && projection.kind !== 'posted') return { mean, text: 'reprova por falta', tone: 'danger' };
   switch (projection.kind) {
     case 'posted':
       return { mean, text: 'lançada no histórico', tone: 'ok' };
@@ -68,6 +74,35 @@ export function gradeSummary(course: SemesterCourse, planned: readonly PlannedEv
         text: `precisa ${tenth(projection.neededForDirect!)} ${pendingTarget(course, planned)}`,
         tone: projection.neededForDirect! >= DIRECT_PASS_MEAN ? 'warning' : 'ok',
       };
+  }
+}
+
+export function projectionLines(
+  course: SemesterCourse,
+  planned: readonly PlannedEvaluation[],
+  projection: Projection,
+  overLimit: boolean,
+): string[] {
+  const final = `vai para a final e precisa de ${FINAL_FORMULA} nela.`;
+  if (overLimit && projection.kind !== 'posted') return ['Passou do limite de faltas: reprova por falta, qualquer que seja a nota.'];
+  switch (projection.kind) {
+    case 'posted':
+      return ['A nota já está no histórico.'];
+    case 'waiting':
+      return ['Ainda sem notas lançadas.'];
+    case 'direct':
+      return [`Passou direto, com média ${DIRECT_PASS_MEAN} ou mais.`];
+    case 'final':
+      return [`Vai para a final e precisa de ${tenth(projection.needed)} nela.`];
+    case 'finalImpossible':
+      return ['Não dá mais para aprovar, nem com 10 na final.'];
+    case 'pending':
+      if (projection.guaranteed) return ['Passa direto mesmo sem nota nas que faltam.'];
+      if (projection.directImpossible) return [`Passar direto não dá mais; ${final}`];
+      return [
+        `Para passar direto (média ${DIRECT_PASS_MEAN}): ${tenth(projection.neededForDirect!)} ${pendingTarget(course, planned)}.`,
+        `Se a média ficar abaixo de ${DIRECT_PASS_MEAN}, ${final}`,
+      ];
   }
 }
 

@@ -1,6 +1,5 @@
-import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
-import { db, isPersistent } from './storage';
+import { kvDel, kvGet, kvSet } from './storage';
 
 /** Bump when the stored shape changes; older records are discarded. */
 export const AACC_STORAGE_VERSION = 1;
@@ -50,11 +49,11 @@ const StoredAaccSchema = z.object({
 /** Corrupted or older data is erased and read as an empty list. Storage errors also read as empty. */
 export async function loadAaccActivities(): Promise<AaccActivity[]> {
   try {
-    const raw = await get<unknown>(KEY, db());
+    const raw = await kvGet<unknown>(KEY);
     if (raw === undefined) return [];
     const parsed = StoredAaccSchema.safeParse(raw);
     if (!parsed.success) {
-      await del(KEY, db());
+      await kvDel(KEY);
       return [];
     }
     return parsed.data.items;
@@ -65,9 +64,8 @@ export async function loadAaccActivities(): Promise<AaccActivity[]> {
 }
 
 export async function saveAaccActivities(items: AaccActivity[]): Promise<void> {
-  if (!isPersistent()) return;
   try {
-    await set(KEY, { version: AACC_STORAGE_VERSION, items }, db());
+    await kvSet(KEY, { version: AACC_STORAGE_VERSION, items });
   } catch {
     // Storage unavailable: the activities last until the page is closed.
   }
@@ -75,7 +73,7 @@ export async function saveAaccActivities(items: AaccActivity[]): Promise<void> {
 
 export async function clearAaccActivities(): Promise<void> {
   try {
-    await del(KEY, db());
+    await kvDel(KEY);
   } catch {
     // Nothing to clear.
   }
@@ -83,5 +81,5 @@ export async function clearAaccActivities(): Promise<void> {
 
 /** Test helper: write an arbitrary value under the activities key. */
 export async function writeRawAaccForTests(value: unknown): Promise<void> {
-  await set(KEY, value, db());
+  await kvSet(KEY, value);
 }

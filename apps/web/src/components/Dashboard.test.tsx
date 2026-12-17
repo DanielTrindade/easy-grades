@@ -11,7 +11,6 @@ const dataset: Dataset = {
   revealed: true,
   source: 'pdf',
   profileCourse: null,
-  ephemeral: false,
 };
 
 function setWidth(desktop: boolean) {

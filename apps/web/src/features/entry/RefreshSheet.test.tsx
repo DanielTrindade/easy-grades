@@ -19,7 +19,7 @@ beforeEach(() => {
 
 function setup(onSynced = vi.fn(), onUnavailable = vi.fn()) {
   render(
-    <RefreshSheet open onOpenChange={vi.fn()} lastUpdated={lastUpdated} profileCourse="IE17" onSynced={onSynced} onUnavailable={onUnavailable} />,
+    <RefreshSheet open onOpenChange={vi.fn()} lastUpdated={lastUpdated} curriculum={sampleCurriculum} profileCourse="IE17" onSynced={onSynced} onUnavailable={onUnavailable} />,
   );
   return { onSynced, onUnavailable, user: userEvent.setup() };
 }
@@ -44,6 +44,32 @@ describe('RefreshSheet', () => {
     await submit(user);
     await waitFor(() => expect(onSynced).toHaveBeenCalledWith(result, 'IE17'));
     expect(api.syncEcampus.mock.calls[0]![0]).toEqual({ cpf: '123.456.789-09', senha: 's3nha', perfilCurso: 'IE17' });
+  });
+
+  it('keeps the CPF after a wrong password', async () => {
+    api.syncEcampus.mockRejectedValue(new ApiError('ECAMPUS_AUTH'));
+    const { user } = setup();
+    await submit(user);
+    expect(await screen.findByText('CPF ou senha incorretos.')).toBeInTheDocument();
+    expect(screen.getByLabelText('CPF')).toHaveValue('123.456.789-09');
+    expect(screen.getByLabelText('Senha do e-Campus')).toHaveValue('');
+  });
+
+  it('asks for the course when the matrix is gone and the saved one belongs to another version', async () => {
+    const other = { ...sampleTranscript, curriculumVersion: '1999/1' };
+    api.syncEcampus.mockResolvedValue({ ...result, curriculum: null, curriculumError: 'CURRICULUM_NOT_FOUND', transcript: other });
+    const { onSynced, user } = setup();
+    await submit(user);
+    expect(await screen.findByText('Escolha o seu curso')).toBeInTheDocument();
+    expect(onSynced).not.toHaveBeenCalled();
+  });
+
+  it('keeps the saved matrix when it still pairs with the transcript', async () => {
+    api.syncEcampus.mockResolvedValue({ ...result, curriculum: null, curriculumError: 'CURRICULUM_NOT_FOUND' });
+    const { onSynced, user } = setup();
+    await submit(user);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
   });
 
   it('hands an unreachable e-Campus back to the dashboard', async () => {

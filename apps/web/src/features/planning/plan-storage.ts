@@ -1,6 +1,5 @@
-import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
-import { db, isPersistent } from '@/lib/storage';
+import { kvDel, kvGet, kvSet } from '@/lib/storage';
 import type { PlanningState } from './planning-state';
 
 /** Bump when the stored shape changes; older records are migrated when possible and ignored otherwise. */
@@ -19,7 +18,7 @@ const LegacyPlanSchema = z.object({ version: z.literal(1), savedAt: z.string(), 
  */
 export async function loadPlan(datasetKey: string, savedAt: string): Promise<PlanningState | null> {
   try {
-    const raw = await get<unknown>(KEY, db());
+    const raw = await kvGet<unknown>(KEY);
     const current = StoredPlanSchema.safeParse(raw);
     if (current.success) {
       if (current.data.datasetKey !== datasetKey) return null;
@@ -38,9 +37,8 @@ export async function loadPlan(datasetKey: string, savedAt: string): Promise<Pla
 }
 
 export async function savePlan(datasetKey: string, state: PlanningState): Promise<void> {
-  if (!isPersistent()) return;
   try {
-    await set(KEY, { version: PLAN_STORAGE_VERSION, datasetKey, ...state }, db());
+    await kvSet(KEY, { version: PLAN_STORAGE_VERSION, datasetKey, ...state });
   } catch {
     // Storage unavailable: the plan still works for this session.
   }
@@ -48,7 +46,7 @@ export async function savePlan(datasetKey: string, state: PlanningState): Promis
 
 export async function clearPlan(): Promise<void> {
   try {
-    await del(KEY, db());
+    await kvDel(KEY);
   } catch {
     // Nothing to clear.
   }

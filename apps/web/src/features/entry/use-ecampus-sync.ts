@@ -2,9 +2,12 @@ import type { ErrorCode, ProfileOption, SyncResult, SyncStage } from '@easy-grad
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, syncEcampus } from '@/lib/api';
 
+/** "login" happens before the server streams its first stage, so only the client knows it. */
+export type ProgressStage = 'login' | SyncStage;
+
 export type SyncState =
   | { kind: 'idle' }
-  | { kind: 'syncing'; stage: 'login' | SyncStage }
+  | { kind: 'syncing'; stage: ProgressStage }
   | { kind: 'choose'; options: ProfileOption[] }
   | { kind: 'error'; code: ErrorCode; message: string }
   | { kind: 'done'; result: SyncResult; profileCourse: string | null };
@@ -14,15 +17,16 @@ interface Credentials {
   senha: string;
 }
 
-/**
- * Runs the sign-in. The password lives in a ref only while a sync or a profile choice needs it and is dropped as
- * soon as the sync ends, fails or is cancelled.
- */
 export interface SyncCallbacks {
   onDone?: (result: SyncResult, profileCourse: string | null) => void;
   onError?: (code: ErrorCode) => void;
 }
 
+export const syncError = (state: SyncState): { code: ErrorCode; message: string } | null =>
+  state.kind === 'error' ? { code: state.code, message: state.message } : null;
+
+// The password lives in a ref only while a sync or a profile choice needs it, and is dropped as soon as the sync
+// ends, fails or is cancelled.
 export function useEcampusSync(savedProfile: string | null, callbacks: SyncCallbacks = {}) {
   const [state, setState] = useState<SyncState>({ kind: 'idle' });
   const credentials = useRef<Credentials | null>(null);

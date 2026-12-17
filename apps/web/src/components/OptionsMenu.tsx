@@ -28,9 +28,8 @@ interface OptionsMenuProps {
    * the trigger, so the dialog can return focus to it.
    */
   onClearData: (opener: HTMLElement) => void;
-  /** "Atualizar" from the e-Campus, first in the list. Receives the trigger, so the sheet can return focus to it. */
+  /** Receives the trigger, so the sheet can return focus to it. */
   onRefresh?: (opener: HTMLElement) => void;
-  /** Offline: the e-Campus cannot be reached. */
   refreshDisabled?: boolean;
   /** "Instalar app", shown when the app can be installed. Rendered after "Novo upload". */
   install?: InstallOption;

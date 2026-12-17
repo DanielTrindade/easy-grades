@@ -77,6 +77,7 @@ function useRefreshSheet(dataset: Dataset, onRefreshed: DashboardProps['onRefres
       open={isOpen}
       onOpenChange={setOpen}
       lastUpdated={dataset.savedAt}
+      curriculum={dataset.data.curriculum}
       profileCourse={dataset.profileCourse}
       onSynced={handleSynced}
       onUnavailable={handleUnavailable}
@@ -224,7 +225,14 @@ interface ViewScreenProps {
 function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset, lastSync }: ViewScreenProps) {
   switch (view) {
     case 'semestre':
-      return <SemesterScreen semester={dataset.data.semester} curriculum={dataset.data.curriculum} changes={lastSync?.changes ?? NO_CHANGES} />;
+      return (
+        <SemesterScreen
+          semester={dataset.data.semester}
+          curriculum={dataset.data.curriculum}
+          changes={lastSync?.changes ?? NO_CHANGES}
+          signedIn={dataset.source === 'ecampus'}
+        />
+      );
     case 'visao-geral':
       return (
         <>

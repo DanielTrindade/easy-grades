@@ -21,6 +21,14 @@ describe('mergeRefresh', () => {
     expect(merged?.changes).toEqual([]);
   });
 
+  it('keeps the saved term when the grades page could not be read', () => {
+    const semester = { year: 2026, period: '2' as const, courseCode: sampleTranscript.courseCode, courses: [] };
+    const merged = mergeRefresh({ ...before, semester }, { ...result, semester: null, semesterError: 'ECAMPUS_CHANGED' });
+    expect(merged?.data.semester).toBe(semester);
+    expect(merged?.semesterKept).toBe(true);
+    expect(mergeRefresh({ ...before, semester }, result)?.data.semester).toBeNull();
+  });
+
   it('gives up when the new transcript belongs to another programme and has no matrix', () => {
     const other = { ...sampleTranscript, courseCode: 'FA01' };
     expect(mergeRefresh(before, { ...result, curriculum: null, transcript: other })).toBeNull();

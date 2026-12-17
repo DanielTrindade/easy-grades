@@ -1,9 +1,9 @@
-import type { SyncStage } from '@easy-grades/core';
+import type { ProgressStage } from './use-ecampus-sync';
 import { CircleCheck, Circle, LoaderCircle } from 'lucide-react';
 import { ListGroup, ListGroupRow } from '@/components/ListGroup';
 import { Button } from '@/components/ui/button';
 
-const STEPS: { stage: 'login' | SyncStage; label: string }[] = [
+const STEPS: { stage: ProgressStage; label: string }[] = [
   { stage: 'login', label: 'Entrar no e-Campus' },
   { stage: 'historico', label: 'Baixar o histórico' },
   { stage: 'notas', label: 'Ler notas e faltas do semestre' },
@@ -11,7 +11,7 @@ const STEPS: { stage: 'login' | SyncStage; label: string }[] = [
 ];
 
 interface SyncProgressProps {
-  stage: 'login' | SyncStage;
+  stage: ProgressStage;
   onCancel: () => void;
 }
 

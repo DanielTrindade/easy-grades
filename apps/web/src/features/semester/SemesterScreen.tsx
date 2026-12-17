@@ -22,14 +22,20 @@ interface SemesterScreenProps {
   semester: Semester | null;
   curriculum: Curriculum;
   changes: readonly Change[];
+  /** The data came from the e-Campus, so a missing term is the e-Campus's answer, not a missing sign-in. */
+  signedIn?: boolean;
 }
 
-export function SemesterScreen({ semester, curriculum, changes }: SemesterScreenProps) {
+export function SemesterScreen({ semester, curriculum, changes, signedIn = false }: SemesterScreenProps) {
   if (!semester) {
     return (
       <Card className="grid justify-items-start gap-2 p-5">
         <Gauge aria-hidden className="size-6 text-pen-ink" />
-        <p className="text-body">Entre com o e-Campus para ver notas e faltas do semestre.</p>
+        <p className="text-body">
+          {signedIn
+            ? 'O e-Campus não trouxe notas e faltas de um período em curso. Use Atualizar para tentar de novo.'
+            : 'Entre com o e-Campus para ver notas e faltas do semestre.'}
+        </p>
       </Card>
     );
   }
@@ -78,7 +84,7 @@ function SemesterBoard({ semester, curriculum, changes }: { semester: Semester; 
     const described = semester.courses.map((course) => {
       const hours = courseHours(curriculum, course.code);
       const presence = attendanceSummary(course.absences, hours);
-      const grade = gradeSummary(course, planned[course.code] ?? []);
+      const grade = gradeSummary(course, planned[course.code] ?? [], presence.tone === 'danger');
       return { course, hours, presence, grade, rank: Math.max(riskRank(presence.tone), riskRank(grade.tone)) };
     });
     return {
@@ -102,36 +108,28 @@ function SemesterBoard({ semester, curriculum, changes }: { semester: Semester; 
   }
 
   const termLabel = `${semester.year}/${PERIOD_LABELS[semester.period]}`;
+  const renderRow = (row: (typeof rows.open)[number]) => (
+    <CourseRow
+      key={row.course.code}
+      course={row.course}
+      presence={row.presence}
+      grade={row.grade}
+      unseen={unseen.has(row.course.code)}
+      onOpen={(opener) => openCourse(row.course.code, opener)}
+    />
+  );
 
   return (
     <div className="grid gap-6">
       <NowCard items={now} />
       {rows.open.length > 0 && (
         <ListGroup heading="Em curso" meta={`${termLabel} · ${pluralize(rows.open.length, 'disciplina', 'disciplinas')}`}>
-          {rows.open.map((row) => (
-            <CourseRow
-              key={row.course.code}
-              course={row.course}
-              presence={row.presence}
-              grade={row.grade}
-              unseen={unseen.has(row.course.code)}
-              onOpen={(opener) => openCourse(row.course.code, opener)}
-            />
-          ))}
+          {rows.open.map(renderRow)}
         </ListGroup>
       )}
       {rows.closed.length > 0 && (
         <ListGroup heading="Encerradas" meta="já no histórico">
-          {rows.closed.map((row) => (
-            <CourseRow
-              key={row.course.code}
-              course={row.course}
-              presence={row.presence}
-              grade={row.grade}
-              unseen={unseen.has(row.course.code)}
-              onOpen={(opener) => openCourse(row.course.code, opener)}
-            />
-          ))}
+          {rows.closed.map(renderRow)}
         </ListGroup>
       )}
       {selectedRow && (

@@ -16,7 +16,6 @@ import { readNdjson } from './ndjson';
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
-  /** Set on PROFILE_CHOICE: the programmes the student can pick from. */
   readonly options?: ProfileOption[];
 
   constructor(code: ErrorCode, message?: string, options?: ProfileOption[]) {
@@ -105,7 +104,6 @@ export interface SyncInput {
   perfilCurso?: string;
 }
 
-/** Signs in through the server, which relays the credentials to the e-Campus for this request only. */
 export async function syncEcampus(
   input: SyncInput,
   onStage: (stage: SyncStage) => void,
@@ -135,7 +133,6 @@ export async function syncEcampus(
   return result;
 }
 
-/** One published matrix, for pairing with a transcript the sync could not match on its own. */
 export async function fetchCurriculum(courseId: number, versionId: number, signal?: AbortSignal): Promise<Curriculum> {
   const response = await request(`/api/curriculum?curso=${courseId}&versao=${versionId}`, { method: 'GET', signal });
   const data = z.object({ curriculum: CurriculumSchema }).safeParse(await response.json().catch(() => null));

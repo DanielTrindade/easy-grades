@@ -10,7 +10,6 @@ interface AbsenceDotsProps {
   className?: string;
 }
 
-/** One dot per class the student may miss; the filled ones were already missed. */
 export function AbsenceDots({ used, total, tone, className }: AbsenceDotsProps) {
   return (
     <span role="img" aria-label={`${used} de ${total} aulas que pode faltar`} className={cn('flex flex-wrap gap-1', className)}>

@@ -1,7 +1,6 @@
 import type { PlannedEvaluation, Semester, SemesterCourse } from '@easy-grades/core';
-import { del, get, set } from 'idb-keyval';
 import { z } from 'zod';
-import { db, isPersistent } from '@/lib/storage';
+import { kvDel, kvGet, kvSet } from '@/lib/storage';
 
 const PLANNED_KEY = 'semester-planned';
 const UNSEEN_KEY = 'semester-unseen';
@@ -22,7 +21,7 @@ const plannedKey = (term: string, courseCode: string): string => `${term}|${cour
 
 async function read<T>(key: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
   try {
-    const parsed = schema.safeParse(await get<unknown>(key, db()));
+    const parsed = schema.safeParse(await kvGet<unknown>(key));
     return parsed.success ? parsed.data : fallback;
   } catch {
     return fallback;
@@ -30,17 +29,11 @@ async function read<T>(key: string, schema: z.ZodType<T>, fallback: T): Promise<
 }
 
 async function write(key: string, value: unknown): Promise<void> {
-  if (!isPersistent()) return;
   try {
-    await set(key, value, db());
+    await kvSet(key, value);
   } catch {
     // Storage unavailable: the value lasts for this session only.
   }
-}
-
-export async function loadPlanned(term: string, courseCode: string): Promise<PlannedEvaluation[]> {
-  const planned = await read<Planned>(PLANNED_KEY, PlannedSchema, {});
-  return planned[plannedKey(term, courseCode)]?.items ?? [];
 }
 
 export async function loadTermPlanned(term: string): Promise<Record<string, PlannedEvaluation[]>> {
@@ -65,7 +58,6 @@ export async function savePlanned(
   await write(PLANNED_KEY, planned);
 }
 
-/** Retires the plans of courses where the e-Campus registered a new evaluation; returns their codes. */
 export async function reconcilePlanned(semester: Semester): Promise<string[]> {
   const planned = await read<Planned>(PLANNED_KEY, PlannedSchema, {});
   const term = termKey(semester);
@@ -86,7 +78,7 @@ export const saveUnseen = (codes: string[]): Promise<void> => write(UNSEEN_KEY, 
 
 export async function clearUnseen(): Promise<void> {
   try {
-    await del(UNSEEN_KEY, db());
+    await kvDel(UNSEEN_KEY);
   } catch {
     // Nothing to clear.
   }
@@ -94,7 +86,7 @@ export async function clearUnseen(): Promise<void> {
 
 export async function clearSemesterStorage(): Promise<void> {
   try {
-    await Promise.all([del(PLANNED_KEY, db()), del(UNSEEN_KEY, db())]);
+    await Promise.all([kvDel(PLANNED_KEY), kvDel(UNSEEN_KEY)]);
   } catch {
     // Nothing to clear.
   }

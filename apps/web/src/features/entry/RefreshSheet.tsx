@@ -1,17 +1,19 @@
-import type { SyncResult } from '@easy-grades/core';
-import type { RefObject } from 'react';
+import { isPaired, type Curriculum, type SyncResult } from '@easy-grades/core';
+import { useState, type RefObject } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
 import { formatUpdatedAt } from '@/lib/format';
 import { useOnline } from '@/lib/use-online';
-import { EcampusLoginForm } from './EcampusLoginForm';
+import { CurriculumFallback } from './CurriculumFallback';
+import { EcampusLoginForm, type LoginInput } from './EcampusLoginForm';
 import { ProfileChoice } from './ProfileChoice';
 import { SyncProgress } from './SyncProgress';
-import { useEcampusSync } from './use-ecampus-sync';
+import { syncError, useEcampusSync } from './use-ecampus-sync';
 
 interface RefreshSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   lastUpdated: string;
+  curriculum: Curriculum;
   profileCourse: string | null;
   onSynced: (result: SyncResult, profileCourse: string | null) => void;
   /** The e-Campus did not answer: the dashboard closes the sheet and keeps the saved data. */
@@ -19,18 +21,69 @@ interface RefreshSheetProps {
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export function RefreshSheet({ open, onOpenChange, lastUpdated, profileCourse, onSynced, onUnavailable, returnFocusRef }: RefreshSheetProps) {
+export function RefreshSheet({
+  open,
+  onOpenChange,
+  lastUpdated,
+  curriculum,
+  profileCourse,
+  onSynced,
+  onUnavailable,
+  returnFocusRef,
+}: RefreshSheetProps) {
   const online = useOnline();
+  const [lastCpf, setLastCpf] = useState('');
   const { state, start, choose, cancel } = useEcampusSync(profileCourse, {
-    onDone: onSynced,
+    onDone: (result, chosen) => {
+      if (needsCurriculum(result, curriculum)) return;
+      onSynced(result, chosen);
+      cancel();
+    },
     onError: (code) => {
-      if (code === 'ECAMPUS_UNAVAILABLE') onUnavailable();
+      if (code !== 'ECAMPUS_UNAVAILABLE') return;
+      onUnavailable();
+      cancel();
     },
   });
 
   function handleOpenChange(next: boolean) {
     if (!next) cancel();
     onOpenChange(next);
+  }
+
+  function handleLogin({ cpf, senha }: LoginInput) {
+    setLastCpf(cpf);
+    start({ cpf, senha });
+  }
+
+  let panel;
+  if (state.kind === 'syncing') {
+    panel = <SyncProgress stage={state.stage} onCancel={cancel} />;
+  } else if (state.kind === 'choose') {
+    panel = <ProfileChoice options={state.options} onChoose={choose} onCancel={cancel} />;
+  } else if (state.kind === 'done' && needsCurriculum(state.result, curriculum)) {
+    const { result, profileCourse: chosen } = state;
+    panel = (
+      <CurriculumFallback
+        transcript={result.transcript}
+        onCancel={cancel}
+        onPaired={(paired) => {
+          onSynced({ ...result, curriculum: paired, curriculumError: undefined }, chosen);
+          cancel();
+        }}
+      />
+    );
+  } else {
+    panel = (
+      <EcampusLoginForm
+        variant="refresh"
+        busy={state.kind === 'done'}
+        online={online}
+        error={syncError(state)}
+        defaultCpf={lastCpf}
+        onSubmit={handleLogin}
+      />
+    );
   }
 
   return (
@@ -42,17 +95,12 @@ export function RefreshSheet({ open, onOpenChange, lastUpdated, profileCourse, o
       detents={['medium', 'large']}
       returnFocusRef={returnFocusRef}
     >
-      {state.kind === 'syncing' && <SyncProgress stage={state.stage} onCancel={cancel} />}
-      {state.kind === 'choose' && <ProfileChoice options={state.options} onChoose={choose} onCancel={cancel} />}
-      {(state.kind === 'idle' || state.kind === 'error' || state.kind === 'done') && (
-        <EcampusLoginForm
-          variant="refresh"
-          busy={state.kind === 'done'}
-          online={online}
-          error={state.kind === 'error' ? { code: state.code, message: state.message } : null}
-          onSubmit={({ cpf, senha }) => start({ cpf, senha })}
-        />
-      )}
+      {panel}
     </DetentSheet>
   );
+}
+
+// The e-Campus may stop publishing the matrix; the one already on the device still serves when the versions match.
+function needsCurriculum(result: SyncResult, current: Curriculum): boolean {
+  return result.curriculum === null && !isPaired(current, result.transcript);
 }

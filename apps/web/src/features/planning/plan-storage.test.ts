@@ -59,9 +59,14 @@ describe('plan storage', () => {
   });
 
   it('writes nothing while persistence is off', async () => {
-    setPersistence(false);
     await savePlan(KEY, plan);
-    expect(kv.size).toBe(0);
+    setPersistence(false);
+    expect(await loadPlan(KEY, SAVED_AT)).toBeNull();
+    const draft = { ...plan, countInProgress: true };
+    await savePlan(KEY, draft);
+    expect(await loadPlan(KEY, SAVED_AT)).toEqual(draft);
+    setPersistence(true);
+    expect(await loadPlan(KEY, SAVED_AT)).toEqual(plan);
   });
 
   it('forgets the plan when the data is cleared', async () => {

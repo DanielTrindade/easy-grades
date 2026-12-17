@@ -65,7 +65,7 @@ export default function App() {
       toast.error(ERROR_MESSAGES.CURRICULUM_NOT_FOUND);
       return;
     }
-    const { data, changes } = merged;
+    const { data, changes, semesterKept } = merged;
     const dataset = await saveDataset(data, { source: 'ecampus', profileCourse, previous: before });
     if (changes.length > 0) {
       const unseen = new Set([...(await loadUnseen()), ...changes.map((change) => change.courseCode)]);
@@ -74,7 +74,8 @@ export default function App() {
     const retired = data.semester ? await reconcilePlanned(data.semester) : [];
     setState({ status: 'ready', dataset });
     setLastSync({ since: before.savedAt, changes });
-    if (changes.length === 0) toast(`Tudo em dia desde ${formatShortDate(before.savedAt)}.`);
+    if (semesterKept) toast(`Não deu para ler as notas e faltas agora. As de ${formatShortDate(before.savedAt)} continuam aqui.`);
+    else if (changes.length === 0) toast(`Tudo em dia desde ${formatShortDate(before.savedAt)}.`);
     const retiredCodes = new Set(retired);
     const names = data.semester?.courses.filter((course) => retiredCodes.has(course.code)).map((course) => course.name) ?? [];
     if (names.length > 0) toast(`O e-Campus cadastrou novas avaliações em ${names.join(', ')}; suas previsões foram removidas.`);

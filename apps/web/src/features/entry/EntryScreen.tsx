@@ -11,7 +11,7 @@ import { CurriculumFallback } from './CurriculumFallback';
 import { EcampusLoginForm, type LoginInput } from './EcampusLoginForm';
 import { ProfileChoice } from './ProfileChoice';
 import { SyncProgress } from './SyncProgress';
-import { useEcampusSync } from './use-ecampus-sync';
+import { syncError, useEcampusSync } from './use-ecampus-sync';
 
 export interface ReadyMeta {
   profileCourse: string | null;
@@ -33,6 +33,7 @@ const FEATURES = [
 export function EntryScreen({ onReady, onPdf, onCancel }: EntryScreenProps) {
   const [mode, setMode] = useState<'ecampus' | 'pdf'>('ecampus');
   const ephemeral = useRef(false);
+  const [lastCpf, setLastCpf] = useState('');
   const online = useOnline();
   const { state, start, choose, cancel } = useEcampusSync(null, {
     onDone: (result, profileCourse) => {
@@ -44,6 +45,7 @@ export function EntryScreen({ onReady, onPdf, onCancel }: EntryScreenProps) {
 
   function handleLogin(input: LoginInput) {
     ephemeral.current = input.ephemeral;
+    setLastCpf(input.cpf);
     start({ cpf: input.cpf, senha: input.senha });
   }
 
@@ -71,7 +73,8 @@ export function EntryScreen({ onReady, onPdf, onCancel }: EntryScreenProps) {
             variant="entry"
             busy={state.kind === 'done'}
             online={online}
-            error={state.kind === 'error' ? { code: state.code, message: state.message } : null}
+            error={syncError(state)}
+            defaultCpf={lastCpf}
             onSubmit={handleLogin}
           />
         </Card>

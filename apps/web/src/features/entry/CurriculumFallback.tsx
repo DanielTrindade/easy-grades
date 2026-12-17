@@ -1,4 +1,5 @@
 import { ERROR_MESSAGES, isPaired, type Curriculum, type Transcript } from '@easy-grades/core';
+import { CircleX } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, fetchCurriculum, type EcampusCourse } from '@/lib/api';
@@ -59,8 +60,9 @@ export function CurriculumFallback({ transcript, onPaired, onCancel }: Curriculu
         loading={loading}
       />
       {problem && (
-        <p role="alert" className="rounded-group bg-danger/10 p-4 text-subhead text-danger">
-          {problem}
+        <p role="alert" className="flex gap-2.5 rounded-group bg-danger/10 p-4 text-subhead text-danger">
+          <CircleX aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <span>{problem}</span>
         </p>
       )}
       <Button type="button" variant="accent" size="lg" className="h-12 w-full" disabled={!course || !version || busy} onClick={handleContinue}>

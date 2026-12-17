@@ -1,10 +1,9 @@
 import { sampleCurriculum, sampleTranscript } from '@easy-grades/core/fixtures';
-import { keys } from 'idb-keyval';
+import { createStore, keys } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   clearDataset,
   datasetKey,
-  db,
   isPersistent,
   loadDataset,
   markRevealed,
@@ -15,6 +14,7 @@ import {
   type DatasetData,
 } from './storage';
 
+const disk = createStore('easy-grades', 'kv');
 const data: DatasetData = { curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null };
 
 describe('storage', () => {
@@ -27,7 +27,7 @@ describe('storage', () => {
   it('round-trips a dataset and remembers the reveal', async () => {
     await saveDataset(data, { source: 'ecampus', profileCourse: 'IE17', previous: null });
     const loaded = await loadDataset();
-    expect(loaded).toMatchObject({ data, source: 'ecampus', profileCourse: 'IE17', revealed: false, ephemeral: false });
+    expect(loaded).toMatchObject({ data, source: 'ecampus', profileCourse: 'IE17', revealed: false });
     await markRevealed();
     expect((await loadDataset())?.revealed).toBe(true);
   });
@@ -45,7 +45,6 @@ describe('storage', () => {
       revealed: true,
       source: 'pdf',
       profileCourse: null,
-      ephemeral: false,
     });
   });
 
@@ -61,16 +60,19 @@ describe('storage', () => {
     expect(datasetKey(data)).toBe(`${sampleCurriculum.courseCode}:${sampleCurriculum.version}`);
   });
 
-  it('writes nothing while persistence is off', async () => {
+  it('keeps everything in memory while persistence is off, apart from what this browser saved before', async () => {
+    await saveDataset(data, { source: 'pdf', profileCourse: null, previous: null });
     setPersistence(false);
     expect(isPersistent()).toBe(false);
-    const dataset = await saveDataset(data, { source: 'ecampus', profileCourse: null, previous: null });
-    expect(dataset.ephemeral).toBe(true);
+    expect(await loadDataset()).toBeNull();
+
+    await saveDataset(data, { source: 'ecampus', profileCourse: 'IE17', previous: null });
     await markRevealed();
-    expect(await keys(db())).toEqual([]);
+    expect(await loadDataset()).toMatchObject({ source: 'ecampus', revealed: true });
+    expect(await keys(disk)).toEqual(['dataset']);
+
     setPersistence(true);
-    await saveDataset(data, { source: 'pdf', profileCourse: null, previous: null });
-    expect(await keys(db())).toEqual(['dataset']);
+    expect(await loadDataset()).toMatchObject({ source: 'pdf', revealed: false });
   });
 
   it('[RF-3] discards corrupted data and unknown versions', async () => {
