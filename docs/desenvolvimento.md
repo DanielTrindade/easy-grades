@@ -105,7 +105,16 @@ Web (`feat/ecampus-web`):
 - [ ] Página de privacidade e regras novas no `CLAUDE.md`
 
 Passos do dono:
-- [ ] Rodar `! ECAMPUS_CPF=… ECAMPUS_SENHA=… pnpm --filter @easy-grades/api ecampus:smoke` para confirmar `setPerfil`, `setModulo` e o ícone EF.
+- [x] Smoke real rodado em 2026-12-17 pelo dono, no PowerShell dele com `Read-Host`:
+  - login e `setModulo/22` ok;
+  - 2 perfis, 1 ativo;
+  - `POST /home/setPerfil` com `perfil=<valor>` troca o curso lido no cabeçalho;
+  - período 2026/202 lido do formulário;
+  - o parser leu a página real: 5 disciplinas, 4 com notas e faltas, situações `AP` e vazia;
+  - PDF do histórico com 50 entradas, lido pelo parser atual;
+  - logout ok.
+
+  Não apareceu nos dados: disciplina já lançada no histórico (o ícone EF só foi visto no reconhecimento, em semestres anteriores) e avaliação cadastrada sem nota.
 - [ ] Fazer um deploy temporário com `DIAG_IP=true`, anotar qual entrada do `X-Forwarded-For` é o cliente, ligar `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
 - [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
 
