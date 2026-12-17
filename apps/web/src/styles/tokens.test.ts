@@ -36,7 +36,7 @@ const NON_TEXT = 3;
 describe.each(Object.entries(modes))('%s tokens', (_, tokens) => {
   const ratio = (fg: string, bg: string) => contrastRatio(color(tokens, fg), color(tokens, bg));
 
-  it.each(['ink', 'ink-muted', 'pen-ink', 'danger', 'success'])('keeps --%s readable on canvas and surface', (fg) => {
+  it.each(['ink', 'ink-muted', 'pen-ink', 'danger', 'success', 'warning'])('keeps --%s readable on canvas and surface', (fg) => {
     expect(ratio(fg, 'canvas')).toBeGreaterThanOrEqual(TEXT);
     expect(ratio(fg, 'surface')).toBeGreaterThanOrEqual(TEXT);
   });
@@ -44,6 +44,7 @@ describe.each(Object.entries(modes))('%s tokens', (_, tokens) => {
   it('keeps tinted badges and filled buttons readable', () => {
     expect(ratio('pen-ink', 'pen-tint')).toBeGreaterThanOrEqual(TEXT);
     expect(ratio('success', 'success-tint')).toBeGreaterThanOrEqual(TEXT);
+    expect(ratio('warning', 'warning-tint')).toBeGreaterThanOrEqual(TEXT);
     expect(ratio('pen-foreground', 'pen')).toBeGreaterThanOrEqual(TEXT);
     expect(ratio('danger-foreground', 'danger')).toBeGreaterThanOrEqual(TEXT);
   });
@@ -60,7 +61,7 @@ describe.each([
 ] as const)('%s glass', (_, tokens) => {
   const alpha = Number.parseFloat(tokens['glass-opacity']!) / 100;
 
-  it.each(['pen', 'ink', 'danger', 'success'])(
+  it.each(['pen', 'ink', 'danger', 'success', 'warning'])(
     'keeps text on the glass readable with --%s content scrolling under it (sRGB blend, blur ignored)',
     (under) => {
       const glass = composite(color(tokens, 'surface'), color(tokens, under), alpha);

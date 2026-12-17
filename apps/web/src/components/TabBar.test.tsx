@@ -24,18 +24,19 @@ afterEach(() => {
 });
 
 describe('TabBar', () => {
-  it('lists the four sections as links and marks the current one', () => {
+  it('lists the five sections as links, Semestre first, and marks the current one', () => {
     render(<TabBar view="disciplinas" />);
     const nav = screen.getByRole('navigation', { name: 'Seções' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Visão geral', 'Fluxograma', 'Disciplinas', 'Planejamento']);
+    expect(links.map((link) => link.textContent)).toEqual(['Semestre', 'Visão geral', 'Fluxograma', 'Disciplinas', 'Planejar']);
     expect(within(nav).getByRole('link', { name: 'Disciplinas' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Visão geral' })).not.toHaveAttribute('aria-current');
   });
 
   it('slides the indicator under the current section', () => {
     const { container } = render(<TabBar view="planejamento" />);
-    expect(container.querySelector('.tab-indicator')).toHaveStyle({ transform: 'translateX(300%)' });
+    expect(container.querySelector('.tab-indicator')).toHaveStyle({ transform: 'translateX(400%)' });
+    expect(container.querySelector('.tab-indicator')).toHaveClass('w-[calc((100%-0.5rem)/5)]');
   });
 
   it('flags the body as expanded, then minimized after a downward scroll', () => {
@@ -130,7 +131,7 @@ describe('TabBar', () => {
     render(<TabBar view="fluxograma" />);
     scrollTo(30);
     scrollTo(600);
-    expect(screen.getAllByRole('link')).toHaveLength(4);
+    expect(screen.getAllByRole('link')).toHaveLength(5);
     expect(document.body).toHaveAttribute('data-tab-bar', 'expanded');
   });
 

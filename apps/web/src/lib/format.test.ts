@@ -25,6 +25,12 @@ describe('viewFromHash', () => {
     expect(viewFromHash('#/qualquer')).toBe('visao-geral');
     expect(viewFromHash('')).toBe('visao-geral');
   });
+
+  it('opens on the fallback the caller picks when there is no hash', () => {
+    expect(viewFromHash('#/semestre')).toBe('semestre');
+    expect(viewFromHash('', 'semestre')).toBe('semestre');
+    expect(viewFromHash('#/qualquer', 'semestre')).toBe('semestre');
+  });
 });
 
 describe('pluralize', () => {

@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button';
 import { CoursesScreen } from '@/features/courses/CoursesScreen';
 import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { PlanningScreen } from '@/features/planning/PlanningScreen';
+import { SemesterScreen } from '@/features/semester/SemesterScreen';
 import type { Dataset } from '@/lib/storage';
-import { useAnalysis } from '@/lib/use-analysis';
-import { VIEW_LABELS, useHashView } from '@/lib/use-hash-view';
+import { useAnalysis, type Analysis } from '@/lib/use-analysis';
+import { VIEW_LABELS, useHashView, type View } from '@/lib/use-hash-view';
 import { useInView } from '@/lib/use-in-view';
 import { useInstallApp } from '@/lib/use-install-app';
 import { useMediaQuery } from '@/lib/use-media-query';
@@ -125,21 +126,39 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
 
       <main className="mx-auto max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(var(--bottom-chrome)+2rem+env(safe-area-inset-bottom))] md:pt-8">
         {!compactOnly && <PageTitle title={title} context={context} titleRef={setTitleEl} className="mb-8 pr-14 md:pr-0" />}
-        {view === 'visao-geral' && (
-          <OverviewScreen data={dataset.data} analysis={analysis} reveal={!dataset.revealed} onRevealed={onRevealed} />
-        )}
-        {view === 'fluxograma' && (
-          <ErrorBoundary onReset={onResetDataset}>
-            <Suspense fallback={<p className="text-muted-foreground">Montando o fluxograma…</p>}>
-              <FlowchartScreen data={dataset.data} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-        {view === 'disciplinas' && <CoursesScreen data={dataset.data} />}
-        {view === 'planejamento' && <PlanningScreen data={dataset.data} analysis={analysis} savedAt={dataset.savedAt} />}
+        <ViewScreen view={view} dataset={dataset} analysis={analysis} onRevealed={onRevealed} onResetDataset={onResetDataset} />
       </main>
 
       {!desktop && <TabBar view={view} />}
     </div>
   );
+}
+
+interface ViewScreenProps {
+  view: View;
+  dataset: Dataset;
+  analysis: Analysis;
+  onRevealed: () => void;
+  onResetDataset: () => void;
+}
+
+function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset }: ViewScreenProps) {
+  switch (view) {
+    case 'semestre':
+      return <SemesterScreen semester={null} />;
+    case 'visao-geral':
+      return <OverviewScreen data={dataset.data} analysis={analysis} reveal={!dataset.revealed} onRevealed={onRevealed} />;
+    case 'fluxograma':
+      return (
+        <ErrorBoundary onReset={onResetDataset}>
+          <Suspense fallback={<p className="text-muted-foreground">Montando o fluxograma…</p>}>
+            <FlowchartScreen data={dataset.data} />
+          </Suspense>
+        </ErrorBoundary>
+      );
+    case 'disciplinas':
+      return <CoursesScreen data={dataset.data} />;
+    case 'planejamento':
+      return <PlanningScreen data={dataset.data} analysis={analysis} savedAt={dataset.savedAt} />;
+  }
 }

@@ -3,13 +3,13 @@ import { cn } from '@/lib/utils';
 
 export function SectionNav({ view, className }: { view: View; className?: string }) {
   return (
-    <nav aria-label="Seções" className={cn('relative w-[28rem] rounded-full bg-muted p-1', className)}>
+    <nav aria-label="Seções" className={cn('relative w-[34rem] rounded-full bg-muted p-1', className)}>
       <span
         aria-hidden
-        className="tab-indicator absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full bg-surface shadow-sm"
+        className="tab-indicator absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full bg-surface shadow-sm"
         style={{ transform: `translateX(${VIEWS.indexOf(view) * 100}%)` }}
       />
-      <ul className="relative grid grid-cols-4">
+      <ul className="relative grid grid-cols-5">
         {VIEWS.map((v) => (
           <li key={v} className="flex">
             <a

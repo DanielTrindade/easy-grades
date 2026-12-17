@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SECTION_ICONS } from '@/components/section-icons';
 import { useBodyData } from '@/lib/body-data';
-import { VIEW_LABELS, VIEWS, type View } from '@/lib/use-hash-view';
+import { TAB_LABELS, VIEW_LABELS, VIEWS, type View } from '@/lib/use-hash-view';
 import { useScrollMinimize } from '@/lib/use-scroll-minimize';
 import { cn } from '@/lib/utils';
 
@@ -74,10 +74,10 @@ export function TabBar({ view }: { view: View }) {
         <div className="relative h-14 animate-in p-1 fade-in duration-200 motion-reduce:duration-150">
           <span
             aria-hidden
-            className="tab-indicator absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-full bg-pen-tint"
+            className="tab-indicator absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] rounded-full bg-pen-tint"
             style={{ transform: `translateX(${VIEWS.indexOf(view) * 100}%)` }}
           />
-          <ul className="relative grid h-full grid-cols-4">
+          <ul className="relative grid h-full grid-cols-5">
             {VIEWS.map((v) => {
               const Icon = SECTION_ICONS[v];
               const current = v === view;
@@ -90,7 +90,7 @@ export function TabBar({ view }: { view: View }) {
                     className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-ink-muted outline-none transition-colors duration-150 ease-snap focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:font-semibold aria-[current=page]:text-pen-ink"
                   >
                     <Icon aria-hidden className={cn('size-5', current && 'fill-current/15')} />
-                    <span>{VIEW_LABELS[v]}</span>
+                    <span>{TAB_LABELS[v]}</span>
                   </a>
                 </li>
               );

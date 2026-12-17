@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { SectionNav } from './SectionNav';
 
 describe('SectionNav', () => {
-  it('renders the four sections as links, in order', () => {
+  it('renders the five sections as links, in order', () => {
     render(<SectionNav view="visao-geral" />);
     const nav = screen.getByRole('navigation', { name: 'Seções' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Visão geral', 'Fluxograma', 'Disciplinas', 'Planejamento']);
+    expect(links.map((link) => link.textContent)).toEqual(['Semestre', 'Visão geral', 'Fluxograma', 'Disciplinas', 'Planejamento']);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '#/semestre',
       '#/visao-geral',
       '#/fluxograma',
       '#/disciplinas',
@@ -33,6 +34,7 @@ describe('SectionNav', () => {
   it('is a capsule segmented control with a sliding pill under the active section', () => {
     const { container } = render(<SectionNav view="fluxograma" />);
     expect(screen.getByRole('navigation', { name: 'Seções' })).toHaveClass('rounded-full');
-    expect(container.querySelector('.tab-indicator')).toHaveStyle({ transform: 'translateX(100%)' });
+    expect(container.querySelector('.tab-indicator')).toHaveStyle({ transform: 'translateX(200%)' });
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Semestre', 'Visão geral', 'Fluxograma', 'Disciplinas', 'Planejamento']);
   });
 });
