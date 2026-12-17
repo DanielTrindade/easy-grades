@@ -101,7 +101,7 @@ Web (`feat/ecampus-web`, em andamento):
 - [x] Armazenamento v2 (`datasetKey` = curso:versão, migração da v1), modo sem salvar (`setPersistence`) e o armazenamento do semestre (avaliações previstas e novidades não vistas)
 - [x] Entrada com o e-Campus: formulário, etapas reais, escolha de curso, erros, matriz ausente e o PDF como alternativa (`apps/web/src/features/entry/`)
 - [x] Atualizar (sheet no ⋯ e no header largo), "atualizado hoje, 14:32" no contexto, e-Campus fora do ar (toast com "Tentar") e novidades (`ChangesCard` na Visão geral, disciplinas não vistas e previsões vencidas)
-- [ ] Tela Semestre e a sheet de detalhe
+- [x] Tela Semestre e a sheet de detalhe: "Agora", "Em curso" (faltas e nota lado a lado, por risco), "Encerradas", `CourseDetailSheet` com avaliações, projeção e avaliações previstas; marca de novidade por visita; o app abre no Semestre quando há período
 - [ ] Página de privacidade e regras novas no `CLAUDE.md`
 
 Passos do dono:

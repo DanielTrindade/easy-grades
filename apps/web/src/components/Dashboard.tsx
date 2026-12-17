@@ -7,7 +7,7 @@ import { ClearDataDialog } from '@/components/ClearDataDialog';
 import { CompactHeader } from '@/components/CompactHeader';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { InstallAppButton, IosInstallDialog } from '@/components/InstallApp';
-import { OptionsMenu } from '@/components/OptionsMenu';
+import { OptionsMenu, type InstallOption } from '@/components/OptionsMenu';
 import { PageTitle } from '@/components/PageTitle';
 import { SectionNav } from '@/components/SectionNav';
 import { TabBar } from '@/components/TabBar';
@@ -31,6 +31,8 @@ import { cn } from '@/lib/utils';
 // React Flow is the heaviest dependency: load it only when the flowchart is opened.
 const FlowchartScreen = lazy(() => import('@/features/flowchart/FlowchartScreen'));
 
+const NO_CHANGES: readonly Change[] = [];
+
 interface DashboardProps {
   dataset: Dataset;
   onRevealed: () => void;
@@ -41,11 +43,77 @@ interface DashboardProps {
   onResetDataset: () => void | Promise<void>;
   onRefreshed: (result: SyncResult, profileCourse: string | null) => void | Promise<void>;
   /** What the last refresh of this session brought, for the "Novidades" card. */
-  lastSync: { since: string; changes: Change[] } | null;
+  lastSync: LastSync | null;
+}
+
+export interface LastSync {
+  since: string;
+  changes: Change[];
+}
+
+function useRefreshSheet(dataset: Dataset, onRefreshed: DashboardProps['onRefreshed']) {
+  const [isOpen, setOpen] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  function open(opener: HTMLElement) {
+    openerRef.current = opener;
+    setOpen(true);
+  }
+
+  function handleUnavailable() {
+    setOpen(false);
+    toast(`O e-Campus não respondeu. Seus dados de ${formatShortDate(dataset.savedAt)} continuam aqui.`, {
+      action: { label: 'Tentar', onClick: () => setOpen(true) },
+    });
+  }
+
+  async function handleSynced(result: SyncResult, profileCourse: string | null) {
+    setOpen(false);
+    await onRefreshed(result, profileCourse);
+  }
+
+  const sheet = (
+    <RefreshSheet
+      open={isOpen}
+      onOpenChange={setOpen}
+      lastUpdated={dataset.savedAt}
+      profileCourse={dataset.profileCourse}
+      onSynced={handleSynced}
+      onUnavailable={handleUnavailable}
+      returnFocusRef={openerRef}
+    />
+  );
+  return { open, sheet };
+}
+
+interface WideActionsProps {
+  online: boolean;
+  onRefresh: (opener: HTMLElement) => void;
+  onNewUpload: () => void;
+  install: InstallOption | undefined;
+  onClear: (opener: HTMLElement) => void;
+}
+
+function WideActions({ online, onRefresh, onNewUpload, install, onClear }: WideActionsProps) {
+  return (
+    <>
+      <Button variant="ghost" size="sm" disabled={!online} onClick={(event) => onRefresh(event.currentTarget)}>
+        <RefreshCw aria-hidden data-icon="inline-start" />
+        Atualizar
+      </Button>
+      <Button variant="ghost" size="sm" onClick={onNewUpload}>
+        Novo upload
+      </Button>
+      {install && <InstallAppButton install={install} />}
+      <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={(event) => onClear(event.currentTarget)}>
+        Limpar dados
+      </Button>
+    </>
+  );
 }
 
 export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDataset, onRefreshed, lastSync }: DashboardProps) {
-  const view = useHashView();
+  const view = useHashView(dataset.data.semester ? 'semestre' : 'visao-geral');
   const desktop = useMediaQuery('(min-width: 768px)');
   const wide = useMediaQuery('(min-width: 1024px)');
   const [titleEl, setTitleEl] = useState<HTMLHeadingElement | null>(null);
@@ -65,25 +133,7 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const iosInstallOpenerRef = useRef<HTMLElement | null>(null);
   const online = useOnline();
-  const [refreshOpen, setRefreshOpen] = useState(false);
-  const refreshOpenerRef = useRef<HTMLElement | null>(null);
-
-  function openRefresh(opener: HTMLElement) {
-    refreshOpenerRef.current = opener;
-    setRefreshOpen(true);
-  }
-
-  function handleUnavailable() {
-    setRefreshOpen(false);
-    toast(`O e-Campus não respondeu. Seus dados de ${formatShortDate(dataset.savedAt)} continuam aqui.`, {
-      action: { label: 'Tentar', onClick: () => setRefreshOpen(true) },
-    });
-  }
-
-  async function handleSynced(result: SyncResult, profileCourse: string | null) {
-    setRefreshOpen(false);
-    await onRefreshed(result, profileCourse);
-  }
+  const refresh = useRefreshSheet(dataset, onRefreshed);
 
   function openClear(opener: HTMLElement) {
     clearOpenerRef.current = opener;
@@ -109,7 +159,7 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
     <OptionsMenu
       onNewUpload={onNewUpload}
       onClearData={openClear}
-      onRefresh={openRefresh}
+      onRefresh={refresh.open}
       refreshDisabled={!online}
       install={installOption}
       showActions={!wide}
@@ -127,24 +177,7 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
             <SectionNav view={view} />
             <div className="ml-auto flex items-center gap-1">
               {wide && (
-                <>
-                  <Button variant="ghost" size="sm" disabled={!online} onClick={(event) => openRefresh(event.currentTarget)}>
-                    <RefreshCw aria-hidden data-icon="inline-start" />
-                    Atualizar
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={onNewUpload}>
-                    Novo upload
-                  </Button>
-                  {installOption && <InstallAppButton install={installOption} />}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-danger hover:text-danger"
-                    onClick={(event) => openClear(event.currentTarget)}
-                  >
-                    Limpar dados
-                  </Button>
-                </>
+                <WideActions online={online} onRefresh={refresh.open} onNewUpload={onNewUpload} install={installOption} onClear={openClear} />
               )}
               {optionsMenu}
             </div>
@@ -160,24 +193,18 @@ export function Dashboard({ dataset, onRevealed, onNewUpload, onClear, onResetDa
       )}
       <ClearDataDialog open={clearOpen} onOpenChange={setClearOpen} onConfirm={onClear} openerRef={clearOpenerRef} />
       <IosInstallDialog open={iosInstallOpen} onOpenChange={setIosInstallOpen} openerRef={iosInstallOpenerRef} />
-      <RefreshSheet
-        open={refreshOpen}
-        onOpenChange={setRefreshOpen}
-        lastUpdated={dataset.savedAt}
-        profileCourse={dataset.profileCourse}
-        onSynced={handleSynced}
-        onUnavailable={handleUnavailable}
-        returnFocusRef={refreshOpenerRef}
-      />
+      {refresh.sheet}
 
       <main className="mx-auto max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(var(--bottom-chrome)+2rem+env(safe-area-inset-bottom))] md:pt-8">
         {!compactOnly && <PageTitle title={title} context={context} titleRef={setTitleEl} className="mb-8 pr-14 md:pr-0" />}
-        {view === 'visao-geral' && lastSync && lastSync.changes.length > 0 && (
-          <div className="mb-6">
-            <ChangesCard since={lastSync.since} changes={lastSync.changes} />
-          </div>
-        )}
-        <ViewScreen view={view} dataset={dataset} analysis={analysis} onRevealed={onRevealed} onResetDataset={onResetDataset} />
+        <ViewScreen
+          view={view}
+          dataset={dataset}
+          analysis={analysis}
+          onRevealed={onRevealed}
+          onResetDataset={onResetDataset}
+          lastSync={lastSync}
+        />
       </main>
 
       {!desktop && <TabBar view={view} />}
@@ -191,14 +218,20 @@ interface ViewScreenProps {
   analysis: Analysis;
   onRevealed: () => void;
   onResetDataset: () => void;
+  lastSync: LastSync | null;
 }
 
-function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset }: ViewScreenProps) {
+function ViewScreen({ view, dataset, analysis, onRevealed, onResetDataset, lastSync }: ViewScreenProps) {
   switch (view) {
     case 'semestre':
-      return <SemesterScreen semester={null} />;
+      return <SemesterScreen semester={dataset.data.semester} curriculum={dataset.data.curriculum} changes={lastSync?.changes ?? NO_CHANGES} />;
     case 'visao-geral':
-      return <OverviewScreen data={dataset.data} analysis={analysis} reveal={!dataset.revealed} onRevealed={onRevealed} />;
+      return (
+        <>
+          {lastSync && lastSync.changes.length > 0 && <ChangesCard since={lastSync.since} changes={lastSync.changes} className="mb-6" />}
+          <OverviewScreen data={dataset.data} analysis={analysis} reveal={!dataset.revealed} onRevealed={onRevealed} />
+        </>
+      );
     case 'fluxograma':
       return (
         <ErrorBoundary onReset={onResetDataset}>

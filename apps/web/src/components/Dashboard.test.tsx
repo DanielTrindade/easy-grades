@@ -191,6 +191,13 @@ describe('Dashboard shell', () => {
     expect(within(menu).getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['Vidro', 'Sólida']);
   });
 
+  it('opens on the Semestre when the e-Campus brought the current term', () => {
+    setWidth(true);
+    const semester = { year: 2026, period: '2' as const, courseCode: 'IE17', courses: [] };
+    renderAt('', { dataset: { ...dataset, data: { ...dataset.data, semester } } });
+    expect(screen.getByRole('heading', { level: 1, name: 'Semestre' })).toBeInTheDocument();
+  });
+
   it('opens the refresh sheet from the wide header', async () => {
     setWidth(true);
     const user = userEvent.setup({ delay: null });

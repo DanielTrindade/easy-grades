@@ -3,28 +3,30 @@ import { Sparkles } from 'lucide-react';
 import { useId } from 'react';
 import { Card } from '@/components/Card';
 import { formatShortDate, pluralize } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 const VISIBLE = 5;
 
 interface ChangesCardProps {
   since: string;
   changes: readonly Change[];
+  className?: string;
 }
 
-export function ChangesCard({ since, changes }: ChangesCardProps) {
+export function ChangesCard({ since, changes, className }: ChangesCardProps) {
   const headingId = useId();
   const hidden = changes.length - VISIBLE;
   return (
-    <Card className="p-5">
+    <Card className={cn('p-5', className)}>
       <section aria-labelledby={headingId}>
         <h2 id={headingId} className="flex items-center gap-1.5 font-sans text-caption font-semibold tracking-normal font-stretch-normal text-pen-ink">
           <Sparkles aria-hidden className="size-4 shrink-0" />
           Novidades desde {formatShortDate(since)}
         </h2>
         <ul className="mt-2 grid">
-          {changes.slice(0, VISIBLE).map((change, index) => (
-            <li key={`${change.courseCode}-${change.kind}-${index}`} className="border-hairline py-2 text-subhead not-first:border-t">
-              {changeText(change)}
+          {[...new Set(changes.slice(0, VISIBLE).map(changeText))].map((text) => (
+            <li key={text} className="border-hairline py-2 text-subhead not-first:border-t">
+              {text}
             </li>
           ))}
         </ul>

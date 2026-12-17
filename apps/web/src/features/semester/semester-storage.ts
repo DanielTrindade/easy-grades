@@ -43,6 +43,16 @@ export async function loadPlanned(term: string, courseCode: string): Promise<Pla
   return planned[plannedKey(term, courseCode)]?.items ?? [];
 }
 
+export async function loadTermPlanned(term: string): Promise<Record<string, PlannedEvaluation[]>> {
+  const planned = await read<Planned>(PLANNED_KEY, PlannedSchema, {});
+  const prefix = `${term}|`;
+  return Object.fromEntries(
+    Object.entries(planned)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, entry]) => [key.slice(prefix.length), entry.items]),
+  );
+}
+
 export async function savePlanned(
   term: string,
   course: Pick<SemesterCourse, 'code' | 'evaluations'>,
