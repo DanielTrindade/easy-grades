@@ -57,6 +57,13 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
   exception, being built (`docs/desenvolvimento.md`, "Entrar com o e-Campus"), is `POST /api/ecampus/sync`: it relays the
   CPF and password the student typed to the e-Campus login, during that request only, and never stores, logs or returns
   them. No other route may send a CPF, a matrícula or a student document to the e-Campus.
+- The sign-in limits (`apps/api/src/ecampus/login-guard.ts`) live in each instance's memory only: the CPF and, with
+  `ECAMPUS_IP_LIMITS=true`, the IP are kept for at most 15 minutes and only as an HMAC whose key is generated at boot
+  and never leaves the process. 2 failures per CPF (counted when the login starts, so simultaneous attempts cannot slip
+  through), 10 failures and 60 syncs per IP, 30 logins per minute in total, on sliding windows; the e-Campus locks an
+  account after 5 wrong passwords and up to 2 instances count separately. An e-Campus outage does not count as a failure.
+- `DIAG_IP=true` turns on `GET /api/_diag/ip`, which echoes X-Forwarded-For back to the caller only; turn it on just to
+  confirm Cloud Run's format, then off.
 - Profile choices carry the course code and name only (`ProfileOptionSchema` refuses long digit runs), never the
   matrícula the e-Campus prints next to each profile.
 - `extractItems` copies the bytes before handing them to pdfjs, which takes the buffer and detaches it. Without the

@@ -78,7 +78,7 @@ Material de apoio:
 
 #### Checklist
 
-Core (`feat/ecampus-core`):
+Core (`feat/ecampus-core`, PR #20, mergeado em 2026-12-17):
 - [x] Schemas do semestre e do sync, códigos de erro novos e validação de CPF (`packages/core/src/semester-schemas.ts`, `cpf.ts`)
 - [x] Frequência e projeção (`packages/core/src/semester.ts`: `attendance`, `projectGrade`, `ceilTenth`), revisadas com `/code-review` e corrigidas:
   - tolerância de ponto flutuante nos limites 8 e 10;
@@ -89,12 +89,12 @@ Core (`feat/ecampus-core`):
 - [ ] As novidades ainda não registram avaliação removida nem disciplina que sumiu do histórico; os dois casos são raros e ficaram fora de propósito.
 - [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
 
-API (`feat/ecampus-api`):
-- [ ] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`)
-- [ ] Parser do HTML de notas com cheerio: duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
-- [ ] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
-- [ ] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML
-- [ ] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
+API (`feat/ecampus-api`, em andamento):
+- [x] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`). O HTML é lido com `node-html-parser`; o cheerio foi descartado porque traz o `undici` com alertas altos na auditoria.
+- [x] Parser do HTML de notas com `node-html-parser` (`parseSemesterHtml`, `parseProfileCourse`): duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
+- [x] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
+- [x] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML (`apps/api/src/routes/ecampus.ts`)
+- [x] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
 
 Web (`feat/ecampus-web`):
 - [ ] Tokens âmbar, estado "Atenção" e a quinta aba
@@ -105,7 +105,16 @@ Web (`feat/ecampus-web`):
 - [ ] Página de privacidade e regras novas no `CLAUDE.md`
 
 Passos do dono:
-- [ ] Rodar `! ECAMPUS_CPF=… ECAMPUS_SENHA=… pnpm --filter @easy-grades/api ecampus:smoke` para confirmar `setPerfil`, `setModulo` e o ícone EF.
+- [x] Smoke real rodado em 2026-12-17 pelo dono, no PowerShell dele com `Read-Host`:
+  - login e `setModulo/22` ok;
+  - 2 perfis, 1 ativo;
+  - `POST /home/setPerfil` com `perfil=<valor>` troca o curso lido no cabeçalho;
+  - período 2026/202 lido do formulário;
+  - o parser leu a página real: 5 disciplinas, 4 com notas e faltas, situações `AP` e vazia;
+  - PDF do histórico com 50 entradas, lido pelo parser atual;
+  - logout ok.
+
+  Não apareceu nos dados: disciplina já lançada no histórico (o ícone EF só foi visto no reconhecimento, em semestres anteriores) e avaliação cadastrada sem nota.
 - [ ] Fazer um deploy temporário com `DIAG_IP=true`, anotar qual entrada do `X-Forwarded-For` é o cliente, ligar `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
 - [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
 

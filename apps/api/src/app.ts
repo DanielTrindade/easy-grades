@@ -1,4 +1,4 @@
-import { ERROR_MESSAGES, type ErrorCode } from '@easy-grades/core';
+import { ERROR_MESSAGES, type ErrorCode, type Transcript } from '@easy-grades/core';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
@@ -7,7 +7,11 @@ import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply } f
 import { basename } from 'node:path';
 import { ERROR_STATUS, ParseError } from './errors';
 import { CurriculumService, type EcampusReader } from './ecampus/curriculum-service';
+import { LoginGuard } from './ecampus/login-guard';
+import { createEcampusSession, type EcampusSessionLike } from './ecampus/session';
+import { parseTranscriptInWorker } from './parser-worker-client';
 import { curriculumRoute } from './routes/curriculum';
+import { ecampusRoute } from './routes/ecampus';
 import { MAX_FILE_BYTES, parseRoute } from './routes/parse';
 
 export interface AppOptions {
@@ -18,6 +22,14 @@ export interface AppOptions {
   trustProxy?: boolean;
   /** Injected in tests so the e-Campus is never called. */
   ecampusClient?: EcampusReader;
+  /** Injected in tests: the signed-in e-Campus session used by the sync. */
+  createEcampusSession?: (signal: AbortSignal) => EcampusSessionLike;
+  /** Injected in tests to read the transcript in process instead of booting the worker. */
+  parseTranscript?: (pdf: Uint8Array, timeoutMs: number) => Promise<Transcript>;
+  ipLimits?: boolean;
+  syncTimeoutMs?: number;
+  /** Temporary: echoes X-Forwarded-For to the caller so the owner can confirm Cloud Run's format. */
+  diagIp?: boolean;
 }
 
 const MULTIPART_ERRORS: Record<string, ErrorCode> = {
@@ -46,6 +58,8 @@ const SAFE_ROUTE_IDS: Record<string, string> = {
   '/api/courses': 'api.courses',
   '/api/courses/:id/versions': 'api.courses.versions',
   '/api/curriculum': 'api.curriculum',
+  '/api/ecampus/sync': 'api.ecampus.sync',
+  '/api/_diag/ip': 'api.diag.ip',
 };
 
 function safeRouteId(route: string | undefined): string {
@@ -62,6 +76,8 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
     logger: opts.logger
       ? {
           level: 'info',
+          // The serializers already drop bodies; this is the second lock for the sign-in credentials.
+          redact: { paths: ['req.body.cpf', 'req.body.senha', 'body.cpf', 'body.senha'], remove: true },
           serializers: {
             req: (req) => ({ method: req.method, route: safeRouteId(req.routeOptions?.url) }),
             res: (res) => ({ statusCode: res.statusCode }),
@@ -113,11 +129,27 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
   });
 
   app.get('/api/health', async () => ({ ok: true }));
+  if (opts.diagIp) {
+    app.get('/api/_diag/ip', async (request, reply) => {
+      const forwarded = request.headers['x-forwarded-for'];
+      reply.header('cache-control', 'no-store');
+      return { forwardedFor: Array.isArray(forwarded) ? forwarded.join(', ') : (forwarded ?? null), ip: request.ip };
+    });
+  }
   const curriculumService = new CurriculumService(opts.ecampusClient);
   await app.register(parseRoute, {
     rateLimitMax: opts.rateLimitMax ?? 10,
     parseTimeoutMs: opts.parseTimeoutMs ?? 10_000,
     curriculumService,
+  });
+  await app.register(ecampusRoute, {
+    curriculumService,
+    guard: new LoginGuard({ ipLimits: opts.ipLimits ?? false }),
+    createSession: opts.createEcampusSession ?? ((signal) => createEcampusSession({ signal })),
+    parseTranscript:
+      opts.parseTranscript ??
+      ((pdf, timeoutMs) => parseTranscriptInWorker(pdf, { timeoutMs: Math.min(timeoutMs, opts.parseTimeoutMs ?? 10_000) })),
+    syncTimeoutMs: opts.syncTimeoutMs ?? 30_000,
   });
   await app.register(curriculumRoute, {
     rateLimitMax: opts.rateLimitMax ?? 30,

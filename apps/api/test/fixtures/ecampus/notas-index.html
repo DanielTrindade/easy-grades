@@ -1,0 +1,16 @@
+<!-- Sintético: a página de notas só traz o formulário; as notas chegam depois pelo POST getNotas. -->
+<html><body>
+<form id="formReport" action="/ecampus/notasEFrequencia/index" method="post">
+<label>Ano:</label><input type="text" name="ano" id="ano" value="2026">
+<label>Período:</label>
+<select name="periodo" id="periodo">
+<option value="201">1° Semestre</option>
+<option value="202" selected="selected">2° Semestre</option>
+<option value="203">Férias 1° Semestre</option>
+<option value="204">Férias 2° Semestre</option>
+<option value="401">Especial</option>
+</select>
+<input type="submit" id="buscar" value="Buscar">
+</form>
+<div id="updateMe"></div>
+</body></html>
