@@ -49,7 +49,8 @@ class Semaphore {
   }
 }
 
-const gate = new Semaphore(3);
+/** Shared by every call to the e-Campus, public or signed in. */
+export const ecampusGate = new Semaphore(3);
 
 async function post(path: string, body: string, timeoutMs: number): Promise<Response> {
   const response = await fetch(`${ECAMPUS_BASE}/${path}`, {
@@ -73,14 +74,14 @@ export class EcampusError extends Error {
 export const ecampusClient = {
   /** Every undergraduate course the e-Campus publishes. */
   async listCourses(): Promise<EcampusCourse[]> {
-    const response = await gate.run(() => post('gradesCurriculares/loadCursos', `nivel_curso=${GRADUACAO_REGULAR}`, REQUEST_TIMEOUT_MS));
+    const response = await ecampusGate.run(() => post('gradesCurriculares/loadCursos', `nivel_curso=${GRADUACAO_REGULAR}`, REQUEST_TIMEOUT_MS));
     const rows = z.array(CourseRowSchema).parse(await response.json());
     return rows.map((row) => ({ id: row.IDCURSO, code: row.CODCURSO, name: row.NOMECURSO }));
   },
 
   /** The versions published for one course, newest first as the e-Campus lists them. */
   async listVersions(courseId: number): Promise<EcampusVersion[]> {
-    const response = await gate.run(() => post('gradesCurriculares/loadVersoes', `curso=${courseId}`, REQUEST_TIMEOUT_MS));
+    const response = await ecampusGate.run(() => post('gradesCurriculares/loadVersoes', `curso=${courseId}`, REQUEST_TIMEOUT_MS));
     const rows = z.array(VersionRowSchema).parse(await response.json());
     return rows.map((row) => ({ id: row.ID, version: row.NUMVERSAO, situation: row.SITUACAOVERSAO ?? '' }));
   },
@@ -88,7 +89,7 @@ export const ecampusClient = {
   /** The "Currículo de Curso" report as the PDF the e-Campus emits. */
   async fetchCurriculumPdf(courseId: number, versionId: number): Promise<Uint8Array> {
     const body = `nivel_curso=${GRADUACAO_REGULAR}&curso=${courseId}&versao=${versionId}`;
-    const response = await gate.run(() => post('gradesCurriculares/report', body, PDF_TIMEOUT_MS));
+    const response = await ecampusGate.run(() => post('gradesCurriculares/report', body, PDF_TIMEOUT_MS));
     const contentType = response.headers.get('content-type') ?? '';
     if (!contentType.includes('application/pdf')) {
       throw new EcampusError(`o e-Campus devolveu ${contentType || 'conteúdo desconhecido'} em vez do PDF`);

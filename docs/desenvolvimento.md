@@ -78,7 +78,7 @@ Material de apoio:
 
 #### Checklist
 
-Core (`feat/ecampus-core`):
+Core (`feat/ecampus-core`, PR #20, mergeado em 2026-12-17):
 - [x] Schemas do semestre e do sync, códigos de erro novos e validação de CPF (`packages/core/src/semester-schemas.ts`, `cpf.ts`)
 - [x] Frequência e projeção (`packages/core/src/semester.ts`: `attendance`, `projectGrade`, `ceilTenth`), revisadas com `/code-review` e corrigidas:
   - tolerância de ponto flutuante nos limites 8 e 10;
@@ -89,9 +89,9 @@ Core (`feat/ecampus-core`):
 - [ ] As novidades ainda não registram avaliação removida nem disciplina que sumiu do histórico; os dois casos são raros e ficaram fora de propósito.
 - [ ] Decidir como tratar `pf`/`mf` lançados antes de a disciplina ir para o histórico. Hoje a projeção os ignora. Na amostra, o e-Campus repete a MEE no PF quando o aluno é dispensado, então antes é preciso confirmar no smoke real como a página mostra uma prova final feita.
 
-API (`feat/ecampus-api`):
-- [ ] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`)
-- [ ] Parser do HTML de notas com cheerio: duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
+API (`feat/ecampus-api`, em andamento):
+- [x] Sessão HTTP com allowlist, cookies em memória, limites de tamanho e logout com timeout próprio (`apps/api/src/ecampus/session.ts`). O HTML é lido com `node-html-parser`; o cheerio foi descartado porque traz o `undici` com alertas altos na auditoria.
+- [ ] Parser do HTML de notas com `node-html-parser`: duas tabelas pareadas, ícone EF `img[alt="Notas Efetivadas"]`, `1,5x` e `10,00` (`apps/api/src/parsers/semester.ts`)
 - [ ] Guarda contra abuso (`apps/api/src/ecampus/login-guard.ts`)
 - [ ] Rota `POST /api/ecampus/sync` com NDJSON e logout em todo caminho, inclusive quando o cliente desconecta; logs sem CPF, senha ou HTML
 - [ ] Smoke real que só o dono roda (`ecampus:smoke`) e a rota temporária `GET /api/_diag/ip`, atrás de `DIAG_IP=true`, para confirmar o `X-Forwarded-For`
