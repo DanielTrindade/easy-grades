@@ -12,3 +12,4 @@ export * from './insights';
 export * from './semester-schemas';
 export * from './semester';
 export * from './cpf';
+export * from './changes';
