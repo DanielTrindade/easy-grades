@@ -9,16 +9,14 @@ import {
 } from '@/components/ui/select';
 import type { EcampusCourse, EcampusVersion } from '@/lib/api';
 import { CoursePicker } from './CoursePicker';
+import type { CourseVersions } from './use-course-versions';
 
 interface CurriculumPickerProps {
   courses: EcampusCourse[];
   course: EcampusCourse | null;
   onCourse: (course: EcampusCourse) => void;
-  versions: EcampusVersion[];
-  version: EcampusVersion | null;
-  onVersion: (version: EcampusVersion | null) => void;
+  courseVersions: CourseVersions;
   loading: boolean;
-  versionsLoading: boolean;
 }
 
 /** The course and the version of its matrix, both published by the e-Campus. */
@@ -26,12 +24,10 @@ export function CurriculumPicker({
   courses,
   course,
   onCourse,
-  versions,
-  version,
-  onVersion,
+  courseVersions,
   loading,
-  versionsLoading,
 }: CurriculumPickerProps) {
+  const { versions, version, setVersion, loading: versionsLoading, retry } = courseVersions;
   const canChoose = versions.length > 1 && version !== null;
   const row = (
     <>
@@ -43,6 +39,8 @@ export function CurriculumPicker({
             <SelectValue />
           ) : versionsLoading ? (
             'Carregando versões…'
+          ) : retry ? (
+            'Tentar novamente'
           ) : version ? (
             versionName(version)
           ) : (
@@ -60,7 +58,7 @@ export function CurriculumPicker({
         (canChoose ? (
           <Select
             value={String(version.id)}
-            onValueChange={(value) => onVersion(versions.find((item) => item.id === Number(value)) ?? null)}
+            onValueChange={(value) => setVersion(versions.find((item) => item.id === Number(value)) ?? null)}
           >
             <SelectTrigger
               aria-label="Versão do currículo"
@@ -88,6 +86,14 @@ export function CurriculumPicker({
               </SelectGroup>
             </SelectContent>
           </Select>
+        ) : retry ? (
+          <button
+            type="button"
+            onClick={retry}
+            className="flex min-h-11 items-center gap-3 rounded-b-group bg-surface px-4 py-3 text-left text-pen-ink outline-none hover:bg-muted focus-visible:inset-ring-2 focus-visible:inset-ring-pen"
+          >
+            {row}
+          </button>
         ) : (
           <div className="flex min-w-0 items-center gap-3 bg-surface px-4 py-3">{row}</div>
         ))}

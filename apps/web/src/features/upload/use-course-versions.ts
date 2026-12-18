@@ -2,9 +2,10 @@ import { ERROR_MESSAGES } from '@easy-grades/core';
 import { useEffect, useState } from 'react';
 import { ApiError, fetchCourseVersions, type EcampusCourse, type EcampusVersion } from '@/lib/api';
 
-interface CourseVersions {
+export interface CourseVersions {
   versions: EcampusVersion[];
   loading: boolean;
+  retry: (() => void) | undefined;
   version: EcampusVersion | null;
   setVersion: (version: EcampusVersion | null) => void;
   error: string | null;
@@ -12,6 +13,7 @@ interface CourseVersions {
 
 /** The versions of the course the student picked, with the newest one already chosen. */
 export function useCourseVersions(course: EcampusCourse | null): CourseVersions {
+  const [attempt, setAttempt] = useState(0);
   const [loadedId, setLoadedId] = useState<number | null>(null);
   const [versions, setVersions] = useState<EcampusVersion[]>([]);
   const [version, setVersion] = useState<EcampusVersion | null>(null);
@@ -44,10 +46,15 @@ export function useCourseVersions(course: EcampusCourse | null): CourseVersions 
     return () => {
       cancelled = true;
     };
-  }, [course]);
+  }, [course, attempt]);
 
   const loading = !!course && loadedId !== course.id;
-  return loading
-    ? { versions: [], version: null, setVersion, loading, error: null }
-    : { versions, version, setVersion, loading, error };
+  return {
+    versions: loading ? [] : versions,
+    version: loading ? null : version,
+    setVersion,
+    loading,
+    error: loading ? null : error,
+    retry: !loading && error ? () => setAttempt((count) => count + 1) : undefined,
+  };
 }

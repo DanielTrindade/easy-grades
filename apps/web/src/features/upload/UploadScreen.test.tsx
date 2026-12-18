@@ -141,6 +141,20 @@ describe('UploadScreen with the published curriculum', () => {
     expect(screen.getByText('Carregando versões…')).toBeInTheDocument();
   });
 
+  it('retries a failed version request without making the student switch courses', async () => {
+    fetchCourseVersionsMock.mockRejectedValueOnce(new ApiError('INTERNAL'));
+    const user = userEvent.setup();
+    render(<UploadScreen onParsed={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: /Escolher curso/ }));
+    await user.click(screen.getByRole('option', { name: /Engenharia de Software/ }));
+    const retry = await screen.findByRole('button', { name: /Tentar novamente/ });
+    expect(screen.queryByText('Nenhuma versão disponível')).not.toBeInTheDocument();
+    await user.click(retry);
+    expect(await screen.findByText('2025/2 · corrente')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchCourseVersionsMock).toHaveBeenNthCalledWith(2, 2663);
+  });
+
   it('reads only the transcript once a course and a version are picked', async () => {
     const onParsed = vi.fn().mockResolvedValue(undefined);
     uploadTranscriptMock.mockResolvedValueOnce({ curriculum: sampleCurriculum, transcript: sampleTranscript });

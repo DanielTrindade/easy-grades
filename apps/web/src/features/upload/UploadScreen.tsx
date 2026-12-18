@@ -19,7 +19,8 @@ interface UploadScreenProps {
 export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProps) {
   const { courses, loading: coursesLoading, error: coursesError } = useCourses();
   const [course, setCourse] = useState<EcampusCourse | null>(null);
-  const { versions, version, setVersion, loading: versionsLoading, error: versionsError } = useCourseVersions(course);
+  const courseVersions = useCourseVersions(course);
+  const { version } = courseVersions;
   const [historico, setHistorico] = useState<File | null>(null);
   const [curriculo, setCurriculo] = useState<File | null>(null);
   const [bothFiles, setBothFiles] = useState(false);
@@ -45,7 +46,7 @@ export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProp
     }
   }
 
-  const problem = error ?? coursesError ?? versionsError;
+  const problem = error ?? (bothFiles ? null : coursesError ?? courseVersions.error);
 
   return (
     <main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-1 content-center gap-6 px-4 py-6 md:py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
@@ -91,10 +92,7 @@ export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProp
               courses={courses}
               course={course}
               onCourse={setCourse}
-              versions={versions}
-              version={version}
-              onVersion={setVersion}
-              versionsLoading={versionsLoading}
+              courseVersions={courseVersions}
               loading={coursesLoading}
             />
             <Dropzone
