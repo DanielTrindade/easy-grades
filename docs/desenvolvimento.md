@@ -16,6 +16,16 @@ Como usar:
 
 ## Em andamento
 
+### Domínio próprio: easygrades.com.br (iniciado em 2026-12-18)
+
+Domain mapping do Cloud Run, gratuito, com o DNS no registro.br. O `www` redireciona para o domínio sem `www`. O endereço `run.app` continua no ar, sem redirecionar, porque os dados salvos no aparelho ficam presos a cada endereço.
+
+- [x] API: `www` responde 308 para `easygrades.com.br`
+- [x] Link novo no README, no CLAUDE.md e no environment do CD
+- [ ] Verificar o domínio no Google e criar os dois mapeamentos
+- [ ] Registros A/AAAA e CNAME no registro.br
+- [ ] Testar `https://`, `http://` e `www` e conferir o `X-Forwarded-For` pelo domínio novo
+
 ### Visão geral v2 (iniciado em 2026-12-17)
 
 Crítica com o impeccable (`apps/web/.impeccable/critique/`): 24/40. A tela respondia "quanto já fiz" quando o aluno quer "quando me formo e o que me segura", tinha 6 telas no celular e números que se contradiziam. Decisões do dono: o destaque é a formatura; serve aos dois momentos, com o celular curto; a tabela oficial e o formulário de AACC ficam recolhidos.

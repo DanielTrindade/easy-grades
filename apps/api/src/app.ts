@@ -53,6 +53,9 @@ function setStaticHeaders(reply: FastifyReply, filePath: string): void {
   if (name.endsWith('.webmanifest')) reply.header('content-type', 'application/manifest+json');
 }
 
+const CANONICAL_HOST = 'easygrades.com.br';
+const WWW_HOST = /^www\.easygrades\.com\.br(:\d+)?$/i;
+
 const SAFE_ROUTE_IDS: Record<string, string> = {
   '/api/health': 'api.health',
   '/api/parse': 'api.parse',
@@ -109,6 +112,10 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
       },
     },
     crossOriginEmbedderPolicy: false,
+  });
+  // IndexedDB is per origin: serving both hosts would split the student's saved data between them.
+  app.addHook('onRequest', async (request, reply) => {
+    if (WWW_HOST.test(request.headers.host ?? '')) return reply.redirect(`https://${CANONICAL_HOST}${request.url}`, 308);
   });
   await app.register(rateLimit, { global: false });
   await app.register(multipart, {
