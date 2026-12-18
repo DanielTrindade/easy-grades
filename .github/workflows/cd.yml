@@ -71,7 +71,7 @@ jobs:
     # tokens from this repository, ref main and this environment. No long-lived key exists anywhere.
     environment:
       name: production
-      url: ${{ steps.deploy.outputs.url }}
+      url: https://easygrades.com.br
     permissions:
       packages: read # pull the image just built from GHCR
       id-token: write # OIDC token exchanged for a short-lived Google credential
