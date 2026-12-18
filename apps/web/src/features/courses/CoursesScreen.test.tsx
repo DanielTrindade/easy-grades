@@ -121,10 +121,12 @@ describe('CoursesScreen', () => {
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Buscar disciplina' }));
   });
 
-  it('names each group region by its period alone, with the CR marked as an abbreviation', () => {
+  it('names each group region by its period alone, and explains CR on tap', async () => {
     render(<CoursesScreen data={data} />);
     const region = screen.getByRole('region', { name: '2024/1' });
-    expect(within(region).getByTitle('Coeficiente de rendimento').tagName).toBe('ABBR');
+    const hint = within(region).getByRole('button', { name: 'CR' });
+    await userEvent.click(hint);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Coeficiente de rendimento');
   });
 
   it('gives an instruction in the empty state when filters hide every entry', async () => {

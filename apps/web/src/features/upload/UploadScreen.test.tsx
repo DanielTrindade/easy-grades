@@ -50,23 +50,26 @@ afterEach(() => {
 });
 
 describe('UploadScreen offline', () => {
-  it('explains that new PDFs need a connection and disables reading them', () => {
+  it('explains that new PDFs need a connection and disables reading them', async () => {
     setOnLine(false);
     render(<UploadScreen onParsed={vi.fn()} />);
+    await screen.findByRole('button', { name: /Escolher curso/ });
     expect(screen.getByRole('status')).toHaveTextContent(OFFLINE_MESSAGE);
     expect(screen.getByRole('status')).toHaveClass('rounded-card', 'p-4');
     expect(screen.getByRole('button', { name: 'Ler meu histórico' })).toBeDisabled();
   });
 
-  it('shows no notice while online', () => {
+  it('shows no notice while online', async () => {
     setOnLine(true);
     render(<UploadScreen onParsed={vi.fn()} />);
+    await screen.findByRole('button', { name: /Escolher curso/ });
     expect(screen.queryByText(OFFLINE_MESSAGE)).not.toBeInTheDocument();
   });
 
-  it('keeps one live region in the DOM and fills it in, so screen readers announce the change', () => {
+  it('keeps one live region in the DOM and fills it in, so screen readers announce the change', async () => {
     setOnLine(true);
     render(<UploadScreen onParsed={vi.fn()} />);
+    await screen.findByRole('button', { name: /Escolher curso/ });
     const region = screen.getByRole('status');
     expect(region).toBeEmptyDOMElement();
 
@@ -78,9 +81,10 @@ describe('UploadScreen offline', () => {
     expect(region).toHaveTextContent(OFFLINE_MESSAGE);
   });
 
-  it('updates when the connection drops and returns', () => {
+  it('updates when the connection drops and returns', async () => {
     setOnLine(true);
     render(<UploadScreen onParsed={vi.fn()} />);
+    await screen.findByRole('button', { name: /Escolher curso/ });
     setOnLine(false);
     act(() => {
       window.dispatchEvent(new Event('offline'));

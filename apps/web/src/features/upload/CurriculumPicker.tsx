@@ -73,7 +73,7 @@ export function CurriculumPicker({
               align="start"
               sideOffset={4}
               collisionPadding={12}
-              className="w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) rounded-group bg-surface text-ink shadow-lg ring-hairline duration-150 ease-snap motion-reduce:animate-none"
+              className="w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width) rounded-group bg-surface text-ink shadow-lg ring-hairline transition-none duration-150 ease-snap motion-reduce:animate-none"
             >
               <SelectGroup>
                 {versions.map((item) => (

@@ -1,6 +1,7 @@
 import type { TermCr } from '@easy-grades/core';
-import { ChevronDown, Lock, X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { lazy, Suspense, useId } from 'react';
+import { Disclosure } from '@/components/Disclosure';
 import { ListGroupRow } from '@/components/ListGroup';
 import { Button } from '@/components/ui/button';
 import { formatCr, pluralize, toTitleCase } from '@/lib/format';
@@ -154,17 +155,14 @@ export function MySemesterPanel({
 
       <div className="divide-y divide-hairline">
         {inProgress.length > 0 && (
-          <details className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-subhead font-semibold select-none">
-              <span>
+          <Disclosure
+            title={
+              <>
                 Em curso agora{' '}
                 <span className="font-normal text-ink-muted tabular-nums">({inProgress.length})</span>
-              </span>
-              <ChevronDown
-                aria-hidden
-                className="size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-snap group-open:rotate-180 motion-reduce:transition-none"
-              />
-            </summary>
+              </>
+            }
+          >
             <ul className="mt-1 divide-y divide-hairline border-t border-hairline">
               {inProgress.map((course) => (
                 <li
@@ -183,17 +181,10 @@ export function MySemesterPanel({
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
 
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-subhead font-semibold select-none">
-            Ver projeção
-            <ChevronDown
-              aria-hidden
-              className="size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-snap group-open:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
+        <Disclosure title="Ver projeção">
           <div className="mt-2 grid gap-4">
             {scenarios.worst !== null && scenarios.best !== null && scenarios.worst !== scenarios.best ? (
               <dl className="grid grid-cols-2 gap-3 text-subhead text-ink-muted">
@@ -224,7 +215,7 @@ export function MySemesterPanel({
               Disciplinas com pré-requisito pendente ficam de fora.
             </p>
           </div>
-        </details>
+        </Disclosure>
       </div>
       <Button
         type="button"

@@ -1,8 +1,8 @@
-import { Check, ChevronDown, GraduationCap, Search, X } from 'lucide-react';
+import { Check, ChevronDown, GraduationCap, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import type { EcampusCourse } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 
@@ -75,7 +75,7 @@ function CourseSearch({ courses, selected, onSelect }: CoursePickerProps) {
         event.preventDefault();
         input.current?.focus({ preventScroll: true });
       }}
-      className="fixed inset-x-3 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex max-h-[calc(var(--visible-height,100dvh)-max(1rem,env(safe-area-inset-top))-1rem)] max-w-lg flex-col overflow-hidden rounded-card bg-surface text-ink shadow-xl outline-none sm:top-[min(12dvh,4rem)] sm:max-h-[calc(var(--visible-height,100dvh)-min(12dvh,4rem)-1rem)] motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=open]:zoom-in-95 motion-safe:duration-150"
+      className="fixed inset-x-3 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex max-h-[calc(var(--visible-height,100dvh)-max(1rem,env(safe-area-inset-top))-1rem)] max-w-lg flex-col overflow-hidden rounded-card bg-surface text-ink shadow-xl outline-none sm:top-[min(12dvh,4rem)] sm:max-h-[calc(var(--visible-height,100dvh)-min(12dvh,4rem)-1rem)] motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=open]:zoom-in-95 transition-none motion-safe:duration-150"
     >
       <div className="shrink-0 px-4 pt-2 pb-3">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -92,44 +92,23 @@ function CourseSearch({ courses, selected, onSelect }: CoursePickerProps) {
             </Button>
           </Dialog.Close>
         </div>
-        <div className="relative">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted"
-          />
-          <Input
-            ref={input}
-            role="combobox"
-            aria-label="Buscar curso"
-            aria-expanded="true"
-            aria-controls={id}
-            aria-autocomplete="list"
-            aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="Buscar por código ou nome"
-            className="h-11 border-transparent bg-canvas px-10 caret-pen md:text-base dark:bg-canvas"
-            value={query}
-            onKeyDown={handleKey}
-            onChange={(event) => updateQuery(event.target.value)}
-          />
-          {query && (
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              aria-label="Limpar busca"
-              className="absolute top-0 right-0 size-11 text-ink-muted"
-              onClick={() => {
-                updateQuery('');
-                input.current?.focus();
-              }}
-            >
-              <X aria-hidden />
-            </Button>
-          )}
-        </div>
+        <SearchField
+          ref={input}
+          role="combobox"
+          aria-label="Buscar curso"
+          aria-expanded="true"
+          aria-controls={id}
+          aria-autocomplete="list"
+          aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="Buscar por código ou nome"
+          className="border-transparent bg-canvas md:text-base dark:bg-canvas"
+          value={query}
+          onKeyDown={handleKey}
+          onValueChange={updateQuery}
+        />
       </div>
       <p aria-live="polite" className="shrink-0 px-5 pb-2 text-footnote text-ink-muted tabular-nums">
         {matches.length
@@ -191,7 +170,7 @@ export function CoursePicker({ courses, selected, onSelect, loading = false }: C
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 motion-safe:animate-in motion-safe:fade-in transition-none motion-safe:duration-150" />
         <CourseSearch
           courses={courses}
           selected={selected}

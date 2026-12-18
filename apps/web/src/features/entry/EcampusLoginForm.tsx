@@ -68,7 +68,7 @@ function PasswordField({ id, value, onChange, error, disabled }: PasswordFieldPr
           id={id}
           name="password"
           type={shown ? 'text' : 'password'}
-          className={cn(FIELD_SIZE, 'pr-12')}
+          className={cn(FIELD_SIZE, 'pr-12 [&::-ms-reveal]:hidden')}
           autoComplete="current-password"
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -82,6 +82,7 @@ function PasswordField({ id, value, onChange, error, disabled }: PasswordFieldPr
           size="icon"
           className="absolute top-1/2 right-1 size-11 -translate-y-1/2 text-ink-muted"
           aria-label={shown ? 'Ocultar senha' : 'Mostrar senha'}
+          disabled={disabled}
           onClick={() => setShown((current) => !current)}
         >
           {shown ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}

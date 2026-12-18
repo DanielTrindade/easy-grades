@@ -1,5 +1,6 @@
 import { COURSE_STATE_LABELS, STATUS_LABELS, isCompleted, isFailed, isInProgress, type CourseState, type Status } from '@easy-grades/core';
 import { CircleHelp } from 'lucide-react';
+import { InfoHint } from '@/components/InfoHint';
 import { STATE_STYLE } from '@/components/state-style';
 import { cn } from '@/lib/utils';
 
@@ -27,10 +28,12 @@ export function EntryStatusBadge({ status, rawStatus }: { status: Status; rawSta
   const state = stateForStatus(status);
   if (!state) {
     return (
-      <span className={cn(badgeBase, 'border-dashed border-danger text-danger')} title={`No histórico: ${rawStatus || 'vazio'}`}>
-        <CircleHelp aria-hidden className="size-3.5" />
-        {status === 'trancado' ? STATUS_LABELS.trancado : STATUS_LABELS.desconhecido}
-      </span>
+      <InfoHint text={`No histórico: ${rawStatus || 'vazio'}`}>
+        <span className={cn(badgeBase, 'border-dashed border-danger text-danger')}>
+          <CircleHelp aria-hidden className="size-3.5" />
+          {status === 'trancado' ? STATUS_LABELS.trancado : STATUS_LABELS.desconhecido}
+        </span>
+      </InfoHint>
     );
   }
   const { icon: Icon, badge } = STATE_STYLE[state];

@@ -1,9 +1,9 @@
-import { Check, CornerDownRight, Lock, Plus, Search } from 'lucide-react';
+import { Check, CornerDownRight, Lock, Plus } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { ChipGroup } from '@/components/ChipGroup';
 import { ListGroup, ListGroupRow } from '@/components/ListGroup';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { formatHours, pluralize, toTitleCase } from '@/lib/format';
@@ -137,21 +137,14 @@ export function CourseCatalog({
         <Label htmlFor="busca-disciplinas" className="sr-only">
           Buscar por código ou nome
         </Label>
-        <div className="relative">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted"
-          />
-          <Input
-            ref={searchRef}
-            id="busca-disciplinas"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por código ou nome"
-            className="h-11 border-transparent bg-surface pl-10 caret-pen dark:bg-surface"
-          />
-        </div>
+        <SearchField
+          ref={searchRef}
+          id="busca-disciplinas"
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Buscar por código ou nome"
+          className="border-transparent bg-surface dark:bg-surface"
+        />
         <div className="flex items-center gap-2.5">
           <Switch
             id="contar-em-curso"
@@ -194,25 +187,11 @@ export function CourseCatalog({
           <p role="status" className="text-callout font-semibold">
             {query.trim() ? 'Nenhum resultado neste filtro' : 'Nenhuma disciplina neste filtro'}
           </p>
-          {query.trim() ? (
-            <Button
-              type="button"
-              variant="secondary"
-              className="h-11"
-              onClick={() => {
-                setQuery('');
-                searchRef.current?.focus();
-              }}
-            >
-              Limpar busca
-            </Button>
-          ) : (
-            <p className="text-subhead text-ink-muted">
-              {items.length
-                ? 'Escolha outro filtro para ver mais disciplinas.'
-                : 'Não há disciplinas pendentes no catálogo.'}
-            </p>
-          )}
+          <p className="text-subhead text-ink-muted">
+            {query.trim() ? 'Confira o código ou tente outro filtro.' : items.length
+              ? 'Escolha outro filtro para ver mais disciplinas.'
+              : 'Não há disciplinas pendentes no catálogo.'}
+          </p>
         </div>
       ) : (
         <ListGroup>

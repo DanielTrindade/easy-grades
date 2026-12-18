@@ -128,7 +128,7 @@ export function AaccCard({
           <Label htmlFor={hoursId}>Horas</Label>
           <Input
             id={hoursId}
-            className="max-md:h-11"
+            className="tabular-nums max-md:h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             type="number"
             inputMode="numeric"
             min={1}
