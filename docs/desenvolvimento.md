@@ -16,6 +16,29 @@ Como usar:
 
 ## Em andamento
 
+### Visão geral v2 (iniciado em 2026-12-17)
+
+Crítica com o impeccable (`apps/web/.impeccable/critique/`): 24/40. A tela respondia "quanto já fiz" quando o aluno quer "quando me formo e o que me segura", tinha 6 telas no celular e números que se contradiziam. Decisões do dono: o destaque é a formatura; serve aos dois momentos, com o celular curto; a tabela oficial e o formulário de AACC ficam recolhidos.
+
+Mockup: `docs/mockups/visao-geral.html` (celular escuro e claro, desktop).
+
+Briefing:
+- **Veredito** no topo, em frase: "Dá para se formar em <período>", o que falta para isso (disciplinas nomeadas e horas de eletiva, extensão e AACC) e a data no ritmo de hoje, com o ideal e o máximo. A MarkerBand fica como apoio, com "aprovando o semestre: X%" e um chip com o resumo do Semestre ("3 de 4 encaminhadas, 1 na final").
+- **Caminho até a formatura**: uma coluna por período, do ingresso ao que vem depois do ideal; aprovadas cheias, reprovação marcada, o atual hachurado, o período da formatura possível tracejado com bandeira e o ritmo de hoje em contorno. Substitui linha do tempo, ritmo e o gráfico de horas.
+- **O que falta**: uma lista só, por categoria, com o que falta, as disciplinas nomeadas e o link para o fluxograma; AACC com "Registrar atividade" abrindo uma sheet. A ação principal (accent) é "Montar o próximo semestre".
+- **CR como meta**: valor do e-Campus, segmented 7,5 / 8,0 / 8,5 e a média necessária nas que faltam (ou "não dá mais", com o máximo); as premissas ditas; o CR acumulado por período num gráfico de linha legível em 390 px.
+- **Notas**: uma frase-resposta, o histograma por faixa e as reprovações enquadradas como recuperação.
+- **Referência**, recolhida: tabela oficial e ENADE.
+- Desktop: duas colunas, trajetória à esquerda (veredito, caminho, o que falta) e CR, notas e referência à direita.
+- Movimento: só o reveal da MarkerBand; a troca da meta de CR com um crossfade curto (blur 2 px, 160 ms); pressão 0,97 nos botões.
+
+Também corrigir os erros de dados da crítica: previsão e linha do tempo com uma definição só (F1, F3), meta de 75% considerando as horas em curso (F2), sem contar códigos genéricos como DO060 nas tentativas (F4) e sem o estudo sem fonte (F8).
+
+- [ ] Aprovar o mockup
+- [ ] Core: veredito de formatura, meta de CR, horas por período e as correções de dados
+- [ ] Web: as seções novas, sheets de AACC, tabela oficial e ENADE recolhidas, acessibilidade dos gráficos
+
+
 ### Entrar com o e-Campus (iniciado em 2026-12-16)
 
 O aluno entra com CPF e senha do e-Campus. Numa requisição sem estado, o servidor traz o **histórico**, que alimenta tudo o que o app já faz, e as **notas e faltas do semestre**, que vão para a tela nova "Semestre". Tudo fica só no aparelho e funciona offline. Cada atualização mostra o que mudou desde a anterior.
@@ -117,7 +140,7 @@ Passos do dono:
   - logout ok.
 
   Não apareceu nos dados: disciplina já lançada no histórico (o ícone EF só foi visto no reconhecimento, em semestres anteriores) e avaliação cadastrada sem nota.
-- [ ] `X-Forwarded-For` conferido em 2026-12-17 com `DIAG_IP=true`: o Cloud Run acrescenta o IP real como último item e mantém o que o cliente mandou antes. Com `TRUST_PROXY=true` o servidor pegava o primeiro (forjável). Falta, nesta ordem: deploy de `parseTrustProxy` (que lê o `true` atual como 1 salto); depois `TRUST_PROXY=1`, `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
+- [x] Limite de login por IP ligado em produção em 2026-12-17 (PR #25): o Cloud Run acrescenta o IP real como último item do `X-Forwarded-For`, e o servidor confia só nesse salto (`TRUST_PROXY=1`, `ECAMPUS_IP_LIMITS=true`, `DIAG_IP` removido).
 - [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
 
 ## Implementado
