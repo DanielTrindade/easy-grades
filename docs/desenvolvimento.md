@@ -22,8 +22,8 @@ Domain mapping do Cloud Run, gratuito, com o DNS no registro.br. O `www` redirec
 
 - [x] API: `www` responde 308 para `easygrades.com.br`
 - [x] Link novo no README, no CLAUDE.md e no environment do CD
-- [ ] Verificar o domínio no Google e criar os dois mapeamentos
-- [ ] Registros A/AAAA e CNAME no registro.br
+- [ ] Verificar o domínio no Google, mapear `easygrades.com.br` e criar os registros A/AAAA no registro.br
+- [ ] Só depois do deploy do redirecionamento: mapear o `www` e criar o CNAME. Antes disso, quem abrisse pelo `www` instalaria lá um service worker que não se atualiza mais (o navegador recusa `sw.js` redirecionado) e cujas chamadas à API a CSP bloqueia
 - [ ] Testar `https://`, `http://` e `www` e conferir o `X-Forwarded-For` pelo domínio novo
 
 ### Visão geral v2 (iniciado em 2026-12-17)
