@@ -36,11 +36,11 @@ export function ProfileChoice({ options, onChoose, onCancel }: ProfileChoiceProp
                   value={option.courseCode}
                   checked={chosen === option.courseCode}
                   onChange={() => setChosen(option.courseCode)}
-                  className="size-5 accent-pen"
+                  className="size-5 shrink-0 appearance-none rounded-full border border-field bg-surface transition-[border-color,border-width] duration-150 ease-snap outline-none checked:border-[6px] checked:border-pen focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none forced-colors:appearance-auto"
                 />
-                <span className="grid">
+                <span className="grid min-w-0 gap-0.5 wrap-anywhere">
                   <span className="text-headline">{option.courseName}</span>
-                  <span className="code-label text-footnote">{option.courseCode}</span>
+                  <span className="code-label text-footnote text-ink-muted">{option.courseCode}</span>
                 </span>
               </label>
             </ListGroupRow>

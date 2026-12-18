@@ -16,7 +16,8 @@ interface CurriculumFallbackProps {
 export function CurriculumFallback({ transcript, onPaired, onCancel }: CurriculumFallbackProps) {
   const { courses, loading, error: coursesError } = useCourses();
   const [course, setCourse] = useState<EcampusCourse | null>(null);
-  const { versions, version, setVersion, error: versionsError } = useCourseVersions(course);
+  const courseVersions = useCourseVersions(course);
+  const { version } = courseVersions;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,10 +38,10 @@ export function CurriculumFallback({ transcript, onPaired, onCancel }: Curriculu
     setBusy(false);
   }
 
-  const problem = error ?? coursesError ?? versionsError;
+  const problem = error ?? coursesError ?? courseVersions.error;
 
   return (
-    <section aria-labelledby="fallback-title" className="grid gap-4">
+    <section aria-labelledby="fallback-title" className="grid min-w-0 gap-4">
       <div className="grid gap-2">
         <h2 id="fallback-title" className="heading-ink text-title2">
           Escolha o seu curso
@@ -54,9 +55,7 @@ export function CurriculumFallback({ transcript, onPaired, onCancel }: Curriculu
         courses={courses}
         course={course}
         onCourse={setCourse}
-        versions={versions}
-        version={version}
-        onVersion={setVersion}
+        courseVersions={courseVersions}
         loading={loading}
       />
       {problem && (

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { InfoHint } from '@/components/InfoHint';
 import { ListGroupRow } from '@/components/ListGroup';
 import { EntryStatusBadge } from '@/components/StatusBadge';
 import { formatCr, formatGrade, formatHours, toTitleCase } from '@/lib/format';
@@ -23,7 +24,7 @@ export function CourseGroup({ group, cr }: CourseGroupProps) {
         <span className="text-footnote font-normal text-ink-muted">
           {cr !== undefined && (
             <>
-              <abbr title="Coeficiente de rendimento">CR</abbr> {formatCr(cr)} ·{' '}
+              <InfoHint text="Coeficiente de rendimento"><abbr className="underline decoration-dotted underline-offset-2">CR</abbr></InfoHint> {formatCr(cr)} ·{' '}
             </>
           )}
           {formatHours(group.hours)}

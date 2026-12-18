@@ -1,9 +1,10 @@
 import type { TermCr } from '@easy-grades/core';
-import { ChevronDown, Lock, X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { lazy, Suspense, useId } from 'react';
+import { Disclosure } from '@/components/Disclosure';
 import { ListGroupRow } from '@/components/ListGroup';
 import { Button } from '@/components/ui/button';
-import { formatCr, toTitleCase } from '@/lib/format';
+import { formatCr, pluralize, toTitleCase } from '@/lib/format';
 import { CreditMeter } from './CreditMeter';
 import { GradeInput } from './GradeInput';
 
@@ -61,51 +62,81 @@ export function MySemesterPanel({
 }: MySemesterPanelProps) {
   // Two copies of the panel must never share ids, so every id here is prefixed with this one.
   const id = useId();
+  const change =
+    projected !== null && currentCr !== null
+      ? (Math.round(projected * 1000) - Math.round(currentCr * 1000)) / 1000
+      : null;
   return (
-    <div className="grid gap-5">
-      <div className="grid grid-cols-2 gap-[2px]">
-        <div className="rounded-group bg-canvas p-3.5">
-          <p className="text-sm text-ink-muted">Créditos</p>
-          <p className="heading-ink mt-1 text-[1.75rem] tabular-nums">{credits}</p>
+    <div className="@container grid min-w-0 gap-4">
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 tabular-nums">
+          <div aria-live="polite" aria-atomic="true">
+            <p className="text-subhead font-medium">CR projetado</p>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="heading-ink text-[2.25rem] leading-tight text-pen-ink">
+                {formatCr(projected)}
+              </span>
+              {change !== null && change !== 0 && (
+                <span className="text-footnote font-semibold text-ink-muted">
+                  {change > 0 ? '+' : '−'}
+                  {formatCr(Math.abs(change))}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="pb-1 text-right">
+            <p className="text-footnote text-ink-muted">Hoje {formatCr(currentCr)}</p>
+            <p className="heading-ink text-headline">{pluralize(credits, 'crédito', 'créditos')}</p>
+          </div>
         </div>
-        <div className="rounded-group bg-canvas p-3.5">
-          <p className="text-sm text-ink-muted">CR projetado</p>
-          <p className="heading-ink mt-1 text-[1.75rem] tabular-nums text-pen-ink">{formatCr(projected)}</p>
-        </div>
+        <CreditMeter credits={credits} min={minCredits} max={maxCredits} />
       </div>
 
-      <CreditMeter credits={credits} min={minCredits} max={maxCredits} />
-
       <section aria-labelledby={`${id}-escolhidas`} className="grid gap-2">
-        <h3 id={`${id}-escolhidas`} className="text-base">
+        <h3 id={`${id}-escolhidas`} className="text-headline">
           Escolhidas <span className="font-normal text-ink-muted tabular-nums">({chosen.length})</span>
         </h3>
         {chosen.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-hairline p-4 text-sm text-ink-muted">
+          <p className="rounded-group bg-canvas p-4 text-subhead text-ink-muted">
             Nenhuma disciplina escolhida. Adicione pelo catálogo.
           </p>
         ) : (
-          <ul className="rounded-group bg-canvas pl-3">
+          <ul className="rounded-group bg-canvas pl-3.5">
             {chosen.map((course) => (
-              <ListGroupRow key={course.code} className="gap-3 py-3">
-                <div className="grid min-w-0 flex-1 gap-0.5">
-                  <p className="line-clamp-2 text-sm leading-snug font-semibold">{toTitleCase(course.name)}</p>
-                  <p className="text-xs text-ink-muted tabular-nums">
-                    <span className="code-label">{course.code}</span>, {course.credits} cr
+              <ListGroupRow
+                key={course.code}
+                className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-2 py-3 @min-[25rem]:grid-cols-[1fr_auto_auto]"
+              >
+                <div className="grid min-w-0 gap-0.5 @max-[25rem]:col-span-2">
+                  <p className="text-subhead leading-snug font-semibold text-pretty wrap-anywhere">
+                    {toTitleCase(course.name)}
+                  </p>
+                  <p className="text-footnote text-ink-muted tabular-nums">
+                    <span className="code-label">{course.code}</span> · {course.credits} cr
                   </p>
                   {course.pending && (
                     <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink">
                       <Lock aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
-                      Pré-requisito pendente
+                      <span>
+                        <span>Pré-requisito pendente</span> · fora da projeção
+                      </span>
                     </p>
                   )}
                 </div>
-                <GradeInput
-                  id={`${id}-nota-${course.code}`}
-                  courseName={toTitleCase(course.name)}
-                  value={course.grade}
-                  onChange={(grade) => onGradeChange('next', course.code, grade)}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor={`${id}-nota-${course.code}`}
+                    className="text-footnote text-ink-muted @min-[25rem]:sr-only"
+                  >
+                    Nota
+                  </label>
+                  <GradeInput
+                    id={`${id}-nota-${course.code}`}
+                    courseName={toTitleCase(course.name)}
+                    value={course.grade}
+                    onChange={(grade) => onGradeChange('next', course.code, grade)}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -122,17 +153,25 @@ export function MySemesterPanel({
         )}
       </section>
 
-      <div className="grid gap-3 border-t border-hairline pt-4">
+      <div className="divide-y divide-hairline">
         {inProgress.length > 0 && (
-          <details className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold select-none">
-              Em curso agora <span className="font-normal text-ink-muted tabular-nums">({inProgress.length})</span>
-              <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-snap group-open:rotate-180 motion-reduce:transition-none" />
-            </summary>
+          <Disclosure
+            title={
+              <>
+                Em curso agora{' '}
+                <span className="font-normal text-ink-muted tabular-nums">({inProgress.length})</span>
+              </>
+            }
+          >
             <ul className="mt-1 divide-y divide-hairline border-t border-hairline">
               {inProgress.map((course) => (
-                <li key={course.code} className="flex items-center gap-3 py-3">
-                  <p className="min-w-0 flex-1 text-sm leading-snug">{toTitleCase(course.name)}</p>
+                <li
+                  key={course.code}
+                  className="flex items-center gap-3 py-3 @max-[22rem]:flex-col @max-[22rem]:items-start"
+                >
+                  <p className="min-w-0 flex-1 text-subhead leading-snug wrap-anywhere">
+                    {toTitleCase(course.name)}
+                  </p>
                   <GradeInput
                     id={`${id}-atual-${course.code}`}
                     courseName={toTitleCase(course.name)}
@@ -142,31 +181,50 @@ export function MySemesterPanel({
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
 
-        <div className="flex justify-end">
-          <Button type="button" variant="accent" className="max-md:h-11" onClick={onUseSuggestion}>
-            Usar sugestão
-          </Button>
-        </div>
+        <Disclosure title="Ver projeção">
+          <div className="mt-2 grid gap-4">
+            {scenarios.worst !== null && scenarios.best !== null && scenarios.worst !== scenarios.best ? (
+              <dl className="grid grid-cols-2 gap-3 text-subhead text-ink-muted">
+                <div>
+                  <dt>Com nota 5 em todas</dt>
+                  <dd className="heading-ink text-title3 text-ink tabular-nums">
+                    {formatCr(scenarios.worst)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Com nota 10 em todas</dt>
+                  <dd className="heading-ink text-title3 text-ink tabular-nums">
+                    {formatCr(scenarios.best)}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-subhead text-ink-muted">
+                Adicione disciplinas liberadas para simular seu CR.
+              </p>
+            )}
+            {history.length > 0 && (
+              <Suspense fallback={<div aria-hidden className="h-56 rounded-lg bg-muted/60" />}>
+                <ProjectionChart history={history} projected={projected} projectedTerm={projectedTerm} />
+              </Suspense>
+            )}
+            <p className="text-footnote text-pretty text-ink-muted">
+              Disciplinas com pré-requisito pendente ficam de fora.
+            </p>
+          </div>
+        </Disclosure>
       </div>
-
-      <details className="group border-t border-hairline pt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold select-none">
-          Ver projeção
-          <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-snap group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <div className="mt-2 grid gap-4">
-          <p className="text-sm text-ink-muted">
-            Hoje: {formatCr(currentCr)}. Com notas entre 5 e 10 nessas disciplinas, ficaria entre {formatCr(scenarios.worst)} e{' '}
-            {formatCr(scenarios.best)}. Disciplinas com pré-requisito pendente ficam de fora.
-          </p>
-          <Suspense fallback={<div aria-hidden className="h-56 rounded-lg bg-muted/60" />}>
-            <ProjectionChart history={history} projected={projected} projectedTerm={projectedTerm} />
-          </Suspense>
-        </div>
-      </details>
+      <Button
+        type="button"
+        variant="accent"
+        className="h-10 w-full max-md:h-11 pointer-coarse:h-11"
+        onClick={onUseSuggestion}
+      >
+        Usar sugestão
+      </Button>
     </div>
   );
 }

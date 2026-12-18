@@ -1,11 +1,11 @@
 import { crByTerm, type Category, type ParseResponse } from '@easy-grades/core';
-import { CircleHelp, List, Search, type LucideIcon } from 'lucide-react';
+import { CircleHelp, List, type LucideIcon } from 'lucide-react';
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { ChipGroup } from '@/components/ChipGroup';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { STATE_STYLE } from '@/components/state-style';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CourseGroup } from './CourseGroup';
@@ -88,23 +88,18 @@ export function CoursesScreen({ data }: { data: ParseResponse }) {
             <Label htmlFor="busca" className="sr-only">
               Buscar disciplina
             </Label>
-            <div className="relative">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />
-              <Input
-                ref={searchRef}
-                id="busca"
-                type="search"
-                placeholder="Buscar por código ou nome"
-                className="pl-10 max-md:h-11"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
+            <SearchField
+              ref={searchRef}
+              id="busca"
+              placeholder="Buscar por código ou nome"
+              value={query}
+              onValueChange={setQuery}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="filtro-categoria">Categoria</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as Category | 'todas')}>
-              <SelectTrigger id="filtro-categoria" className="w-full rounded-full max-md:data-[size=default]:h-11">
+              <SelectTrigger id="filtro-categoria" className="w-full rounded-full data-[size=default]:h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

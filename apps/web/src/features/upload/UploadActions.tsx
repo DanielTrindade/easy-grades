@@ -26,20 +26,20 @@ export function UploadActions({ sending, online, ready, bothFiles, onCancel, onE
           </>
         )}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="accent" size="lg" disabled={!ready || sending || !online}>
+      <div className="flex flex-wrap gap-2 max-sm:flex-col max-sm:gap-1">
+        <Button type="submit" variant="accent" size="lg" className="h-12 w-full text-base" disabled={!ready || sending || !online}>
           {sending ? 'Lendo o histórico…' : bothFiles ? 'Ler meus PDFs' : 'Ler meu histórico'}
         </Button>
-        <Button type="button" size="lg" variant="ghost" disabled={sending} onClick={onToggleMode}>
+        <Button type="button" size="lg" className="min-h-11" variant="ghost" disabled={sending} onClick={onToggleMode}>
           {bothFiles ? 'Buscar pelo e-Campus' : 'Prefiro enviar os dois PDFs'}
         </Button>
         {onEcampus && (
-          <Button type="button" size="lg" variant="ghost" disabled={sending} onClick={onEcampus}>
+          <Button type="button" size="lg" className="min-h-11" variant="ghost" disabled={sending} onClick={onEcampus}>
             Entrar com o e-Campus
           </Button>
         )}
         {onCancel && (
-          <Button type="button" size="lg" variant="ghost" disabled={sending} onClick={onCancel}>
+          <Button type="button" size="lg" className="min-h-11" variant="ghost" disabled={sending} onClick={onCancel}>
             Voltar ao painel
           </Button>
         )}

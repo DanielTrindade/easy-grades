@@ -40,7 +40,11 @@ export function CreditMeter({ credits, min, max }: CreditMeterProps) {
       >
         {`${credits} créditos`}
       </meter>
-      <div aria-hidden className="grid gap-[2px] overflow-hidden rounded-full" style={{ gridTemplateColumns: `repeat(${cells}, minmax(0, 1fr))` }}>
+      <div
+        aria-hidden
+        className="grid gap-[2px] overflow-hidden rounded-full"
+        style={{ gridTemplateColumns: `repeat(${cells}, minmax(0, 1fr))` }}
+      >
         {Array.from({ length: cells }, (_, index) => {
           const filled = index < filledCells;
           const overflow = index >= limitCells;
@@ -54,7 +58,10 @@ export function CreditMeter({ credits, min, max }: CreditMeterProps) {
             >
               {/* Fills fade in with opacity only, so a change of credits never moves the layout. */}
               <span
-                className={cn('absolute inset-0 transition-opacity duration-150 ease-snap', overflow ? 'bg-danger' : 'bg-pen')}
+                className={cn(
+                  'absolute inset-0 transition-opacity duration-150 ease-snap',
+                  overflow ? 'bg-danger' : 'bg-pen',
+                )}
                 style={{ opacity: filled ? 1 : 0 }}
               />
               {index === minCell && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-ink" />}
@@ -62,14 +69,21 @@ export function CreditMeter({ credits, min, max }: CreditMeterProps) {
           );
         })}
       </div>
-      <div className="flex items-center justify-between gap-3 text-sm tabular-nums text-ink-muted">
+      <div className="flex items-center justify-between gap-3 text-footnote tabular-nums text-ink-muted">
         <span>mínimo {min}</span>
         <span className={cn('inline-flex items-center gap-1', above && 'font-medium text-danger')}>
           {above && <OctagonAlert aria-hidden className="size-3.5 shrink-0" />}
           máximo {max}
         </span>
       </div>
-      <p className={cn('flex items-start gap-1.5 text-sm', above ? 'text-danger' : 'text-ink-muted')} aria-live="polite">
+      <p
+        className={cn(
+          'flex items-start gap-1.5 text-sm',
+          above ? 'text-danger' : 'text-ink-muted',
+          status === 'within' && 'sr-only',
+        )}
+        aria-live="polite"
+      >
         {above && <OctagonAlert aria-hidden className="mt-0.5 size-4 shrink-0" />}
         {status === 'below' && <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />}
         <span>

@@ -9,7 +9,6 @@ Como usar:
 
 ## Quero implementar
 
-- **Planejamento polido:** passada de polimento no Planejamento com os componentes do projeto (pedido do dono em 2026-12-17), no mesmo cuidado de movimento da Visão geral v2.
 - **Repensar as outras telas na linguagem Caneta:** depois da Visão geral v2, Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
 - **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
 
@@ -162,3 +161,4 @@ Passos do dono:
 | 2026-12-17 | Entrar com o e-Campus: domínio do semestre e novidades, rota de sincronização sem estado, login, Atualizar, tela Semestre e privacidade. Ficam em andamento só os passos do dono e a decisão sobre `pf`/`mf` | #20, #21, #22 |
 | 2026-12-17 | Semestre no celular: sem transbordar a largura, nomes sem caixa alta, nota acima da situação | #23 |
 | 2026-12-17 | Contar como aprovada antes de o e-Campus efetivar (horas, progresso e CR na hora) | #24 |
+| 2026-12-18 | Planejamento com projeção de CR e controles de nota refinados, busca de curso e versão do currículo no upload e no e-Campus, controles compartilhados de busca, expansão e dicas | #27 |

@@ -14,12 +14,13 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { DetentSheet } from '@/components/DetentSheet';
 import { Button } from '@/components/ui/button';
-import { formatCr, formatHours, pluralize, toTitleCase } from '@/lib/format';
+import { formatCr, pluralize } from '@/lib/format';
 import { useBodyData } from '@/lib/body-data';
 import type { Analysis } from '@/lib/use-analysis';
 import { useFitsViewport } from '@/lib/use-fits-viewport';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
+import { GraduationPath } from './GraduationPath';
 import { CourseCatalog } from './CourseCatalog';
 import { MySemesterPanel, type ChosenCourse, type InProgressCourse } from './MySemesterPanel';
 import { buildCatalog, type CatalogItem } from './planning-catalog';
@@ -42,7 +43,7 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
   const desktop = useMediaQuery('(min-width: 1024px)');
   // The side panel is sticky only while it fits the window; a taller one scrolls with the page, so its bottom stays reachable.
   const asideRef = useRef<HTMLElement>(null);
-  const asideFits = useFitsViewport(asideRef, 48, desktop);
+  const asideFits = useFitsViewport(asideRef, 112, desktop);
   const summaryBarRef = useRef<HTMLButtonElement>(null);
   // Undo toasts still open when the board unmounts are dismissed, so an undo cannot fail silently.
   const undoToastIds = useRef<(string | number)[]>([]);
@@ -68,13 +69,25 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
     void savePlan(planKey, plan);
   }, [plan, planKey]);
 
-  const inProgressEntries = useMemo(() => transcript.entries.filter((e) => e.status === 'matriculado'), [transcript]);
+  const inProgressEntries = useMemo(
+    () => transcript.entries.filter((e) => e.status === 'matriculado'),
+    [transcript],
+  );
   const coursesByCode = useMemo(() => new Map(curriculum.courses.map((c) => [c.code, c])), [curriculum]);
-  const catalog = useMemo(() => buildCatalog(curriculum, transcript, countInProgress), [curriculum, transcript, countInProgress]);
-  const suggestions = useMemo(() => suggestNextTerm(curriculum, transcript, { countInProgress }), [curriculum, transcript, countInProgress]);
+  const catalog = useMemo(
+    () => buildCatalog(curriculum, transcript, countInProgress),
+    [curriculum, transcript, countInProgress],
+  );
+  const suggestions = useMemo(
+    () => suggestNextTerm(curriculum, transcript, { countInProgress }),
+    [curriculum, transcript, countInProgress],
+  );
   const suggested = useMemo(() => new Set(suggestions.map((s) => s.code)), [suggestions]);
   const released = useMemo(() => {
-    const done = new Set([...completedCodes(transcript), ...(countInProgress ? inProgressCodes(transcript) : [])]);
+    const done = new Set([
+      ...completedCodes(transcript),
+      ...(countInProgress ? inProgressCodes(transcript) : []),
+    ]);
     return (code: string) => missingPrerequisites(curriculum, done, code).length === 0;
   }, [curriculum, transcript, countInProgress]);
 
@@ -152,20 +165,10 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
   const summary = `${pluralize(chosen.length, 'disciplina', 'disciplinas')}, ${pluralize(credits, 'crédito', 'créditos')}`;
 
   return (
-    <div className="grid gap-12">
-      <div className="grid gap-6 pb-2 md:grid-cols-2 md:items-end">
-        <div>
-          <p className="max-w-[40ch] text-ink-muted">Monte o próximo semestre e veja o CR mudar enquanto escolhe.</p>
-        </div>
-        <div className="md:text-right">
-          <p className="text-sm text-ink-muted">{projectedTerm ? `${formatTerm(projectedTerm)}, CR projetado` : 'CR projetado'}</p>
-          <p className="heading-ink mt-1 text-stat leading-none tabular-nums text-pen-ink">{formatCr(projected)}</p>
-          <p className="mt-2 text-sm text-ink-muted tabular-nums">hoje {formatCr(analysis.cr)}</p>
-        </div>
-      </div>
-
-      <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+    <div className="grid min-w-0 gap-8">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
         <CourseCatalog
+          term={projectedTerm ? formatTerm(projectedTerm) : null}
           items={catalog}
           suggested={suggested}
           selected={selected}
@@ -179,11 +182,11 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
             ref={asideRef}
             aria-labelledby="meu-semestre"
             className={cn(
-              'grid content-start gap-5 rounded-card bg-surface p-5',
-              asideFits && 'lg:sticky lg:top-6',
+              'grid min-w-0 content-start gap-4 rounded-card bg-surface p-5',
+              asideFits && 'lg:sticky lg:top-[calc(var(--app-header-height)+1rem)]',
             )}
           >
-            <h2 id="meu-semestre" className="text-xl">
+            <h2 id="meu-semestre" className="text-title2">
               Meu semestre
             </h2>
             {panel}
@@ -191,36 +194,7 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
         )}
       </div>
 
-      <section aria-labelledby="caminho" className="grid gap-3">
-        <h2 id="caminho" className="text-2xl">
-          Caminho até a formatura
-        </h2>
-        {analysis.forecast.terms.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhuma obrigatória pendente além das que estão em curso.</p>
-        ) : (
-          <ol className="grid gap-3 border-l-2 border-ink pl-4">
-            {analysis.forecast.terms.map((term) => (
-              <li key={term.term}>
-                <p className="font-medium">
-                  {formatTerm(term.term)}{' '}
-                  <span className="text-sm font-normal text-muted-foreground">{pluralize(term.credits, 'crédito', 'créditos')}</span>
-                </p>
-                <p className="text-sm text-muted-foreground">{term.courses.map((c) => toTitleCase(c.name)).join(', ')}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-        {analysis.forecast.unschedulable.length > 0 && (
-          <p className="text-sm text-danger">
-            Não conseguimos encaixar {analysis.forecast.unschedulable.join(', ')}: os pré-requisitos não aparecem no currículo.
-          </p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          Fora das obrigatórias ainda faltam {formatHours(analysis.forecast.pendingHours.optativa)} de optativas,{' '}
-          {formatHours(analysis.forecast.pendingHours.eletiva)} de eletivas, {formatHours(analysis.forecast.pendingHours.aacc)} de
-          atividades complementares e {formatHours(analysis.forecast.pendingHours.extensao)} de extensão.
-        </p>
-      </section>
+      <GraduationPath forecast={analysis.forecast} />
 
       {!desktop && (
         <>
@@ -234,8 +208,14 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
             className="glass semester-bar fixed right-[max(0.75rem,env(safe-area-inset-right))] left-[max(0.75rem,env(safe-area-inset-left))] bottom-[calc(var(--tab-bar-space)+0.5rem+env(safe-area-inset-bottom))] z-30 flex h-12 items-center justify-between gap-3 rounded-full px-5 text-left text-sm"
           >
             <span className="semester-bar-summary min-w-0 flex-1 tabular-nums">
-              <span className="semester-bar-full truncate">{summary}, CR projetado</span>
-              <span className="semester-bar-projected shrink-0 font-semibold text-pen-ink">{formatCr(projected)}</span>
+              <span className="semester-bar-full truncate">
+                {summary}
+                <span className="max-sm:hidden">, CR projetado</span>
+              </span>
+              <span className="semester-bar-projected shrink-0 font-semibold text-pen-ink">
+                <span className="font-normal text-ink sm:hidden">CR projetado </span>
+                {formatCr(projected)}
+              </span>
               <span className="semester-bar-compact">
                 <span className="semester-bar-compact-line">
                   <span className="semester-bar-compact-count shrink-0">{chosen.length} disc.</span>
@@ -248,7 +228,10 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-1 font-medium text-ink">
-              <span className="semester-bar-cta-label">Ver</span>
+              <span className="semester-bar-cta-label">
+                <span className="max-[375px]:hidden">Meu semestre</span>
+                <span className="min-[375px]:hidden">Ver</span>
+              </span>
               <ChevronUp aria-hidden className="size-4" />
             </span>
           </button>
@@ -257,7 +240,7 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
             open={sheetOpen}
             onOpenChange={setSheetOpen}
             title="Meu semestre"
-            description={`${summary}, máximo ${maxCredits}`}
+            description={pluralize(chosen.length, 'disciplina escolhida', 'disciplinas escolhidas')}
             initialDetent="medium"
             returnFocusRef={summaryBarRef}
             headerAction={

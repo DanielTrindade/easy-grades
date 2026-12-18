@@ -10,6 +10,14 @@ function setup(value = 7.5) {
 }
 
 describe('GradeInput', () => {
+  it.each([0, 10])('disables only the step beyond the limit at %i', (value) => {
+    setup(value);
+    const decrease = screen.getByRole('button', { name: /Diminuir/ });
+    const increase = screen.getByRole('button', { name: /Aumentar/ });
+    expect(value === 0 ? decrease : increase).toBeDisabled();
+    expect(value === 0 ? increase : decrease).toBeEnabled();
+  });
+
   it('shows the grade with a comma and opens a decimal keypad', () => {
     const { input } = setup(7.5);
     expect(input).toHaveValue('7,5');

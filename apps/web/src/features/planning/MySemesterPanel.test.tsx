@@ -30,6 +30,19 @@ function renderPanel(overrides: Partial<MySemesterPanelProps> = {}) {
 }
 
 describe('MySemesterPanel', () => {
+  it.each([
+    [7.7684, '+0,011'],
+    [7.7496, '−0,007'],
+  ] as const)('compares projected CR %s to the current CR at the displayed precision', (projected, difference) => {
+    renderPanel({ currentCr: 7.7571, projected });
+    expect(screen.getByText(difference)).toBeInTheDocument();
+  });
+
+  it.each([null, 7.7001])('omits the difference for an absent or unchanged current CR (%s)', (currentCr) => {
+    renderPanel({ currentCr });
+    expect(screen.queryByText(/^[+−]\d/)).not.toBeInTheDocument();
+  });
+
   it('names each Remover button after its discipline', () => {
     renderPanel();
     expect(screen.getByRole('button', { name: 'Remover Programação para Web II do semestre' })).toBeInTheDocument();

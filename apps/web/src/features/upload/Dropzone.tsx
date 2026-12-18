@@ -48,7 +48,7 @@ export function Dropzone({ id, label, documentName, file, onFile, disabled }: Dr
         ) : (
           <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />
         )}
-        <span className="grid gap-1">
+        <span className="grid min-w-0 gap-1 wrap-anywhere">
           <span className="font-medium">{label}</span>
           <span className="text-sm text-muted-foreground">
             {file ? file.name : `Arraste o PDF "${documentName}" para cá ou clique para escolher.`}
