@@ -15,19 +15,35 @@ function Harness() {
 }
 
 describe('SegmentedControl', () => {
-  it('is a capsule radiogroup with the checked segment raised on the surface', () => {
+  it('is a capsule radiogroup with one raised indicator under the checked segment', () => {
     render(<Harness />);
     const group = screen.getByRole('radiogroup', { name: 'Agrupar por' });
     expect(group).toHaveClass('rounded-full');
     const checked = screen.getByRole('radio', { name: 'Por período' });
     expect(checked).toHaveAttribute('aria-checked', 'true');
-    expect(checked).toHaveClass('rounded-full', 'aria-checked:bg-surface', 'min-h-11');
+    expect(checked).toHaveClass('rounded-full', 'min-h-11');
+    const indicator = group.querySelector('[data-slot="segment-indicator"]');
+    expect(indicator).toHaveClass('bg-surface', 'ring-1', 'ring-field');
+    expect(indicator).toHaveStyle({ transform: 'translateX(0%)' });
   });
 
-  it('gives the checked segment a field edge, 3:1 against the muted track', () => {
+  it('slides the indicator to the segment that gets checked', async () => {
+    const user = userEvent.setup();
     render(<Harness />);
-    const checked = screen.getByRole('radio', { name: 'Por período' });
-    expect(checked).toHaveClass('aria-checked:ring-1', 'aria-checked:ring-field');
+    await user.click(screen.getByRole('radio', { name: 'Por categoria' }));
+    const indicator = screen.getByRole('radiogroup').querySelector('[data-slot="segment-indicator"]');
+    expect(indicator).toHaveStyle({ transform: 'translateX(100%)' });
+  });
+
+  it('moves the indicator at once when the arrow keys change the segment', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const indicator = screen.getByRole('radiogroup').querySelector('[data-slot="segment-indicator"]');
+    await user.click(screen.getByRole('radio', { name: 'Por categoria' }));
+    expect(indicator).not.toHaveAttribute('data-instant');
+    await user.keyboard('{ArrowLeft}');
+    expect(indicator).toHaveAttribute('data-instant');
+    expect(indicator).toHaveStyle({ transform: 'translateX(0%)' });
   });
 
   it('keeps one tab stop and moves with the arrow keys', async () => {

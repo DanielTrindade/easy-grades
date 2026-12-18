@@ -167,6 +167,8 @@
 
 /* Palette: graphite neutrals and one accent, pen blue. Approval has its own quiet green so the accent never means "approved". */
 :root {
+  /* Native scrollbars and form controls follow the theme too. */
+  color-scheme: light dark;
   --canvas: #f4f4f2;
   --surface: #ffffff;
   --ink: #18191c;
@@ -364,6 +366,11 @@
   mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
 }
 
+/* Hatching marks hours that are on the way: registered activities and the current term. */
+.band-hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--band-pending) 0 4px, transparent 4px 8px);
+}
+
 /* MarkerBand: a surface with a grid of hairlines and a border. The fills are child spans in .marker-fills. */
 .marker-band {
   background-color: var(--surface);
@@ -383,6 +390,57 @@
 }
 .marker-band[data-reveal] .marker-fills {
   animation: marker-in 700ms var(--ease-snap) both;
+}
+
+/* SegmentedControl: the raised pill follows the checked segment with the same spring as the tab bar pill. */
+.segment-indicator {
+  transition: transform 430ms var(--ease-spring-snappy);
+}
+.segment-indicator[data-instant] {
+  transition: none;
+}
+
+/* Overview: the path columns rise once, with the progress band, on the first visit of a dataset; 40ms apart. They
+   start from a visible height, never from nothing. */
+@keyframes path-rise {
+  from {
+    transform: scaleY(0.4);
+    opacity: 0;
+  }
+}
+@keyframes overview-fade {
+  from {
+    opacity: 0;
+  }
+}
+.path-bar {
+  transform-origin: bottom;
+}
+[data-reveal] .path-bar {
+  animation: path-rise 450ms var(--ease-snap) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* CR target: a short blur masks the swap between two answers, so it reads as one sentence changing. */
+@keyframes answer-swap {
+  from {
+    opacity: 0.4;
+    filter: blur(2px);
+  }
+}
+.answer-swap {
+  animation: answer-swap 160ms var(--ease-snap) both;
+}
+
+/* Reference disclosures: the content settles in when opened; closing is instant. */
+@keyframes disclose {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+details[open] > .disclosure-body {
+  animation: disclose 200ms var(--ease-snap) both;
 }
 
 /* Flowchart: column-staggered entrance (40ms per column). */
@@ -565,6 +623,16 @@ body {
   }
   .marker-band[data-reveal] .marker-fills {
     animation: none;
+  }
+  .segment-indicator {
+    transition: none;
+  }
+  [data-reveal] .path-bar {
+    animation: overview-fade 150ms var(--ease-snap) both;
+  }
+  .answer-swap,
+  details[open] > .disclosure-body {
+    animation: overview-fade 150ms var(--ease-snap) both;
   }
   .course-node {
     animation: node-fade 150ms var(--ease-snap) both;

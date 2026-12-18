@@ -9,12 +9,37 @@ Como usar:
 
 ## Quero implementar
 
-- **Repensar as outras telas na linguagem Caneta:** Visão geral, gráficos e projeções primeiro; depois Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
+- **Planejamento polido:** passada de polimento no Planejamento com os componentes do projeto (pedido do dono em 2026-12-17), no mesmo cuidado de movimento da Visão geral v2.
+- **Repensar as outras telas na linguagem Caneta:** depois da Visão geral v2, Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
 - **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
 
 - **Limite por IP com IPv6:** o `login-guard` usa o endereço inteiro, então um cliente IPv6 pode trocar de endereço dentro do próprio /64 para escapar do limite. Agrupar IPv6 por /64.
 
 ## Em andamento
+
+### Visão geral v2 (iniciado em 2026-12-17)
+
+Crítica com o impeccable (`apps/web/.impeccable/critique/`): 24/40. A tela respondia "quanto já fiz" quando o aluno quer "quando me formo e o que me segura", tinha 6 telas no celular e números que se contradiziam. Decisões do dono: o destaque é a formatura; serve aos dois momentos, com o celular curto; a tabela oficial e o formulário de AACC ficam recolhidos.
+
+Mockup: `docs/mockups/visao-geral.html` (celular escuro e claro, desktop).
+
+Briefing:
+- **Veredito** no topo, em frase: "Dá para se formar em <período>", o que falta para isso (disciplinas nomeadas e horas de eletiva, extensão e AACC) e a data no ritmo de hoje, com o ideal e o máximo. A MarkerBand fica como apoio, com "aprovando o semestre: X%" e um chip com o resumo do Semestre ("3 de 4 encaminhadas, 1 na final").
+- **Caminho até a formatura**: uma coluna por período, do ingresso ao que vem depois do ideal; aprovadas cheias, reprovação marcada, o atual hachurado, o período da formatura possível tracejado com bandeira e o ritmo de hoje em contorno. Substitui linha do tempo, ritmo e o gráfico de horas.
+- **O que falta**: uma lista só, por categoria, com o que falta, as disciplinas nomeadas e o link para o fluxograma; AACC com "Registrar atividade" abrindo uma sheet. A ação principal (accent) é "Montar o próximo semestre".
+- **CR como meta**: valor do e-Campus, segmented 7,5 / 8,0 / 8,5 e a média necessária nas que faltam (ou "não dá mais", com o máximo); as premissas ditas; o CR acumulado por período num gráfico de linha legível em 390 px.
+- **Notas**: uma frase-resposta, o histograma por faixa e as reprovações enquadradas como recuperação.
+- **Referência**, recolhida: tabela oficial e ENADE.
+- Desktop: duas colunas, trajetória à esquerda (veredito, caminho, o que falta) e CR, notas e referência à direita.
+- Movimento (pedido do dono: fluido e premium, nas regras do Emil): uma revelação por conjunto de dados (a barra varre e as colunas sobem de `scaleY(0.4)`, 40 ms entre elas, no máximo 10 passos); o indicador do `SegmentedControl` desliza com a mola rápida, menos quando a troca vem do teclado; a resposta da meta troca com blur de 2 px em 160 ms; os painéis de referência entram em 200 ms e fecham na hora; pressão 0,97 nos botões. Com movimento reduzido, só fades curtos.
+- Saíram de propósito: o CR das obrigatórias, a contagem de disciplinas aproveitadas e a métrica de atraso por disciplina, que só repetiam o que a tela já diz por outro caminho.
+
+Também corrigir os erros de dados da crítica: previsão e linha do tempo com uma definição só (F1, F3), meta de 75% considerando as horas em curso (F2), sem contar códigos genéricos como DO060 nas tentativas (F4) e sem o estudo sem fonte (F8).
+
+- [x] Aprovar o mockup (2026-12-17)
+- [x] Core: `graduationVerdict`, `termHours`, `crTarget`; meta de 75% contando as horas em curso; tentativas até a primeira aprovação
+- [x] Web: as seções novas, AACC em sheet, tabela oficial e ENADE recolhidas, gráficos com nome acessível, `SegmentedControl` com indicador deslizante e o movimento de revelação
+
 
 ### Entrar com o e-Campus (iniciado em 2026-12-16)
 
@@ -117,7 +142,7 @@ Passos do dono:
   - logout ok.
 
   Não apareceu nos dados: disciplina já lançada no histórico (o ícone EF só foi visto no reconhecimento, em semestres anteriores) e avaliação cadastrada sem nota.
-- [ ] `X-Forwarded-For` conferido em 2026-12-17 com `DIAG_IP=true`: o Cloud Run acrescenta o IP real como último item e mantém o que o cliente mandou antes. Com `TRUST_PROXY=true` o servidor pegava o primeiro (forjável). Falta, nesta ordem: deploy de `parseTrustProxy` (que lê o `true` atual como 1 salto); depois `TRUST_PROXY=1`, `ECAMPUS_IP_LIMITS=true` e remover `DIAG_IP`.
+- [x] Limite de login por IP ligado em produção em 2026-12-17 (PR #25): o Cloud Run acrescenta o IP real como último item do `X-Forwarded-For`, e o servidor confia só nesse salto (`TRUST_PROXY=1`, `ECAMPUS_IP_LIMITS=true`, `DIAG_IP` removido).
 - [ ] Preencher o contato em `apps/web/src/lib/contact.ts`.
 
 ## Implementado

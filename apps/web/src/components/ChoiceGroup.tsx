@@ -14,13 +14,14 @@ interface ChoiceGroupProps<T extends string> {
   className?: string;
   /** Styling for each radio. Selection styles go on `aria-checked:` variants. */
   itemClassName?: string;
+  children?: ReactNode;
 }
 
 /**
  * Single-select radiogroup: one tab stop (the checked radio), arrow keys move and select, Home and End jump to the ends.
  * Styling is up to the caller, so the same behaviour serves the status chips and the segmented control.
  */
-export function ChoiceGroup<T extends string>({ label, items, value, onValueChange, className, itemClassName }: ChoiceGroupProps<T>) {
+export function ChoiceGroup<T extends string>({ label, items, value, onValueChange, className, itemClassName, children }: ChoiceGroupProps<T>) {
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
   const checkedIndex = items.findIndex((item) => item.value === value);
   const tabStop = checkedIndex === -1 ? 0 : checkedIndex;
@@ -57,6 +58,7 @@ export function ChoiceGroup<T extends string>({ label, items, value, onValueChan
 
   return (
     <div role="radiogroup" aria-label={label} className={className}>
+      {children}
       {items.map((item, index) => (
         <button
           key={item.value}

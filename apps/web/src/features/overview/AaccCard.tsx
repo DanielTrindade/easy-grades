@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +24,20 @@ interface AaccCardProps {
   loading: boolean;
   onAdd: (input: AaccInput) => void;
   onRemove: (id: string) => void;
+  embedded?: boolean;
+}
+
+// In a sheet the title already names it, so the card and its heading go.
+function AaccFrame({ embedded, children }: { embedded: boolean; children: ReactNode }) {
+  if (embedded) return <div className="grid min-w-0 gap-6">{children}</div>;
+  return (
+    <section aria-labelledby="atividades-complementares" className="grid min-w-0 scroll-mt-20 gap-2 rounded-card bg-surface p-5 md:scroll-mt-24">
+      <h2 id="atividades-complementares" className="text-title3">
+        Atividades complementares
+      </h2>
+      <div className="grid min-w-0 gap-6">{children}</div>
+    </section>
+  );
 }
 
 type FieldErrors = Partial<Record<'description' | 'hours', string>>;
@@ -37,6 +51,7 @@ export function AaccCard({
   loading,
   onAdd,
   onRemove,
+  embedded = false,
 }: AaccCardProps) {
   const [description, setDescription] = useState('');
   const [hours, setHours] = useState('');
@@ -68,11 +83,8 @@ export function AaccCard({
   }
 
   return (
-    <section aria-labelledby="atividades-complementares" className="grid min-w-0 scroll-mt-20 gap-6 rounded-card bg-surface p-5 md:scroll-mt-24">
+    <AaccFrame embedded={embedded}>
       <div className="grid gap-2">
-        <h2 id="atividades-complementares" className="text-title3">
-          Atividades complementares
-        </h2>
         <p className="max-w-[60ch] text-sm text-muted-foreground">
           Registre as atividades que você já fez e ainda não aparecem no histórico. Elas ficam só neste navegador.
         </p>
@@ -188,6 +200,6 @@ export function AaccCard({
           ))}
         </ul>
       )}
-    </section>
+    </AaccFrame>
   );
 }

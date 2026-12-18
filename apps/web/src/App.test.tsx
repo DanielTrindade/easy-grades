@@ -45,18 +45,20 @@ describe('App', () => {
   it('opens the dashboard with the stored dataset', async () => {
     await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 })).toBeInTheDocument();
-    expect(screen.getByText('7,757')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Dá para se formar em 2027/1.' }, { timeout: 10000 })).toBeInTheDocument();
+    expect(screen.getAllByText('7,757').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('[reveal] plays the marker reveal once per dataset, not again after navigating back', async () => {
     await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
-    await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
+    await screen.findByRole('heading', { level: 2, name: 'Dá para se formar em 2027/1.' }, { timeout: 10000 });
     const band = document.querySelector('.marker-band');
     expect(band).toHaveAttribute('data-reveal');
     fireEvent.animationEnd(band!);
+    // The reveal is marked done a moment after the band's sweep, once the overview bars have risen too.
+    await waitFor(() => expect(document.querySelector('.marker-band')).not.toHaveAttribute('data-reveal'), { timeout: 2000 });
 
     await act(async () => {
       window.location.hash = '/disciplinas';
@@ -74,7 +76,7 @@ describe('App', () => {
     const user = userEvent.setup({ delay: null });
     await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     render(<App />);
-    await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
+    await screen.findByRole('heading', { level: 2, name: 'Dá para se formar em 2027/1.' }, { timeout: 10000 });
 
     await user.click(screen.getByRole('button', { name: 'Mais opções' }));
     await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Limpar dados' }));
@@ -90,7 +92,7 @@ describe('App', () => {
     await saveDataset({ curriculum: sampleCurriculum, transcript: sampleTranscript, semester: null }, { source: 'pdf', profileCourse: null, previous: null });
     await saveAaccActivities([{ id: 'a1', description: 'Monitoria de cálculo', hours: 20, type: 'monitoria' }]);
     render(<App />);
-    await screen.findByRole('heading', { level: 2, name: '64,69%' }, { timeout: 10000 });
+    await screen.findByRole('heading', { level: 2, name: 'Dá para se formar em 2027/1.' }, { timeout: 10000 });
 
     await user.click(screen.getByRole('button', { name: 'Mais opções' }));
     await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Limpar dados' }));

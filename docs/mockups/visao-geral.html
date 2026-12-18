@@ -1,0 +1,264 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Visão geral v2 (Caneta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@87.5..112.5,500..800&display=swap" rel="stylesheet">
+<style>
+.light{--canvas:#f4f4f2;--surface:#fff;--ink:#18191c;--muted:#5d6068;--hair:#e2e2de;--field:#7f848c;--pen:#2a5bd7;--pen-ink:#2350c2;--tint:#e3eafb;--ok:#2a7348;--ok-tint:#e2efe6;--danger:#c23b3b;--warn:#8f5600;--warn-tint:#fbefd9;--track:#ecece8;--glass:color-mix(in oklab,var(--surface) 84%,transparent);--spec:rgb(255 255 255/.7);--gshadow:0 8px 24px rgb(24 25 28/.12);--pen-foreground:#fff;color-scheme:light}
+.dark{--canvas:#0e0f11;--surface:#1b1c1f;--ink:#ecedee;--muted:#9a9ca3;--hair:#2a2c30;--field:#6e727b;--pen:#6f9bff;--pen-ink:#8fb0ff;--tint:#1c2a4d;--ok:#7fc79a;--ok-tint:#1c3326;--danger:#f07070;--warn:#f0b35b;--warn-tint:#3a2b12;--track:#26282c;--glass:color-mix(in oklab,var(--surface) 90%,transparent);--spec:rgb(255 255 255/.14);--gshadow:0 8px 24px rgb(0 0 0/.45);--pen-foreground:#0e0f11;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2b2d31;font:17px/22px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;padding:24px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.cap{font:600 13px/18px system-ui;color:#fff;margin-bottom:8px;max-width:390px}
+.cap span{display:block;font-weight:400;color:#c9cbd0}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hi{font-family:"Mona Sans",sans-serif;font-weight:750;font-stretch:106%;letter-spacing:-.015em}
+::selection{background:color-mix(in oklab,var(--pen) 30%,transparent)}
+
+/* frames */
+.phone{width:390px;height:844px;overflow:hidden;position:relative;background:var(--canvas);color:var(--ink);border-radius:44px;box-shadow:0 0 0 10px #111,0 20px 50px rgb(0 0 0/.35)}
+.phone .scroll{position:absolute;inset:0;padding:54px 16px 120px}
+.desk{width:1180px;background:var(--canvas);color:var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgb(0 0 0/.35)}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(1.7);border:1px solid var(--spec);box-shadow:inset 0 1px 0 var(--spec),var(--gshadow)}
+.more{position:absolute;top:12px;right:16px;width:44px;height:44px;border-radius:999px;display:grid;place-items:center;z-index:3}
+.tabbar{position:absolute;left:12px;right:12px;bottom:22px;height:58px;border-radius:999px;padding:4px;z-index:3}
+.tabbar ul{display:grid;grid-template-columns:repeat(5,1fr);height:100%;position:relative}
+.pill{position:absolute;top:4px;bottom:4px;left:calc(4px + (100% - 8px)/5);width:calc((100% - 8px)/5);border-radius:999px;background:var(--tint)}
+.tabbar li{list-style:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:13px;font-weight:500;color:var(--muted);position:relative;white-space:nowrap}
+.tabbar li.on{color:var(--pen-ink);font-weight:600}
+.tabbar svg{width:20px;height:20px}
+.dhead{display:flex;align-items:center;gap:24px;height:61px;padding:0 40px;border-bottom:1px solid var(--hair)}
+.brand{display:flex;align-items:center;gap:8px;font:750 18px/1 "Mona Sans";font-stretch:106%}
+.brand i{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#4677ee,#1f47b4)}
+.seg{display:flex;background:var(--track);border-radius:999px;padding:3px}
+.seg span{padding:8px 16px;font-size:14px;line-height:18px;border-radius:999px;color:var(--muted)}
+.seg .on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.dhead .acts{margin-left:auto;display:flex;gap:18px;font-size:14px;font-weight:600}
+
+/* page */
+.ctx{font-size:13px;line-height:18px;color:var(--muted);padding:0 4px}
+h1{font:750 34px/41px "Mona Sans";font-stretch:106%;letter-spacing:-.015em;padding:0 4px 4px}
+.card{background:var(--surface);border-radius:20px;padding:20px;margin-top:16px}
+h2{font:750 20px/25px "Mona Sans";font-stretch:106%;letter-spacing:-.01em}
+.sub{font-size:15px;line-height:20px;color:var(--muted);margin-top:4px;text-wrap:pretty}
+.f{font-size:13px;line-height:18px;color:var(--muted);text-wrap:pretty}
+
+/* verdict */
+.verdict h2{font-size:28px;line-height:33px;letter-spacing:-.02em;text-wrap:balance}
+.verdict .need{font-size:15px;line-height:21px;margin-top:8px;text-wrap:pretty}
+.verdict .pace{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:21px;margin-top:10px;color:var(--muted)}
+.verdict .pace svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--warn)}
+.band{position:relative;height:14px;border-radius:7px;margin-top:18px;overflow:hidden;
+  background-color:var(--track);background-image:linear-gradient(var(--hair) 1px,transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px);background-size:8px 8px}
+.band .done{position:absolute;inset:0 auto 0 0;width:64.69%;background:var(--pen);border-radius:7px 0 0 7px;animation:sweep 700ms cubic-bezier(.23,1,.32,1) both}
+.band .now{position:absolute;top:0;bottom:0;left:64.69%;width:13.13%;background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--pen) 55%,var(--track)) 0 3px,transparent 3px 6px)}
+.band .tick{position:absolute;top:-3px;bottom:-3px;left:75%;width:2px;background:var(--ink);opacity:.55}
+@keyframes sweep{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.band .done{animation:fade 150ms ease-out both}@keyframes fade{from{opacity:0}}}
+.bandkey{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;line-height:18px;color:var(--muted)}
+.bandkey b{font:750 17px/22px "Mona Sans";font-stretch:106%;color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--tint);color:var(--pen-ink);font-size:14px;font-weight:600;margin-top:14px}
+.chip svg{width:15px;height:15px}
+
+/* path */
+.path{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;align-items:end;height:150px;margin-top:18px;position:relative}
+.col{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;position:relative}
+.bar{border-radius:6px 6px 3px 3px;background:var(--pen)}
+.bar.fail{box-shadow:inset 0 3px 0 var(--danger)}
+.bar.now{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--pen) 60%,var(--surface)) 0 3px,var(--surface) 3px 6px);box-shadow:inset 0 0 0 1.5px var(--pen)}
+.bar.plan{background:transparent;box-shadow:inset 0 0 0 1.5px var(--pen);border-style:dashed}
+.bar.plan{background:repeating-linear-gradient(90deg,var(--tint) 0 100%)}
+.bar.pace{background:transparent;box-shadow:inset 0 0 0 1.5px var(--field);opacity:.7}
+.bar.gap{background:transparent;box-shadow:inset 0 0 0 1px var(--hair)}
+.col .v{font-size:11px;line-height:14px;text-align:center;color:var(--muted);margin-bottom:3px}
+.flag{display:flex;justify-content:center;margin-bottom:1px}
+.flag svg{width:15px;height:15px;color:var(--pen-ink)}
+.axis{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:6px;font-size:11px;line-height:14px;color:var(--muted);text-align:center}
+.axis b{display:block;font-weight:600;color:var(--ink)}
+.axis .ideal{color:var(--pen-ink)}
+.idealline{position:absolute;top:0;bottom:0;left:calc((100% - 32px)/9*8 + 30px);width:0;border-left:1.5px dashed var(--field)}
+.idealline span{position:absolute;top:-2px;left:4px;font-size:11px;line-height:14px;color:var(--muted);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;line-height:16px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* left groups */
+.gh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;line-height:18px;padding:0 16px;margin:24px 0 6px}
+.gh b{font-weight:600}
+.gh span{color:var(--muted)}
+.group{background:var(--surface);border-radius:16px;padding-left:16px}
+.li{display:flex;align-items:center;gap:12px;min-height:44px;padding:11px 16px 11px 0}
+.li+.li{border-top:1px solid var(--hair)}
+.li .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--track);color:var(--muted)}
+.li .ic svg{width:17px;height:17px}
+.li .ic.ok{background:var(--ok-tint);color:var(--ok)}
+.grow{flex:1;min-width:0}
+.t{font-size:16px;line-height:21px;font-weight:600}
+.val{text-align:right;font-size:13px;line-height:18px;color:var(--muted);white-space:nowrap}
+.val b{display:block;font:750 16px/20px "Mona Sans";font-stretch:106%;color:var(--ink)}
+.mini{height:4px;border-radius:2px;background:var(--track);margin-top:6px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--pen);border-radius:2px}
+.chev{width:16px;height:16px;color:var(--muted);flex:none}
+.link{color:var(--pen-ink);font-weight:600}
+.accent{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:999px;background:var(--pen);color:var(--pen-foreground);font-size:17px;font-weight:600;margin-top:16px;transition:transform 160ms ease-out}
+.accent:active{transform:scale(.97)}
+.accent svg{width:18px;height:18px}
+
+/* CR */
+.crhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px}
+.crbig{font:750 40px/40px "Mona Sans";font-stretch:106%;letter-spacing:-.02em}
+.seg2{display:flex;background:var(--track);border-radius:999px;padding:3px;margin-top:16px}
+.seg2 button{flex:1;border:0;background:none;font:inherit;font-size:15px;line-height:20px;padding:9px 0;border-radius:999px;color:var(--muted);cursor:pointer;transition:color 150ms ease}
+.seg2 button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.14)}
+.answer{font-size:17px;line-height:23px;margin-top:14px;text-wrap:pretty;transition:filter 160ms ease,opacity 160ms ease}
+.answer.swap{filter:blur(2px);opacity:.5}
+.answer b{font:750 20px/23px "Mona Sans";font-stretch:106%}
+.answer.no b{color:var(--warn)}
+.spark{margin-top:16px}
+.spark text{font-size:11px;fill:var(--muted);stroke:none;font-family:system-ui}
+.spark .lbl{fill:var(--ink);font-weight:600}
+
+/* notas */
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:end;height:84px;margin-top:16px}
+.strip div{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.strip i{display:block;border-radius:5px 5px 2px 2px;background:color-mix(in oklab,var(--pen) 70%,var(--surface))}
+.strip i.top{background:var(--pen)}
+.strip span{font-size:11px;line-height:14px;color:var(--muted);text-align:center;margin-bottom:3px}
+.stripx{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;font-size:11px;line-height:14px;color:var(--muted);text-align:center}
+.rec{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding-top:14px;border-top:1px solid var(--hair);font-size:15px;line-height:20px}
+.rec svg{width:18px;height:18px;flex:none;color:var(--ok);margin-top:1px}
+
+/* desktop grid */
+.dmain{padding:28px 40px 40px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 24px;align-items:start}
+.dmain>header{grid-column:1/-1}
+</style></head><body>
+
+<template id="page">
+  <div class="ctx">Engenharia de Software, currículo 2025/2 · atualizado hoje, 14:32</div>
+  <h1>Visão geral</h1>
+
+  <section class="card verdict" aria-labelledby="v-h">
+    <h2 id="v-h">Dá para se formar em 2027/1.</h2>
+    <p class="need">Além das 4 disciplinas deste semestre, faltam TCC e Projetos Práticos, 60&nbsp;h de eletiva, 140&nbsp;h de extensão e 210&nbsp;h de atividades complementares.</p>
+    <p class="pace"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="10"/></svg><span>No seu ritmo de hoje, a formatura fica para 2028/1, um período depois do ideal. O prazo máximo é 2029/2.</span></p>
+    <div class="band" role="img" aria-label="64,69% do curso concluído; com o semestre atual aprovado, 77,82%"><i class="done"></i><i class="now"></i><i class="tick"></i></div>
+    <div class="bandkey"><span><b>64,69%</b> concluído · 2.070 de 3.200&nbsp;h</span><span>aprovando o semestre: 77,82%</span></div>
+    <span class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Semestre: 3 de 4 encaminhadas, 1 na final</span>
+  </section>
+
+  <section class="card" aria-labelledby="p-h">
+    <h2 id="p-h">Caminho até a formatura</h2>
+    <p class="sub">Horas aprovadas em cada período, do ingresso ao fim.</p>
+    <div style="position:relative">
+      <div class="path" role="img" aria-label="Horas aprovadas por período: 690, 540, 720, 360, 300; 420 em curso em 2026/2; 500 previstas em 2027/1, a formatura possível; no ritmo de hoje, 2028/1.">
+        <div class="col"><span class="v">690</span><i class="bar" style="height:69%"></i></div>
+        <div class="col"><span class="v">540</span><i class="bar fail" style="height:54%"></i></div>
+        <div class="col"><span class="v">720</span><i class="bar" style="height:72%"></i></div>
+        <div class="col"><span class="v">360</span><i class="bar fail" style="height:36%"></i></div>
+        <div class="col"><span class="v">300</span><i class="bar" style="height:30%"></i></div>
+        <div class="col"><span class="v">420</span><i class="bar now" style="height:42%"></i></div>
+        <div class="col"><span class="flag" title="formatura possível"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></span><span class="v">500</span><i class="bar plan" style="height:50%"></i></div>
+        <div class="col"><i class="bar gap" style="height:8%"></i></div>
+        <div class="col"><i class="bar pace" style="height:30%"></i></div>
+      </div>
+    </div>
+    <div class="axis">
+      <span><b>1º</b>24/1</span><span><b>2º</b>24/2</span><span><b>3º</b>25/1</span><span><b>4º</b>25/2</span><span><b>5º</b>26/1</span><span><b>6º</b>26/2</span><span><b>7º</b>27/1</span><span class="ideal"><b>8º</b>ideal</span><span><b>9º</b>28/1</span>
+    </div>
+    <div class="legend"><span><i style="background:var(--pen)"></i>aprovadas</span><span><i style="background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--pen) 60%,var(--surface)) 0 2px,var(--surface) 2px 4px);box-shadow:inset 0 0 0 1px var(--pen)"></i>em curso</span><span><i style="background:var(--tint);box-shadow:inset 0 0 0 1px var(--pen)"></i>para se formar em 27/1</span><span><i style="box-shadow:inset 0 3px 0 var(--danger);background:var(--pen)"></i>teve reprovação</span><span><i style="box-shadow:inset 0 0 0 1px var(--field)"></i>no ritmo de hoje</span></div>
+  </section>
+
+  <div class="gh"><b>O que falta</b><span>1.130 h de 3.200</span></div>
+  <ul class="group" role="list">
+    <li class="li"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span><span class="grow"><span class="t">Obrigatórias</span><span class="f" style="display:block">Depois deste semestre: TCC e Projetos Práticos (150&nbsp;h cada). <span class="link">Ver no fluxograma</span></span><span class="mini"><i style="width:77%"></i></span></span><span class="val"><b>540&nbsp;h</b>a cursar</span></li>
+    <li class="li"><span class="ic"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></span><span class="grow"><span class="t">Extensão</span><span class="f" style="display:block">180&nbsp;h em curso; depois delas, faltam 140&nbsp;h.</span><span class="mini"><i style="width:0"></i></span></span><span class="val"><b>320&nbsp;h</b>a cursar</span></li>
+    <li class="li"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="grow"><span class="t">Atividades complementares</span><span class="f" style="display:block">Nenhuma registrada. <span class="link">Registrar atividade</span></span><span class="mini"><i style="width:0"></i></span></span><span class="val"><b>210&nbsp;h</b>a cumprir</span></li>
+    <li class="li"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg></span><span class="grow"><span class="t">Eletivas</span><span class="f" style="display:block">Uma disciplina de 60&nbsp;h fecha.</span><span class="mini"><i style="width:50%"></i></span></span><span class="val"><b>60&nbsp;h</b>a cursar</span></li>
+    <li class="li"><span class="ic ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="grow"><span class="t">Optativas</span><span class="f" style="display:block">Completas.</span></span><span class="val"><b>180&nbsp;h</b>de 180</span></li>
+  </ul>
+  <a class="accent"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Montar o próximo semestre</a>
+
+  <section class="card cr" data-rail aria-labelledby="c-h">
+    <h2 id="c-h">Coeficiente de rendimento</h2>
+    <div class="crhead"><span class="crbig">7,757</span><span class="f" style="text-align:right">valor do e-Campus<br>6 disciplinas por cursar</span></div>
+    <div class="seg2" role="group" aria-label="Meta de CR para a formatura"><button type="button" aria-pressed="false" data-t="7.5">Meta 7,5</button><button type="button" aria-pressed="true" data-t="8.0">8,0</button><button type="button" aria-pressed="false" data-t="8.5">8,5</button></div>
+    <p class="answer" aria-live="polite">Para se formar com 8,0, sua média nas que faltam precisa ser <b>9,1</b>.</p>
+    <p class="f" style="margin-top:6px">Com 5 em todas, o CR final fica em 7,229; com 10 em todas, 8,186.</p>
+    <svg class="spark" viewBox="0 0 320 96" width="100%" role="img" aria-label="CR acumulado por período: 8,089; 7,850; 7,826; 7,700; 7,757">
+      <line x1="8" y1="76" x2="312" y2="76" stroke="var(--hair)" stroke-width="1"/>
+      <polyline points="20,18 92,47 164,50 236,66 300,59" stroke="var(--pen)" stroke-width="2.5"/>
+      <g fill="var(--surface)" stroke="var(--pen)" stroke-width="2"><circle cx="20" cy="18" r="3.5"/><circle cx="92" cy="47" r="3.5"/><circle cx="164" cy="50" r="3.5"/><circle cx="236" cy="66" r="3.5"/><circle cx="300" cy="59" r="4.5" fill="var(--pen)"/></g>
+      <text x="20" y="92" text-anchor="middle">24/1</text><text x="92" y="92" text-anchor="middle">24/2</text><text x="164" y="92" text-anchor="middle">25/1</text><text x="236" y="92" text-anchor="middle">25/2</text><text x="300" y="92" text-anchor="middle">26/1</text>
+      <text class="lbl" x="300" y="46" text-anchor="middle">7,757</text><text x="20" y="10" text-anchor="start">8,089</text>
+    </svg>
+  </section>
+
+  <section class="card" data-rail aria-labelledby="n-h">
+    <h2 id="n-h">Notas</h2>
+    <p class="sub">Metade das suas 37 notas é 8,05 ou mais; 6 passam de 9.</p>
+    <div class="strip" role="img" aria-label="Notas por faixa: abaixo de 6, 4; de 6 a 7, 4; de 7 a 8, 10; de 8 a 9, 13; 9 ou mais, 6"><div><span>4</span><i style="height:30%"></i></div><div><span>4</span><i style="height:30%"></i></div><div><span>10</span><i style="height:77%"></i></div><div><span>13</span><i class="top" style="height:100%"></i></div><div><span>6</span><i style="height:46%"></i></div></div>
+    <div class="stripx"><span>&lt; 6</span><span>6–7</span><span>7–8</span><span>8–9</span><span>9+</span></div>
+    <p class="rec"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Duas reprovações, a última em 2025/2. Desde então você aprovou tudo e o CR do período subiu para 8,13.</span></p>
+  </section>
+
+  <div class="gh" data-rail><b>Referência</b></div>
+  <ul class="group" data-rail role="list">
+    <li class="li"><span class="grow t" style="font-weight:500">Tabela oficial de integralização</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></li>
+    <li class="li"><span class="grow t" style="font-weight:500">ENADE</span><span class="val">dispensado</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></li>
+  </ul>
+</template>
+
+<template id="chrome">
+  <div class="more glass"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div>
+  <nav class="tabbar glass"><ul><span class="pill"></span>
+    <li><svg viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Semestre</li>
+    <li class="on"><svg viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Visão geral</li>
+    <li><svg viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Fluxograma</li>
+    <li><svg viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Disciplinas</li>
+    <li><svg viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Planejar</li>
+  </ul></nav>
+</template>
+
+<div><div class="cap">Celular, escuro: abertura<span>O veredito responde "quando me formo" e o que falta para isso. A barra de progresso fica como apoio.</span></div><div class="phone dark" data-scroll="0"></div></div>
+<div><div class="cap">Celular, escuro: o que falta<span>Uma lista só, com as disciplinas nomeadas e a ação principal.</span></div><div class="phone dark" data-scroll="560"></div></div>
+<div><div class="cap">Celular, claro: CR como meta<span>Escolha a meta; a resposta diz a média necessária. Toque em 7,5 ou 8,5.</span></div><div class="phone light" data-scroll="1080"></div></div>
+<div><div class="cap">Celular, claro: notas e referência<span>Uma frase-resposta e reprovações com caminho adiante; tabela oficial e ENADE recolhidos.</span></div><div class="phone light" data-scroll="1560"></div></div>
+
+<div style="flex-basis:100%"></div>
+<div><div class="cap" style="max-width:none">Desktop, claro<span>Mesmo conteúdo em duas colunas: trajetória à esquerda, CR e notas à direita.</span></div>
+  <div class="desk light"><div class="dhead"><span class="brand"><i></i>Easy Grades</span><span class="seg"><span>Semestre</span><span class="on">Visão geral</span><span>Fluxograma</span><span>Disciplinas</span><span>Planejamento</span></span><span class="acts"><span>Atualizar</span><span>Novo upload</span><span style="color:var(--danger)">Limpar dados</span></span></div><div class="dmain" id="dmain"></div></div>
+</div>
+
+<script>
+const page = document.getElementById('page').content;
+const chrome = document.getElementById('chrome').content;
+for (const phone of document.querySelectorAll('.phone')) {
+  const scroll = document.createElement('div');
+  scroll.className = 'scroll';
+  scroll.appendChild(page.cloneNode(true));
+  scroll.style.top = `-${phone.dataset.scroll}px`;
+  phone.append(scroll, chrome.cloneNode(true));
+}
+// Desktop: split the same content into a trajectory column and a rail.
+const d = page.cloneNode(true);
+const main = document.getElementById('dmain');
+const head = document.createElement('header');
+head.append(d.querySelector('.ctx'), d.querySelector('h1'));
+const left = document.createElement('div');
+const right = document.createElement('div');
+const cards = [...d.children];
+for (const el of cards) {
+  (el.hasAttribute('data-rail') ? right : left).appendChild(el);
+}
+main.append(head, left, right);
+
+const answers = {
+  '7.5': 'Para se formar com 7,5, sua média nas que faltam precisa ser <b>6,5</b>.',
+  '8.0': 'Para se formar com 8,0, sua média nas que faltam precisa ser <b>9,1</b>.',
+  '8.5': '8,5 não dá mais: <b>8,186</b> é o máximo, com 10 em todas as que faltam.',
+};
+for (const card of document.querySelectorAll('.cr')) {
+  const answer = card.querySelector('.answer');
+  card.querySelectorAll('.seg2 button').forEach((b) => b.addEventListener('click', () => {
+    card.querySelectorAll('.seg2 button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    answer.classList.add('swap');
+    setTimeout(() => { answer.innerHTML = answers[b.dataset.t]; answer.classList.toggle('no', b.dataset.t === '8.5'); answer.classList.remove('swap'); }, 120);
+  }));
+}
+</script>
+</body></html>

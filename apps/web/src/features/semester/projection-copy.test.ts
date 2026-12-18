@@ -1,6 +1,6 @@
 import type { Evaluation, SemesterCourse } from '@easy-grades/core';
 import { describe, expect, it } from 'vitest';
-import { attendanceSummary, countedNoteText, courseOutlook, gradeSummary, riskRank } from './projection-copy';
+import { attendanceSummary, countedNoteText, courseOutlook, gradeSummary, riskRank, semesterSummary } from './projection-copy';
 
 const graded = (index: number, weight: number, grade: number): Evaluation => ({ index, weight, grade });
 const pending = (index: number, weight: number): Evaluation => ({ index, weight, grade: null });
@@ -68,6 +68,22 @@ describe('gradeSummary', () => {
 
   it('counts planned evaluations as pending', () => {
     expect(gradeSummary(course([graded(1, 1, 6.5), graded(2, 1, 7), pending(3, 2)]), [{ weight: 1 }]).text).toBe('precisa 8,9 nas que faltam');
+  });
+});
+
+describe('semesterSummary', () => {
+  it('says how the open courses are going, in one line', () => {
+    const courses = [
+      course([graded(1, 1, 9), graded(2, 1, 8.6)]),
+      course([graded(1, 1, 6.5), graded(2, 1, 7), pending(3, 2)]),
+      course([graded(1, 1, 4), graded(2, 1, 6)]),
+      course([]),
+      course([graded(1, 1, 9)], { posted: true }),
+    ];
+    expect(semesterSummary(courses, () => 60)).toEqual({ text: 'Semestre: 2 de 4 encaminhadas, 1 na final, 1 sem notas', tone: 'pen' });
+    expect(semesterSummary([course([graded(1, 1, 9)], { absences: 16 })], () => 60)).toEqual({ text: 'Semestre: 0 de 1 encaminhadas, 1 em risco', tone: 'danger' });
+    expect(semesterSummary([course([graded(1, 1, 9)])], () => 60)).toEqual({ text: 'Semestre: 1 de 1 encaminhadas', tone: 'ok' });
+    expect(semesterSummary([], () => 60)).toBeNull();
   });
 });
 
