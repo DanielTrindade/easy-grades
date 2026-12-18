@@ -3,6 +3,7 @@ import type { TermCr } from '@easy-grades/core';
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { formatCr } from '@/lib/format';
 import { crDomain, crTicks, projectionData } from './chart-utils';
 
 const config = {
@@ -19,9 +20,28 @@ export default function ProjectionChart({ history, projected, projectedTerm }: {
         <CartesianGrid vertical={false} />
         <XAxis dataKey="term" tickLine={false} axisLine={false} tickMargin={8} />
         <YAxis domain={domain} ticks={crTicks(domain)} tickLine={false} axisLine={false} width={32} />
-        <ChartTooltip content={<ChartTooltipContent className="min-w-44" />} />
+        <ChartTooltip
+          content={({ active, label, payload }) => (
+            <ChartTooltipContent
+              className="min-w-44"
+              active={active}
+              label={label}
+              payload={payload
+                .filter((item) => item.dataKey !== 'projected' || item.payload.cumulativeCr == null)
+                .map((item) => ({ ...item, value: formatCr(Number(item.value)) }))}
+            />
+          )}
+        />
         <Line dataKey="cumulativeCr" stroke="var(--color-cumulativeCr)" strokeWidth={3} dot={false} isAnimationActive={false} connectNulls={false} />
-        <Line dataKey="projected" stroke="var(--color-projected)" strokeWidth={3} strokeDasharray="6 5" dot={{ r: 4 }} isAnimationActive={false} connectNulls />
+        <Line
+          dataKey="projected"
+          stroke="var(--color-projected)"
+          strokeWidth={3}
+          strokeDasharray="6 5"
+          dot={{ r: 4, strokeDasharray: 'none', fill: 'var(--surface)' }}
+          isAnimationActive={false}
+          connectNulls
+        />
       </LineChart>
     </ChartContainer>
   );

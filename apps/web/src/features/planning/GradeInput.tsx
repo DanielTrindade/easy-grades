@@ -21,6 +21,7 @@ export function GradeInput({ id, courseName, value, onChange }: GradeInputProps)
   // null = not editing, so the field shows the grade from props.
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? formatGradeInput(value);
+  const stepBase = draft === null ? value : (parseGradeInput(draft) ?? value);
 
   function commit(text: string) {
     const parsed = parseGradeInput(text);
@@ -35,20 +36,20 @@ export function GradeInput({ id, courseName, value, onChange }: GradeInputProps)
       setDraft(null);
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      const base = parseGradeInput(shown) ?? value;
-      onChange(stepGrade(base, event.key === 'ArrowUp' ? 0.1 : -0.1));
+      onChange(stepGrade(stepBase, event.key === 'ArrowUp' ? 0.1 : -0.1));
       setDraft(null);
     }
   }
 
   return (
-    <div className="inline-flex h-11 shrink-0 items-stretch overflow-hidden rounded-full border border-field focus-within:ring-3 focus-within:ring-ring/50 md:h-[34px] md:pointer-coarse:h-11">
+    <div className="inline-flex h-11 shrink-0 items-stretch overflow-hidden rounded-full border border-hairline bg-surface focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 md:h-[34px] md:pointer-coarse:h-11">
       <Button
         type="button"
         variant="ghost"
         className="h-full w-11 rounded-none px-0 text-ink-muted md:w-8 md:pointer-coarse:w-11"
+        disabled={stepBase <= 0}
         aria-label={`Diminuir nota em ${courseName}`}
-        onClick={() => onChange(stepGrade(value, -0.1))}
+        onClick={() => onChange(stepGrade(stepBase, -0.1))}
       >
         <Minus aria-hidden />
       </Button>
@@ -57,18 +58,22 @@ export function GradeInput({ id, courseName, value, onChange }: GradeInputProps)
         inputMode="decimal"
         aria-label={`Nota esperada em ${courseName}`}
         value={shown}
-        onFocus={() => setDraft(formatGradeInput(value))}
+        onFocus={(event) => {
+          setDraft(formatGradeInput(value));
+          event.currentTarget.select();
+        }}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={(event) => commit(event.target.value)}
         onKeyDown={onKeyDown}
-        className="h-full w-12 rounded-none border-x border-y-0 border-hairline bg-transparent px-1 text-center text-base tabular-nums shadow-none focus-visible:ring-0 md:w-11 md:text-sm md:pointer-coarse:w-12 dark:bg-transparent"
+        className="h-full w-12 rounded-none border-x border-y-0 border-hairline bg-transparent px-1 text-center text-base font-semibold caret-pen tabular-nums shadow-none focus-visible:ring-0 md:w-11 md:text-sm md:pointer-coarse:w-12 md:pointer-coarse:text-base dark:bg-transparent"
       />
       <Button
         type="button"
         variant="ghost"
         className="h-full w-11 rounded-none px-0 text-ink-muted md:w-8 md:pointer-coarse:w-11"
+        disabled={stepBase >= 10}
         aria-label={`Aumentar nota em ${courseName}`}
-        onClick={() => onChange(stepGrade(value, 0.1))}
+        onClick={() => onChange(stepGrade(stepBase, 0.1))}
       >
         <Plus aria-hidden />
       </Button>

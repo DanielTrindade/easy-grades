@@ -113,6 +113,20 @@ describe('PlanningScreen', () => {
     }
   });
 
+  it('clears an empty search and returns focus without losing the selected filter', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderScreen();
+    const filter = screen.getByRole('radio', { name: /^Eletivas,/ });
+    await user.click(filter);
+    const search = screen.getByRole('searchbox', { name: 'Buscar por código ou nome' });
+    await user.type(search, 'zzz');
+    await user.click(screen.getByRole('button', { name: 'Limpar busca' }));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+    expect(filter).toBeChecked();
+    expect(within(catalog()).getByText('Programação para Web II')).toBeInTheDocument();
+  });
+
   // Extension courses are courses students must take to reach the required hours, so they are planned like the others.
   it('suggests a released extension course and lists it under Extensão', async () => {
     const user = userEvent.setup({ delay: null });
@@ -197,6 +211,7 @@ describe('PlanningScreen', () => {
 
     const item = screen.getByRole('textbox', { name: field }).closest('li')!;
     expect(within(item).getByText('Pré-requisito pendente')).toBeInTheDocument();
+    expect(within(item).getByText(/fora da projeção/)).toBeInTheDocument();
   });
 
   it('restores the previous selection when "Desfazer" follows "Usar sugestão"', async () => {
