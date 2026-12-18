@@ -177,34 +177,21 @@ function dragBounds(
   };
 }
 
-export function DetentSheet({
-  open,
-  onOpenChange,
-  title,
-  description,
-  detents: detentsProp,
-  initialDetent,
-  headerAction,
-  adaptiveForm = false,
-  desktopSize = 'compact',
-  children,
-  returnFocusRef,
-}: DetentSheetProps) {
-  const detents = orderedDetents(adaptiveForm ? ['large'] : detentsProp);
-  const desktop = useMediaQuery('(min-width: 768px)');
-  const compactHeader = desktop || adaptiveForm;
-  const contentSized = desktop || (detents.length === 1 && (adaptiveForm || detents[0] === 'medium'));
-  const largestDetent = desktop ? 'large' : detents[detents.length - 1]!;
-  const toggleable = detents.length > 1;
+interface SheetDragOptions {
+  desktop: boolean;
+  contentSized: boolean;
+  detents: readonly Detent[];
+  detent: Detent;
+  largestDetent: Detent;
+  setDetent: (value: Detent) => void;
+  onOpenChange: (open: boolean) => void;
+}
 
-  const [mobileDetent, setDetent] = useState<Detent>(() => initialDetentFor(detents, initialDetent));
-  const detent = desktop ? 'large' : mobileDetent;
+function useSheetDrag({ desktop, contentSized, detents, detent, largestDetent, setDetent, onOpenChange }: SheetDragOptions) {
   const [dragging, setDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const gestureRef = useRef<GestureState | null>(null);
   const suppressClickRef = useRef(false);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const previousOpenRef = useRef(false);
 
   const clearGesture = useCallback((gesture: GestureState | null) => {
     if (gesture?.captured) {
@@ -227,23 +214,6 @@ export function DetentSheet({
   }, [clearGesture]);
 
   const metrics = useViewportMetrics(cancelGesture);
-
-  useLayoutEffect(() => {
-    if (open && !previousOpenRef.current) {
-      const active = document.activeElement;
-      if (
-        active instanceof HTMLElement &&
-        !active.closest('[data-slot="sheet-content"]') &&
-        canRestoreFocus(active)
-      ) {
-        openerRef.current = active;
-      }
-      setDetent(initialDetentFor(detents, initialDetent));
-      cancelGesture();
-    }
-    if (!open) cancelGesture();
-    previousOpenRef.current = open;
-  }, [open, detents, initialDetent, cancelGesture]);
 
   useEffect(() => {
     return () => {
@@ -273,20 +243,6 @@ export function DetentSheet({
       window.removeEventListener('pointercancel', releaseOutsideHeader);
     };
   }, [cancelGesture]);
-
-  function handleOpenChange(next: boolean) {
-    if (!next) cancelGesture();
-    onOpenChange(next);
-  }
-
-  function handleCloseAutoFocus(event: Event) {
-    for (const candidate of [returnFocusRef?.current, openerRef.current]) {
-      if (!canRestoreFocus(candidate)) continue;
-      event.preventDefault();
-      candidate.focus();
-      if (document.activeElement === candidate) return;
-    }
-  }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (desktop) return;
@@ -404,8 +360,153 @@ export function DetentSheet({
     event.stopPropagation();
   }
 
+  return {
+    metrics,
+    dragging,
+    dragOffset,
+    cancelGesture,
+    handleClickCapture,
+    pointerHandlers: {
+      onPointerDown: handlePointerDown,
+      onPointerMove: handlePointerMove,
+      onPointerUp: handlePointerUp,
+      onPointerCancel: handlePointerCancel,
+      onLostPointerCapture: handleLostPointerCapture,
+    },
+  };
+}
+
+function useSheetLifecycle(
+  open: boolean,
+  returnFocusRef: DetentSheetProps['returnFocusRef'],
+  initial: Detent,
+  setDetent: (value: Detent) => void,
+  cancelGesture: () => void,
+) {
+  const openerRef = useRef<HTMLElement | null>(null);
+  const previousOpenRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (open && !previousOpenRef.current) {
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        !active.closest('[data-slot="sheet-content"]') &&
+        canRestoreFocus(active)
+      ) {
+        openerRef.current = active;
+      }
+      setDetent(initial);
+      cancelGesture();
+    }
+    if (!open) cancelGesture();
+    previousOpenRef.current = open;
+  }, [open, initial, setDetent, cancelGesture]);
+
+  return function handleCloseAutoFocus(event: Event) {
+    for (const candidate of [returnFocusRef?.current, openerRef.current]) {
+      if (!canRestoreFocus(candidate)) continue;
+      event.preventDefault();
+      candidate.focus();
+      if (document.activeElement === candidate) return;
+    }
+  };
+}
+
+interface SheetHeadingProps extends Pick<DetentSheetProps, 'title' | 'description' | 'headerAction'> {
+  desktop: boolean;
+  compactHeader: boolean;
+  toggleable: boolean;
+  atLargest: boolean;
+  toggleDetent: () => void;
+  handleClickCapture: (event: ReactMouseEvent<HTMLElement>) => void;
+}
+
+function SheetHeading({
+  desktop,
+  compactHeader,
+  toggleable,
+  atLargest,
+  toggleDetent,
+  handleClickCapture,
+  title,
+  description,
+  headerAction,
+}: SheetHeadingProps) {
+  return (
+    <>
+      {!desktop && (toggleable ? (
+        <button
+          type="button"
+          data-sheet-grabber
+          aria-label={atLargest ? 'Reduzir' : 'Expandir'}
+          onClick={toggleDetent}
+          onClickCapture={handleClickCapture}
+          className="mx-auto flex h-11 w-24 touch-none items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-ink-muted/40" />
+        </button>
+      ) : (
+        <span aria-hidden="true" className="mx-auto my-2 block h-1.5 w-10 rounded-full bg-ink-muted/40" />
+      ))}
+      <div className={compactHeader ? 'flex items-center justify-between gap-2' : 'mt-1 flex items-start justify-between gap-3'}>
+        <SheetHeader className="min-w-0 p-0 [overflow-wrap:anywhere]">
+          <SheetTitle className="text-title3">{title}</SheetTitle>
+          {description ? <SheetDescription>{description}</SheetDescription> : null}
+        </SheetHeader>
+        {headerAction ? <div className="shrink-0">{headerAction}</div> : compactHeader && (
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon" className="size-11 bg-muted text-ink-muted" aria-label="Fechar">
+              <X aria-hidden className="size-5" />
+            </Button>
+          </SheetClose>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function DetentSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  detents: detentsProp,
+  initialDetent,
+  headerAction,
+  adaptiveForm = false,
+  desktopSize = 'compact',
+  children,
+  returnFocusRef,
+}: DetentSheetProps) {
+  const detents = orderedDetents(adaptiveForm ? ['large'] : detentsProp);
+  const desktop = useMediaQuery('(min-width: 768px)');
+  const compactHeader = desktop || adaptiveForm;
+  const contentSized = desktop || (detents.length === 1 && (adaptiveForm || detents[0] === 'medium'));
+  const largestDetent = desktop ? 'large' : detents[detents.length - 1]!;
+  const toggleable = detents.length > 1;
+
+  const initial = initialDetentFor(detents, initialDetent);
+  const [mobileDetent, setDetent] = useState<Detent>(initial);
+  const detent = desktop ? 'large' : mobileDetent;
+  const { metrics, dragging, dragOffset, cancelGesture, handleClickCapture, pointerHandlers } = useSheetDrag({
+    desktop,
+    contentSized,
+    detents,
+    detent,
+    largestDetent,
+    setDetent,
+    onOpenChange,
+  });
+  const handleCloseAutoFocus = useSheetLifecycle(open, returnFocusRef, initial, setDetent, cancelGesture);
+
+  function handleOpenChange(next: boolean) {
+    if (!next) cancelGesture();
+    onOpenChange(next);
+  }
+
   function toggleDetent() {
-    setDragOffset(0);
+    cancelGesture();
     setDetent(detent === largestDetent ? detents[0]! : largestDetent);
   }
 
@@ -437,39 +538,19 @@ export function DetentSheet({
         <div
           data-sheet-handle
           className={`shrink-0 touch-none px-5 select-none ${compactHeader ? 'pt-1 pb-2 md:touch-auto md:px-7 md:pt-5 md:pb-5' : 'pt-2 pb-3'}`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerCancel}
-          onLostPointerCapture={handleLostPointerCapture}
+          {...pointerHandlers}
         >
-          {!desktop && (toggleable ? (
-            <button
-              type="button"
-              data-sheet-grabber
-              aria-label={atLargest ? 'Reduzir' : 'Expandir'}
-              onClick={toggleDetent}
-              onClickCapture={handleClickCapture}
-              className="mx-auto flex h-11 w-24 touch-none items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-ink-muted/40" />
-            </button>
-          ) : (
-            <span aria-hidden="true" className="mx-auto my-2 block h-1.5 w-10 rounded-full bg-ink-muted/40" />
-          ))}
-          <div className={compactHeader ? 'flex items-center justify-between gap-2' : 'mt-1 flex items-start justify-between gap-3'}>
-            <SheetHeader className="min-w-0 p-0 [overflow-wrap:anywhere]">
-              <SheetTitle className="text-title3">{title}</SheetTitle>
-              {description ? <SheetDescription>{description}</SheetDescription> : null}
-            </SheetHeader>
-            {headerAction ? <div className="shrink-0">{headerAction}</div> : compactHeader && (
-              <SheetClose asChild>
-                <Button variant="ghost" size="icon" className="size-11 bg-muted text-ink-muted" aria-label="Fechar">
-                  <X aria-hidden className="size-5" />
-                </Button>
-              </SheetClose>
-            )}
-          </div>
+          <SheetHeading
+            desktop={desktop}
+            compactHeader={compactHeader}
+            toggleable={toggleable}
+            atLargest={atLargest}
+            toggleDetent={toggleDetent}
+            handleClickCapture={handleClickCapture}
+            title={title}
+            description={description}
+            headerAction={headerAction}
+          />
         </div>
         <div className={`min-h-0 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${compactHeader ? 'md:px-7 md:pb-7' : 'flex-1'}`}>
           {children}

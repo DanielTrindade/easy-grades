@@ -1,5 +1,5 @@
 import { ERROR_MESSAGES, type ParseResponse } from '@easy-grades/core';
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
@@ -25,6 +25,21 @@ type AppState =
   | { status: 'loading' }
   | { status: 'upload'; previous: Dataset | null }
   | { status: 'ready'; dataset: Dataset };
+
+function EntryRoute({ hash, ...props }: ComponentProps<typeof EntryScreen> & { hash: string }) {
+  if (props.onCancel || hash === '#/entrar') return <EntryScreen {...props} />;
+  if (hash === '#/historico') {
+    return (
+      <UploadScreen
+        onParsed={props.onPdf}
+        onEcampus={() => {
+          window.location.hash = '/entrar';
+        }}
+      />
+    );
+  }
+  return <LandingPage />;
+}
 
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
@@ -107,20 +122,12 @@ export default function App() {
           <span className="sr-only">Carregando…</span>
         </div>
       )}
-      {state.status === 'upload' && !previous && hash === '#/historico' && (
-        <UploadScreen
-          onParsed={handleParsed}
-          onEcampus={() => {
-            window.location.hash = '/entrar';
-          }}
-        />
-      )}
-      {state.status === 'upload' && !previous && hash !== '#/entrar' && hash !== '#/historico' && <LandingPage />}
-      {state.status === 'upload' && (previous || hash === '#/entrar') && (
-        <EntryScreen
+      {state.status === 'upload' && (
+        <EntryRoute
+          hash={hash}
           onReady={handleSynced}
           onPdf={handleParsed}
-          onCancel={state.previous ? () => setState({ status: 'ready', dataset: state.previous! }) : undefined}
+          onCancel={previous ? () => setState({ status: 'ready', dataset: previous }) : undefined}
         />
       )}
       {state.status === 'ready' && (
