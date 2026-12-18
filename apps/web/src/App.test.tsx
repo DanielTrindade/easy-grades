@@ -57,6 +57,8 @@ describe('App', () => {
     const band = document.querySelector('.marker-band');
     expect(band).toHaveAttribute('data-reveal');
     fireEvent.animationEnd(band!);
+    // The reveal is marked done a moment after the band's sweep, once the overview bars have risen too.
+    await waitFor(() => expect(document.querySelector('.marker-band')).not.toHaveAttribute('data-reveal'), { timeout: 2000 });
 
     await act(async () => {
       window.location.hash = '/disciplinas';
