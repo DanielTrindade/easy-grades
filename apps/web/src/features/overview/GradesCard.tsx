@@ -1,9 +1,9 @@
-import { formatTerm, type CourseAttempts, type GradeBandKey, type GradeInsights, type PerformanceInsights, type StreakInsights } from '@easy-grades/core';
+import { type CourseAttempts, type GradeBandKey, type GradeInsights, type PerformanceInsights, type StreakInsights } from '@easy-grades/core';
 import { CircleCheck, RotateCcw } from 'lucide-react';
 import { useId, type CSSProperties } from 'react';
 import { Card } from '@/components/Card';
-import { formatGrade, pluralize, toTitleCase } from '@/lib/format';
-import { listNames } from '@/features/semester/projection-copy';
+import { failureLine } from './overview-copy';
+import { formatGrade, listNames, pluralize, toTitleCase } from '@/lib/format';
 
 const BAND_LABELS: Record<GradeBandKey, string> = { abaixo6: '< 6', '6a7': '6–7', '7a8': '7–8', '8a9': '8–9', '9a10': '9+' };
 const BAND_NAMES: Record<GradeBandKey, string> = {
@@ -20,20 +20,6 @@ interface GradesCardProps {
   streak: StreakInsights;
   attempts: CourseAttempts[];
   reveal: boolean;
-}
-
-export function failureLine(performance: PerformanceInsights, streak: StreakInsights): string {
-  if (performance.failures === 0) return 'Nenhuma reprovação até aqui.';
-  const last = streak.lastFailureTerm ? `, a última em ${formatTerm(streak.lastFailureTerm)}` : '';
-  const since = streak.terms > 0 ? ` Desde então, ${pluralize(streak.terms, 'período', 'períodos')} sem reprovar.` : '';
-  const open = performance.unresolvedFailures;
-  const redo =
-    open.length === 0
-      ? ''
-      : ` Ainda por refazer: ${listNames(open.map((failure) => toTitleCase(failure.name)))}${
-          performance.retakingNow.length > 0 ? `, ${performance.retakingNow.length === open.length ? 'já em curso' : `${performance.retakingNow.length} já em curso`}` : ''
-        }.`;
-  return `${pluralize(performance.failures, 'reprovação', 'reprovações')}${last}.${since}${redo}`;
 }
 
 export function GradesCard({ grades, performance, streak, attempts, reveal }: GradesCardProps) {

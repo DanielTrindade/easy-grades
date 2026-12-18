@@ -1,8 +1,9 @@
-import type { InProgressInsights, MilestoneInsights, Progress } from '@easy-grades/core';
+import { formatTerm, type InProgressInsights, type MilestoneInsights, type Progress } from '@easy-grades/core';
 import { formatHours, formatPercent } from '@/lib/format';
 
 interface ProgressBandProps {
   progress: Progress;
+  currentTerm: string | null;
   /** Percentage points from activities the student registered and the coordination has not posted yet. */
   pendingPercent: number;
   milestone: MilestoneInsights | null;
@@ -11,20 +12,26 @@ interface ProgressBandProps {
   onRevealed: () => void;
 }
 
-// Signature element: completed hours in a solid pen fill over a hairline grid, the current term hatched after it,
-// and a dashed tick at the next milestone.
-export function ProgressBand({ progress, pendingPercent, milestone, inProgress, reveal, onRevealed }: ProgressBandProps) {
+function bandParts(progress: Progress, pendingPercent: number, inProgress: InProgressInsights | null) {
   const percent = progress.officialPercent ?? progress.percent;
   const room = Math.max(0, 100 - percent);
   const registered = Math.min(pendingPercent, room);
-  const enrolled = inProgress?.percentIfApproved != null ? Math.min(inProgress.percentIfApproved - percent, room - registered) : 0;
-  const label = [
-    `${formatPercent(percent)} do curso concluído`,
-    registered > 0 ? `mais ${formatPercent(registered)} em atividades registradas por você` : null,
-    inProgress?.percentIfApproved != null ? `aprovando o semestre, ${formatPercent(inProgress.percentIfApproved)}` : null,
-  ]
-    .filter(Boolean)
-    .join('; ');
+  const ifApproved = inProgress?.percentIfApproved ?? null;
+  const enrolled = ifApproved !== null ? Math.min(ifApproved - percent, room - registered) : 0;
+  const parts = [`${formatPercent(percent)} do curso concluído`];
+  if (registered > 0) parts.push(`mais ${formatPercent(registered)} em atividades registradas por você`);
+  if (ifApproved !== null) parts.push(`aprovando o semestre, ${formatPercent(ifApproved)}`);
+  return { percent, registered, enrolled, label: parts.join('; ') };
+}
+
+function milestoneText(milestone: MilestoneInsights, currentTerm: string | null): string {
+  if (milestone.term !== null && milestone.term === currentTerm) return `Meta de ${milestone.target}%: ao fim deste semestre, se aprovar tudo.`;
+  const when = milestone.term ? `; no seu ritmo, em ${formatTerm(milestone.term)}` : '';
+  return `Meta de ${milestone.target}%: faltam ${formatHours(milestone.hoursLeft)}${when}.`;
+}
+
+export function ProgressBand({ progress, currentTerm, pendingPercent, milestone, inProgress, reveal, onRevealed }: ProgressBandProps) {
+  const { percent, registered, enrolled, label } = bandParts(progress, pendingPercent, inProgress);
 
   return (
     <div className="mt-5">
@@ -60,6 +67,7 @@ export function ProgressBand({ progress, pendingPercent, milestone, inProgress, 
         </span>
         {inProgress?.percentIfApproved != null && <span>aprovando o semestre: {formatPercent(inProgress.percentIfApproved)}</span>}
       </p>
+      {milestone && milestone.target < 100 && <p className="mt-1 text-footnote text-ink-muted">{milestoneText(milestone, currentTerm)}</p>}
       {registered > 0 && (
         <p className="mt-1 text-footnote text-ink-muted">
           Com as atividades que você registrou: {formatPercent(Math.min(100, percent + registered))}.

@@ -8,7 +8,7 @@ import { OverviewScreen } from './OverviewScreen';
 
 const data = { curriculum: sampleCurriculum, transcript: sampleTranscript };
 
-function renderOverview(extra: { semester?: Semester | null } = {}) {
+function renderOverview(extra: { semester?: Semester | null; transcript?: typeof sampleTranscript } = {}) {
   const input = { ...data, ...extra };
   return render(<OverviewScreen data={input} analysis={analyze(input)} reveal={false} onRevealed={vi.fn()} />);
 }
@@ -20,11 +20,13 @@ describe('OverviewScreen', () => {
     expect(screen.getByText(/faltam Trabalho de Conclusão de Curso, Projetos Práticos em Engenharia de Software, 60 h de eletivas/)).toBeInTheDocument();
     expect(screen.getByText(/No seu ritmo de hoje, a formatura fica para 2028\/1, um período depois do ideal/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /64,69% do curso concluído; aprovando o semestre, 77,82%/ })).toBeInTheDocument();
+    expect(screen.getByText('Meta de 75%: ao fim deste semestre, se aprovar tudo.')).toBeInTheDocument();
   });
 
   it('draws the path to graduation term by term', () => {
     renderOverview();
     const path = screen.getByRole('img', { name: /2024\/1: 690 h aprovadas/ });
+    expect(path).toHaveAccessibleName(/2024\/2: 540 h aprovadas e 60 h reprovadas/);
     expect(path).toHaveAccessibleName(/2026\/2: 420 h em curso; 2027\/1: 500 h para se formar; 2028\/1: formatura no ritmo de hoje/);
   });
 
@@ -54,6 +56,13 @@ describe('OverviewScreen', () => {
     await user.click(within(card).getByRole('radio', { name: '8,5' }));
     expect(card).toHaveTextContent('8,5 não dá mais: 8,186 é o máximo, com 10 em todas as que faltam.');
     expect(within(card).getByRole('img', { name: /CR acumulado por período: 2024\/1, 8,089/ })).toBeInTheDocument();
+  });
+
+  it('says the targets start from the transcript CR when the e-Campus shows another one', () => {
+    renderOverview({ transcript: { ...sampleTranscript, officialCr: 7.8 } });
+    const card = screen.getByRole('region', { name: 'Coeficiente de rendimento' });
+    expect(card).toHaveTextContent('7,800');
+    expect(card).toHaveTextContent('Pelas notas do histórico, o CR é 7,757; as metas partem dele.');
   });
 
   it('answers how the grades go, with failures framed as recovery', () => {

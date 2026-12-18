@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleCurriculum as c, sampleTranscript as t } from './__fixtures__/sample';
 import { attemptInsights, milestoneInsights } from './insights';
+import { forecastGraduation as forecastOf } from './forecast';
 import { crTarget, graduationVerdict, termHours } from './overview';
 
 describe('graduationVerdict', () => {
@@ -16,7 +17,38 @@ describe('graduationVerdict', () => {
         { code: 'ICC418', name: 'PROJETOS PRÁTICOS EM ENGENHARIA DE SOFTWARE', hours: 150 },
       ],
       hoursAfter: { optativa: 0, eletiva: 60, extensao: 140, aacc: 210 },
+      enrolledHours: { optativa: 0, eletiva: 0, extensao: 180 },
+      plan: [{ term: '2027.1', hours: 500 }],
     });
+  });
+
+  it('puts the hours left outside the mandatory path in the next term when the mandatory courses are done', () => {
+    const verdict = graduationVerdict(c, t, { ...forecastOf(c, t), terms: [], graduationTerm: '2026.2', unschedulable: [] });
+    expect(verdict.earliestTerm).toBe('2027.1');
+    expect(verdict.plan).toEqual([{ term: '2027.1', hours: 200 }]);
+    expect(verdict.mandatoryAfter).toEqual([]);
+  });
+
+  it('does not push graduation for AACC alone, which is not tied to a term', () => {
+    const template = t.entries.find((e) => e.status === 'aprovado')!;
+    const closed = {
+      ...t,
+      entries: [
+        ...t.entries,
+        { ...template, code: 'XEL001', category: 'eletiva' as const, term: '2026.1', hours: 60 },
+        { ...template, code: 'XEX001', category: 'extensao' as const, term: '2026.1', hours: 140 },
+      ],
+    };
+    const verdict = graduationVerdict(c, closed, { ...forecastOf(c, closed), terms: [], graduationTerm: '2026.2' });
+    expect(verdict.hoursAfter).toMatchObject({ eletiva: 0, extensao: 0, aacc: 210 });
+    expect(verdict.earliestTerm).toBe('2026.2');
+    expect(verdict.plan).toEqual([]);
+  });
+
+  it('cannot place a graduation term while a mandatory course cannot be scheduled, and still names it', () => {
+    const verdict = graduationVerdict(c, t, { ...forecastOf(c, t), graduationTerm: null, unschedulable: ['ICC150'] });
+    expect(verdict.earliestTerm).toBeNull();
+    expect(verdict.mandatoryAfter.map((course) => course.code)).toContain('ICC150');
   });
 
   it('counts an enrolled extension course out of the extension still to do', () => {

@@ -80,8 +80,9 @@ describe('semesterSummary', () => {
       course([]),
       course([graded(1, 1, 9)], { posted: true }),
     ];
-    expect(semesterSummary(courses, () => 60)).toBe('Semestre: 2 de 4 encaminhadas, 1 na final, 1 sem notas');
-    expect(semesterSummary([course([graded(1, 1, 9)], { absences: 16 })], () => 60)).toBe('Semestre: 0 de 1 encaminhadas, 1 em risco');
+    expect(semesterSummary(courses, () => 60)).toEqual({ text: 'Semestre: 2 de 4 encaminhadas, 1 na final, 1 sem notas', tone: 'pen' });
+    expect(semesterSummary([course([graded(1, 1, 9)], { absences: 16 })], () => 60)).toEqual({ text: 'Semestre: 0 de 1 encaminhadas, 1 em risco', tone: 'danger' });
+    expect(semesterSummary([course([graded(1, 1, 9)])], () => 60)).toEqual({ text: 'Semestre: 1 de 1 encaminhadas', tone: 'ok' });
     expect(semesterSummary([], () => 60)).toBeNull();
   });
 });

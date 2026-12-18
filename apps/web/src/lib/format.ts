@@ -27,6 +27,12 @@ export function toTitleCase(name: string): string {
     .join(' ');
 }
 
+export const listNames = (names: readonly string[]): string =>
+  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+
+/** "2027.1" → "27/1", for axis labels. */
+export const formatShortTerm = (term: string): string => term.slice(2).replace('.', '/');
+
 const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 

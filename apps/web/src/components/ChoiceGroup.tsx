@@ -14,7 +14,6 @@ interface ChoiceGroupProps<T extends string> {
   className?: string;
   /** Styling for each radio. Selection styles go on `aria-checked:` variants. */
   itemClassName?: string;
-  /** Decoration drawn behind the radios, such as a sliding indicator. */
   children?: ReactNode;
 }
 

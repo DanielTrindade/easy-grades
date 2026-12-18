@@ -3,7 +3,6 @@ import { Clock, Info, type LucideIcon } from 'lucide-react';
 
 interface EnadeSectionProps {
   records: EnadeRecord[];
-  /** Inside a disclosure that already names it: no card and no heading. */
   embedded?: boolean;
 }
 

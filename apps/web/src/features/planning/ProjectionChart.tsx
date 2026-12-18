@@ -3,7 +3,7 @@ import type { TermCr } from '@easy-grades/core';
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
-import { crDomain, crTicks, projectionData } from '@/features/overview/chart-utils';
+import { crDomain, crTicks, projectionData } from './chart-utils';
 
 const config = {
   cumulativeCr: { label: 'CR acumulado', color: 'var(--pen)' },

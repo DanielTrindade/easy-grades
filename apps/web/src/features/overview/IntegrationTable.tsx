@@ -16,7 +16,6 @@ const GAP_POINTS = 5;
 
 interface IntegrationTableProps {
   components: OfficialComponents | null;
-  /** Inside a disclosure that already names it: no card and no heading. */
   embedded?: boolean;
 }
 

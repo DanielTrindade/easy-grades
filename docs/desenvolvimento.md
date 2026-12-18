@@ -9,8 +9,8 @@ Como usar:
 
 ## Quero implementar
 
-- **Planejamento polido:** passada de polimento no Planejamento com os componentes do projeto (pedido do dono em 2026-12-18), no mesmo cuidado de movimento da Visão geral v2.
-- **Repensar as outras telas na linguagem Caneta:** Visão geral, gráficos e projeções primeiro; depois Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
+- **Planejamento polido:** passada de polimento no Planejamento com os componentes do projeto (pedido do dono em 2026-12-17), no mesmo cuidado de movimento da Visão geral v2.
+- **Repensar as outras telas na linguagem Caneta:** depois da Visão geral v2, Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
 - **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
 
 - **Limite por IP com IPv6:** o `login-guard` usa o endereço inteiro, então um cliente IPv6 pode trocar de endereço dentro do próprio /64 para escapar do limite. Agrupar IPv6 por /64.
@@ -31,11 +31,12 @@ Briefing:
 - **Notas**: uma frase-resposta, o histograma por faixa e as reprovações enquadradas como recuperação.
 - **Referência**, recolhida: tabela oficial e ENADE.
 - Desktop: duas colunas, trajetória à esquerda (veredito, caminho, o que falta) e CR, notas e referência à direita.
-- Movimento: só o reveal da MarkerBand; a troca da meta de CR com um crossfade curto (blur 2 px, 160 ms); pressão 0,97 nos botões.
+- Movimento (pedido do dono: fluido e premium, nas regras do Emil): uma revelação por conjunto de dados (a barra varre e as colunas sobem de `scaleY(0.4)`, 40 ms entre elas, no máximo 10 passos); o indicador do `SegmentedControl` desliza com a mola rápida, menos quando a troca vem do teclado; a resposta da meta troca com blur de 2 px em 160 ms; os painéis de referência entram em 200 ms e fecham na hora; pressão 0,97 nos botões. Com movimento reduzido, só fades curtos.
+- Saíram de propósito: o CR das obrigatórias, a contagem de disciplinas aproveitadas e a métrica de atraso por disciplina, que só repetiam o que a tela já diz por outro caminho.
 
 Também corrigir os erros de dados da crítica: previsão e linha do tempo com uma definição só (F1, F3), meta de 75% considerando as horas em curso (F2), sem contar códigos genéricos como DO060 nas tentativas (F4) e sem o estudo sem fonte (F8).
 
-- [x] Aprovar o mockup (2026-12-18)
+- [x] Aprovar o mockup (2026-12-17)
 - [x] Core: `graduationVerdict`, `termHours`, `crTarget`; meta de 75% contando as horas em curso; tentativas até a primeira aprovação
 - [x] Web: as seções novas, AACC em sheet, tabela oficial e ENADE recolhidas, gráficos com nome acessível, `SegmentedControl` com indicador deslizante e o movimento de revelação
 

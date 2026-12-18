@@ -11,7 +11,7 @@ import {
   type RiskTone,
   type SemesterCourse,
 } from '@easy-grades/core';
-import { formatGrade } from '@/lib/format';
+import { formatGrade, listNames } from '@/lib/format';
 
 export type SummaryTone = RiskTone | 'pen';
 
@@ -166,7 +166,10 @@ export function countingCopy(approval: EarlyApproval | null, counted: boolean, a
 }
 
 // "Encaminhada": no danger and no final ahead. Posted courses are done, so they are left out.
-export function semesterSummary(courses: readonly SemesterCourse[], hoursOf: (code: string) => number | null): string | null {
+export function semesterSummary(
+  courses: readonly SemesterCourse[],
+  hoursOf: (code: string) => number | null,
+): { text: string; tone: SummaryTone } | null {
   const open = courses.filter((course) => !course.posted);
   if (open.length === 0) return null;
   let onTrack = 0;
@@ -184,11 +187,10 @@ export function semesterSummary(courses: readonly SemesterCourse[], hoursOf: (co
   if (final > 0) parts.push(`${final} na final`);
   if (risk > 0) parts.push(`${risk} em risco`);
   if (waiting > 0) parts.push(`${waiting} sem notas`);
-  return `Semestre: ${parts.join(', ')}`;
+  const tone: SummaryTone = risk > 0 ? 'danger' : final > 0 ? 'pen' : 'ok';
+  return { text: `Semestre: ${parts.join(', ')}`, tone };
 }
 
-export const listNames = (names: readonly string[]): string =>
-  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 
 export function countedNoteText(names: readonly string[]): string {
   const one = names.length === 1;

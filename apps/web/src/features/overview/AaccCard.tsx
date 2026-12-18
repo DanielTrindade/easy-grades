@@ -24,7 +24,6 @@ interface AaccCardProps {
   loading: boolean;
   onAdd: (input: AaccInput) => void;
   onRemove: (id: string) => void;
-  /** Inside a sheet that already names it: no card and no heading. */
   embedded?: boolean;
 }
 

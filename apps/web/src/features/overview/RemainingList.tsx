@@ -2,8 +2,7 @@ import type { CategoryProgress, GraduationVerdict, RequirementKey } from '@easy-
 import { BookOpen, CalendarDays, CircleCheck, CirclePlus, PenLine, Users, type LucideIcon } from 'lucide-react';
 import { ListGroup, ListGroupRow } from '@/components/ListGroup';
 import { Button } from '@/components/ui/button';
-import { listNames } from '@/features/semester/projection-copy';
-import { formatHours, formatOneDecimal, pluralize, toTitleCase } from '@/lib/format';
+import { formatHours, formatOneDecimal, pluralize, toTitleCase, listNames } from '@/lib/format';
 
 const ICONS: Record<RequirementKey, LucideIcon> = {
   obrigatoria: BookOpen,
@@ -35,13 +34,13 @@ function detail(key: RequirementKey, category: CategoryProgress, verdict: Gradua
         : `Depois deste semestre: ${listNames(names)}.`;
     }
     case 'extensao': {
-      const enrolled = left - verdict.hoursAfter.extensao;
+      const enrolled = verdict.enrolledHours.extensao;
       return enrolled > 0 ? `${formatHours(enrolled)} em curso; depois delas, faltam ${formatHours(verdict.hoursAfter.extensao)}.` : null;
     }
     case 'aacc':
       return registered > 0 ? `${formatHours(registered)} registradas por você, ainda não lançadas.` : 'Nenhuma registrada.';
     default: {
-      const enrolled = left - verdict.hoursAfter[key];
+      const enrolled = verdict.enrolledHours[key];
       return enrolled > 0 ? `${formatHours(enrolled)} em curso.` : null;
     }
   }

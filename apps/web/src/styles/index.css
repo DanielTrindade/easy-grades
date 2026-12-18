@@ -167,6 +167,8 @@
 
 /* Palette: graphite neutrals and one accent, pen blue. Approval has its own quiet green so the accent never means "approved". */
 :root {
+  /* Native scrollbars and form controls follow the theme too. */
+  color-scheme: light dark;
   --canvas: #f4f4f2;
   --surface: #ffffff;
   --ink: #18191c;
@@ -364,6 +366,11 @@
   mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
 }
 
+/* Hatching marks hours that are on the way: registered activities and the current term. */
+.band-hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--band-pending) 0 4px, transparent 4px 8px);
+}
+
 /* MarkerBand: a surface with a grid of hairlines and a border. The fills are child spans in .marker-fills. */
 .marker-band {
   background-color: var(--surface);
@@ -373,10 +380,6 @@
   border-radius: var(--radius-group);
 }
 /* One-time reveal when a dataset is first shown: the progress fill sweeps left to right. Only the fills wrapper moves. */
-.band-hatch {
-  background-image: repeating-linear-gradient(-45deg, var(--band-pending) 0 4px, transparent 4px 8px);
-}
-
 @keyframes marker-in {
   from {
     clip-path: inset(0 100% 0 0);
@@ -392,6 +395,9 @@
 /* SegmentedControl: the raised pill follows the checked segment with the same spring as the tab bar pill. */
 .segment-indicator {
   transition: transform 430ms var(--ease-spring-snappy);
+}
+.segment-indicator[data-instant] {
+  transition: none;
 }
 
 /* Overview: the path columns rise once, with the progress band, on the first visit of a dataset; 40ms apart. They
@@ -423,7 +429,7 @@
   }
 }
 .answer-swap {
-  animation: answer-swap 200ms var(--ease-snap) both;
+  animation: answer-swap 160ms var(--ease-snap) both;
 }
 
 /* Reference disclosures: the content settles in when opened; closing is instant. */

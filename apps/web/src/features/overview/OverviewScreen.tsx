@@ -1,6 +1,6 @@
 import { courseHours, type Semester, type ParseResponse } from '@easy-grades/core';
 import { TriangleAlert } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { DetentSheet } from '@/components/DetentSheet';
 import { semesterSummary } from '@/features/semester/projection-copy';
 import type { Analysis } from '@/lib/use-analysis';
@@ -12,6 +12,9 @@ import { ReferenceGroup } from './ReferenceGroup';
 import { RemainingList } from './RemainingList';
 import { usePendingAacc } from './use-pending-aacc';
 import { VerdictCard } from './VerdictCard';
+
+// The band's sweep ends first; the path and grade bars rise for up to 850 ms, so the reveal is marked done after them.
+const REVEAL_TAIL_MS = 500;
 
 interface OverviewScreenProps {
   data: ParseResponse & { semester?: Semester | null };
@@ -28,6 +31,11 @@ export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewS
   const [aaccOpen, setAaccOpen] = useState(false);
   const aaccOpener = useRef<HTMLElement | null>(null);
   const summary = data.semester ? semesterSummary(data.semester.courses, (code) => courseHours(curriculum, code)) : null;
+  // Activities the student registered are not on the transcript yet, but they are hours the verdict no longer asks for.
+  const verdict = useMemo(
+    () => ({ ...analysis.verdict, hoursAfter: { ...analysis.verdict.hoursAfter, aacc: Math.max(0, analysis.verdict.hoursAfter.aacc - countedHours) } }),
+    [analysis.verdict, countedHours],
+  );
 
   return (
     <div className="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
@@ -44,7 +52,7 @@ export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewS
 
       <div className="grid min-w-0 gap-4 md:gap-6">
         <VerdictCard
-          verdict={analysis.verdict}
+          verdict={verdict}
           currentTerm={analysis.currentTerm}
           progress={progress}
           pendingPercent={pendingPercent}
@@ -52,11 +60,11 @@ export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewS
           inProgress={analysis.inProgress}
           semesterSummary={summary}
           reveal={reveal}
-          onRevealed={onRevealed}
+          onRevealed={() => window.setTimeout(onRevealed, REVEAL_TAIL_MS)}
         />
         <PathChart
           terms={analysis.termHours}
-          verdict={analysis.verdict}
+          verdict={verdict}
           admissionTerm={transcript.admissionTerm}
           currentTerm={analysis.currentTerm}
           avgHoursPerTerm={analysis.pace.avgHoursPerTerm}
@@ -64,7 +72,7 @@ export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewS
         />
         <RemainingList
           categories={progress.categories}
-          verdict={analysis.verdict}
+          verdict={verdict}
           registeredAaccHours={registeredAacc}
           onRegisterAacc={(opener) => {
             aaccOpener.current = opener;

@@ -35,6 +35,17 @@ describe('SegmentedControl', () => {
     expect(indicator).toHaveStyle({ transform: 'translateX(100%)' });
   });
 
+  it('moves the indicator at once when the arrow keys change the segment', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const indicator = screen.getByRole('radiogroup').querySelector('[data-slot="segment-indicator"]');
+    await user.click(screen.getByRole('radio', { name: 'Por categoria' }));
+    expect(indicator).not.toHaveAttribute('data-instant');
+    await user.keyboard('{ArrowLeft}');
+    expect(indicator).toHaveAttribute('data-instant');
+    expect(indicator).toHaveStyle({ transform: 'translateX(0%)' });
+  });
+
   it('keeps one tab stop and moves with the arrow keys', async () => {
     const user = userEvent.setup();
     render(<Harness />);

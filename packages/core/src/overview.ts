@@ -6,45 +6,62 @@ import { isCompleted, isFailed, isInProgress } from './status';
 import { isEnade } from './suggestions';
 import { addTerms, compareTerms, nextTerm } from './terms';
 
-type HoursByKind = { optativa: number; eletiva: number; extensao: number; aacc: number };
+type TermBoundKind = 'optativa' | 'eletiva' | 'extensao';
+type HoursByKind = Record<TermBoundKind | 'aacc', number>;
+const TERM_BOUND: TermBoundKind[] = ['optativa', 'eletiva', 'extensao'];
 
 export interface GraduationVerdict {
-  /** The earliest term the mandatory path allows, with everything else done alongside it. */
+  /** The earliest term the mandatory path allows, with the other course hours taken alongside its last term. */
   earliestTerm: string | null;
-  /** The term the remaining hours take at the student's average pace. */
   paceTerm: string | null;
   idealTerm: string | null;
   maxTerm: string | null;
   enrolled: number;
-  /** Mandatory courses still to take once the current enrolments are approved. */
+  enrolledHours: Record<TermBoundKind, number>;
+  /** Mandatory courses still to take once the current enrolments are approved, unschedulable ones included. */
   mandatoryAfter: { code: string; name: string; hours: number }[];
-  /** Hours still missing outside the mandatory path once the current enrolments are approved. */
   hoursAfter: HoursByKind;
+  /** Hours per term on the way to the earliest term. AACC is not tied to a term, so it is left out. */
+  plan: { term: string; hours: number }[];
 }
 
 export function graduationVerdict(c: Curriculum, t: Transcript, forecast: Forecast = forecastGraduation(c, t)): GraduationVerdict {
   const timeline = timelineInsights(c, t, forecast);
   const pending = pendingInsights(c, t);
   const enrolled = t.entries.filter((e) => isInProgress(e.status) && !isEnade(e.code));
-  const enrolledHours = (category: string) => enrolled.filter((e) => e.category === category).reduce((s, e) => s + (e.hours ?? 0), 0);
-  const hoursAfter: HoursByKind = {
-    optativa: Math.max(0, pending.hours.optativa - enrolledHours('optativa')),
-    eletiva: Math.max(0, pending.hours.eletiva - enrolledHours('eletiva')),
-    extensao: Math.max(0, pending.hours.extensao - enrolledHours('extensao')),
+  const enrolledHours = Object.fromEntries(
+    TERM_BOUND.map((kind) => [kind, enrolled.filter((e) => e.category === kind).reduce((s, e) => s + (e.hours ?? 0), 0)]),
+  ) as Record<TermBoundKind, number>;
+  const hoursAfter = {
+    ...Object.fromEntries(TERM_BOUND.map((kind) => [kind, Math.max(0, pending.hours[kind] - enrolledHours[kind])])),
     aacc: pending.hours.aacc,
-  };
-  const mandatoryAfter = forecast.terms.flatMap((term) => term.courses.map(({ code, name, hours }) => ({ code, name, hours })));
+  } as HoursByKind;
+  const unschedulable = forecast.unschedulable.flatMap((code) =>
+    c.courses.filter((course) => course.code === code).map((course) => ({ code, name: course.name, hours: course.hours.total })),
+  );
+  const mandatoryAfter = [
+    ...forecast.terms.flatMap((term) => term.courses.map(({ code, name, hours }) => ({ code, name, hours }))),
+    ...unschedulable,
+  ];
+  const termBound = TERM_BOUND.reduce((sum, kind) => sum + hoursAfter[kind], 0);
   const current = timeline.currentTerm;
-  const anythingAfter = mandatoryAfter.length > 0 || Object.values(hoursAfter).some((hours) => hours > 0);
-  const earliestTerm = forecast.graduationTerm ?? (current === null ? null : anythingAfter ? nextTerm(current) : current);
+  const plan = forecast.terms.map((term) => ({ term: term.term, hours: term.courses.reduce((s, course) => s + course.hours, 0) }));
+  if (termBound > 0) {
+    const last = plan.at(-1);
+    if (last) last.hours += termBound;
+    else if (current !== null) plan.push({ term: nextTerm(current), hours: termBound });
+  }
+  const earliestTerm = unschedulable.length > 0 ? null : (plan.at(-1)?.term ?? current);
   return {
     earliestTerm,
     paceTerm: timeline.paceTerm,
     idealTerm: t.admissionTerm ? addTerms(t.admissionTerm, c.requirements.minPeriods - 1) : null,
     maxTerm: timeline.maxTerm,
     enrolled: enrolled.length,
+    enrolledHours,
     mandatoryAfter,
     hoursAfter,
+    plan,
   };
 }
 

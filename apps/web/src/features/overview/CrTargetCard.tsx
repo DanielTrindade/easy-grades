@@ -1,8 +1,10 @@
 import { crTarget, formatTerm, type CrProjectionInsights, type TermCr, type Transcript } from '@easy-grades/core';
+import { TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Card } from '@/components/Card';
+import { crTargets } from './overview-copy';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { formatCr, formatOneDecimal, pluralize } from '@/lib/format';
+import { formatCr, formatOneDecimal, formatShortTerm, pluralize } from '@/lib/format';
 
 interface CrTargetCardProps {
   cr: number | null;
@@ -13,12 +15,6 @@ interface CrTargetCardProps {
 }
 
 type Target = `${number}`;
-
-// Three targets around the current CR: the next half point up, and one either side.
-export function crTargets(cr: number): number[] {
-  const base = Math.min(10, Math.max(5.5, Math.ceil((cr + 1e-9) * 2) / 2));
-  return [base - 0.5, base, base + 0.5].filter((target) => target >= 5 && target <= 10);
-}
 
 function answer(transcript: Transcript, projection: CrProjectionInsights, target: number): { text: string; out: boolean } {
   const goal = formatOneDecimal(target);
@@ -66,10 +62,16 @@ export function CrTargetCard({ cr, officialCr, projection, history, transcript }
               onValueChange={setTarget}
             />
             <p aria-live="polite" className="mt-3 text-body text-pretty">
-              <span key={target} className={reply.out ? 'answer-swap block text-warning' : 'answer-swap block'}>
-                {reply.text}
+              <span key={target} className={reply.out ? 'answer-swap flex gap-2 text-warning' : 'answer-swap block'}>
+                {reply.out && <TriangleAlert aria-hidden className="mt-1 size-4 shrink-0" />}
+                <span>{reply.text}</span>
               </span>
             </p>
+            {officialCr !== null && cr !== null && officialCr !== cr && (
+              <p className="mt-1.5 text-footnote text-ink-muted text-pretty">
+                Pelas notas do histórico, o CR é {formatCr(cr)}; as metas partem dele.
+              </p>
+            )}
             <p className="mt-1.5 text-footnote text-ink-muted text-pretty">
               Contando só as obrigatórias que faltam: com 5 em todas, o CR final fica em {formatCr(projection.worst)}; com 10, em{' '}
               {formatCr(projection.best)}.
@@ -82,8 +84,10 @@ export function CrTargetCard({ cr, officialCr, projection, history, transcript }
   );
 }
 
-function CrLine({ history }: { history: TermCr[] }) {
-  const values = history.map((row) => row.cumulativeCr ?? 0);
+function CrLine({ history: all }: { history: TermCr[] }) {
+  const history = all.filter((row): row is TermCr & { cumulativeCr: number } => row.cumulativeCr !== null);
+  if (history.length < 2) return null;
+  const values = history.map((row) => row.cumulativeCr);
   const min = Math.min(...values) - 0.15;
   const max = Math.max(...values) + 0.15;
   const width = 320;
@@ -104,7 +108,7 @@ function CrLine({ history }: { history: TermCr[] }) {
       </text>
       {history.map((row, i) => (
         <text key={row.term} x={x(i)} y="93" textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'} className="fill-ink-muted text-[11px]">
-          {formatTerm(row.term).slice(2)}
+          {formatShortTerm(row.term)}
         </text>
       ))}
     </svg>
