@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const TARGET = 'apps/web';
-const MIN = Number(process.env.REACT_DOCTOR_MIN_SCORE ?? 90);
+const REQUIRED_SCORE = 100;
 const TIMEOUT_MS = 5 * 60 * 1000;
 
 function runReactDoctor(reportPath) {
@@ -30,7 +30,7 @@ function writeStepSummary(score, label, errorCount, warningCount, passed) {
       '| Métrica | Valor |',
       '| --- | --- |',
       `| Score | ${scoreCell} |`,
-      `| Mínimo exigido | ${MIN} |`,
+      `| Nota exigida | ${REQUIRED_SCORE}/100 |`,
       `| Erros | ${errorCount ?? '—'} |`,
       `| Avisos | ${warningCount ?? '—'} |`,
       `| Resultado | ${passed ? '✅ aprovado' : '❌ reprovado'} |`,
@@ -40,17 +40,12 @@ function writeStepSummary(score, label, errorCount, warningCount, passed) {
 }
 
 function main() {
-  if (!Number.isFinite(MIN)) {
-    console.error(`REACT_DOCTOR_MIN_SCORE inválido: "${process.env.REACT_DOCTOR_MIN_SCORE}".`);
-    return 1;
-  }
-
   const dir = mkdtempSync(join(tmpdir(), 'react-doctor-gate-'));
   const reportPath = join(dir, 'report.json');
   try {
     const run = runReactDoctor(reportPath);
-    if (run.error) {
-      console.error(`Não foi possível rodar o react-doctor: ${run.error.message}`);
+    if (run.error || run.status !== 0) {
+      console.error(`Não foi possível rodar o react-doctor: ${run.error?.message ?? run.stderr ?? run.status}`);
       writeStepSummary(null, null, null, null, false);
       return 1;
     }
@@ -82,8 +77,8 @@ function main() {
     }
 
     const failures = [];
-    if (errorCount > 0) failures.push(`${errorCount} erro(s)`);
-    if (score < MIN) failures.push(`score ${score} abaixo do mínimo ${MIN}`);
+    if (errorCount !== 0) failures.push(`${errorCount ?? 'total desconhecido de'} erro(s)`);
+    if (score !== REQUIRED_SCORE) failures.push(`score ${score}/100, exigido ${REQUIRED_SCORE}/100`);
 
     const passed = failures.length === 0;
     writeStepSummary(score, label, errorCount, warningCount, passed);
@@ -91,7 +86,7 @@ function main() {
       console.error(`❌ Gate reprovado: ${failures.join('; ')}.`);
       return 1;
     }
-    console.log(`✅ Gate aprovado (mínimo ${MIN}, sem erros).`);
+    console.log(`✅ Gate aprovado (${REQUIRED_SCORE}/100, sem erros).`);
     return 0;
   } finally {
     rmSync(dir, { recursive: true, force: true });

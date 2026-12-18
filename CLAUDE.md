@@ -27,7 +27,7 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
 - `pnpm test` · `pnpm typecheck` · `pnpm lint` · `pnpm build`
 - `pnpm --filter @easy-grades/api curricula:check` (walks the matrices the e-Campus publishes; `-- --all` for every
   course and version, `-- --course IE17` for one)
-- `pnpm react-doctor` (full react-doctor) · `pnpm react-doctor:changed` (only new issues vs main) · `pnpm react-doctor:gate` (score ≥ 90, 0 errors; same check as pre-push and CI). Not `pnpm doctor`: that name is pnpm's built-in environment check.
+- `pnpm react-doctor` (full react-doctor) · `pnpm react-doctor:changed` (only new issues vs main) · `pnpm react-doctor:gate` (score 100/100, 0 errors; same check as pre-push and CI). Not `pnpm doctor`: that name is pnpm's built-in environment check.
 - `docker build -t easy-grades . && docker run -p 8080:8080 easy-grades`
 - `pnpm --filter @easy-grades/web icons` regenerates `apps/web/public/icons/` from `apps/web/brand/icon.svg` (commit the PNGs).
 
@@ -85,7 +85,7 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
   - each worktree card on the Orca board carries `--workspace-status` and a short PT-BR `--comment`.
 - **Machine memory is tight:** run one full test suite at a time (never `pnpm test` in parallel with lint, typecheck or another suite) and remove finished worktrees.
 - **Every branch touching `apps/web`: run `pnpm react-doctor:changed` and fix every error before requesting review.**
-- **Score gate:** the pre-push hook (simple-git-hooks, installed by `prepare`) runs `pnpm react-doctor:gate` (score ≥ 90 and 0 errors) before any push or PR. CI runs the same gate in the "Lint, types, tests, React Doctor, build" job and blocks the merge when it fails. The gate calls react-doctor's score API and sends the diagnostics report (rules, files and lines) to that service, so it does not use `--no-telemetry`. `REACT_DOCTOR_MIN_SCORE` overrides the minimum. `pnpm react-doctor:changed` stays local and without telemetry.
+- **Score gate:** the pre-push hook (simple-git-hooks, installed by `prepare`) runs `pnpm react-doctor:gate` (score 100/100 and 0 errors) before any push or PR. CI runs the same gate in the "Lint, types, tests, React Doctor, build" job and blocks the merge when it fails. The gate calls react-doctor's score API and sends the diagnostics report (rules, files and lines) to that service, so it does not use `--no-telemetry`. Always require 100/100 for the full web app. The threshold is fixed. Fix diagnostics before pushing. `pnpm react-doctor:changed` stays local and without telemetry.
 - TDD: failing test first. Commit per task.
 - **No AI attribution in commits:** never write `Co-Authored-By: Claude` or `Generated with Claude Code`, and never add any co-author trailer for an agent or model. The `commit-msg` hook (`scripts/commit-msg.mjs`, installed by `prepare`) strips those lines before the commit is created.
 
