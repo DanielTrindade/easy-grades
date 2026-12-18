@@ -80,7 +80,8 @@ describe('EntryScreen', () => {
     render(<EntryScreen onReady={onReady} onPdf={vi.fn()} />);
     await signIn(user);
     expect(await screen.findByRole('heading', { name: 'Escolha o seu curso' })).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: /Engenharia de Software/ }));
+    await user.click(await screen.findByRole('button', { name: /Escolher curso/ }));
+    await user.click(screen.getByRole('option', { name: /Engenharia de Software/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(onReady).toHaveBeenCalledWith({ result: { ...result, curriculum: sampleCurriculum, curriculumError: undefined }, profileCourse: null }, false));

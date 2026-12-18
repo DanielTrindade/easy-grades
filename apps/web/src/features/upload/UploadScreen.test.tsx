@@ -14,6 +14,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   uploadTranscript: vi.fn(),
 }));
 
+Element.prototype.scrollIntoView ??= () => {};
+
 const uploadDocumentsMock = vi.mocked(uploadDocuments);
 const uploadTranscriptMock = vi.mocked(uploadTranscript);
 const fetchCoursesMock = vi.mocked(fetchCourses);
@@ -93,13 +95,46 @@ describe('UploadScreen offline', () => {
 });
 
 describe('UploadScreen with the published curriculum', () => {
-  it('lists the courses the e-Campus publishes', async () => {
+  it('keeps the catalog closed until requested and filters without accents', async () => {
     const user = userEvent.setup();
     render(<UploadScreen onParsed={vi.fn()} />);
-    expect(await screen.findByRole('button', { name: /Engenharia de Software/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Administração/ })).toBeInTheDocument();
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar curso' }), 'administ');
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Engenharia de Software/ })).not.toBeInTheDocument());
+    const trigger = await screen.findByRole('button', { name: /Escolher curso/ });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    await user.click(trigger);
+    const search = screen.getByRole('combobox', { name: 'Buscar curso' });
+    expect(search).toHaveFocus();
+    await user.type(search, 'administracao');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option')).toHaveTextContent('Administração');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('clears an empty search, handles arrow keys and keeps the chosen version compact', async () => {
+    fetchCourseVersionsMock.mockResolvedValueOnce([...VERSIONS, {id: 2, version: '2018/1', situation: 'ativa'}]);
+    const user = userEvent.setup();
+    render(<UploadScreen onParsed={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: /Escolher curso/ }));
+    const search = screen.getByRole('combobox', { name: 'Buscar curso' });
+    await user.type(search, 'xyz');
+    expect(screen.getByText(/Nenhum curso encontrado/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name: 'Limpar busca'}));
+    expect(search).toHaveFocus();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const version = await screen.findByRole('combobox', {name: 'Versão do currículo'});
+    expect(version).toHaveTextContent('2025/2 · corrente');
+    await user.click(version);
+    expect(screen.getByRole('option', { name: /2025/ })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('option', { name: /2018/ }));
+    expect(version).toHaveTextContent('2018/1 · ativa');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fetchCourseVersionsMock.mockReturnValueOnce(new Promise(() => {}));
+    await user.click(screen.getByRole('button', {name: /Engenharia de Software/}));
+    await user.click(screen.getByRole('option', {name: /Administração/}));
+    expect(screen.queryByText(/2018/)).not.toBeInTheDocument();
+    expect(screen.getByText('Carregando versões…')).toBeInTheDocument();
   });
 
   it('reads only the transcript once a course and a version are picked', async () => {
@@ -108,7 +143,8 @@ describe('UploadScreen with the published curriculum', () => {
     const user = userEvent.setup();
     render(<UploadScreen onParsed={onParsed} />);
 
-    await user.click(await screen.findByRole('button', { name: /Engenharia de Software/ }));
+    await user.click(await screen.findByRole('button', { name: /Escolher curso/ }));
+    await user.click(screen.getByRole('option', { name: /Engenharia de Software/ }));
     await waitFor(() => expect(fetchCourseVersionsMock).toHaveBeenCalledWith(2663));
     await user.upload(screen.getByLabelText(/Histórico escolar/), pdfFile('historico.pdf'));
 
@@ -126,7 +162,8 @@ describe('UploadScreen with the published curriculum', () => {
     const user = userEvent.setup();
     render(<UploadScreen onParsed={vi.fn()} />);
 
-    await user.click(await screen.findByRole('button', { name: /Engenharia de Software/ }));
+    await user.click(await screen.findByRole('button', { name: /Escolher curso/ }));
+    await user.click(screen.getByRole('option', { name: /Engenharia de Software/ }));
     await user.upload(screen.getByLabelText(/Histórico escolar/), pdfFile('historico.pdf'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ler meu histórico' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Ler meu histórico' }));
@@ -140,7 +177,8 @@ describe('UploadScreen with the published curriculum', () => {
     const user = userEvent.setup();
     render(<UploadScreen onParsed={vi.fn()} />);
 
-    await user.click(await screen.findByRole('button', { name: /Engenharia de Software/ }));
+    await user.click(await screen.findByRole('button', { name: /Escolher curso/ }));
+    await user.click(screen.getByRole('option', { name: /Engenharia de Software/ }));
     await user.upload(screen.getByLabelText(/Histórico escolar/), pdfFile('historico.pdf'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ler meu histórico' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Ler meu histórico' }));

@@ -19,7 +19,7 @@ interface UploadScreenProps {
 export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProps) {
   const { courses, loading: coursesLoading, error: coursesError } = useCourses();
   const [course, setCourse] = useState<EcampusCourse | null>(null);
-  const { versions, version, setVersion, error: versionsError } = useCourseVersions(course);
+  const { versions, version, setVersion, loading: versionsLoading, error: versionsError } = useCourseVersions(course);
   const [historico, setHistorico] = useState<File | null>(null);
   const [curriculo, setCurriculo] = useState<File | null>(null);
   const [bothFiles, setBothFiles] = useState(false);
@@ -48,24 +48,24 @@ export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProp
   const problem = error ?? coursesError ?? versionsError;
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-6xl content-center gap-12 px-4 py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-      <section className="grid-paper">
-        <BrandMark size={64} className="flex-col items-start gap-3" />
-        <h1 className="mt-8 max-w-[18ch] text-large-title">
+    <main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-1 content-center gap-6 px-4 py-6 md:py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+      <section className="grid-paper min-w-0 max-md:before:hidden">
+        <BrandMark size={64} className="gap-3 max-md:[&_svg]:size-9 md:flex-col md:items-start" />
+        <h1 className="mt-5 max-w-[18ch] text-title1 text-balance md:mt-8 md:text-large-title">
           Veja onde você está no curso e o que cabe no próximo semestre.
         </h1>
-        <p className="mt-5 max-w-[60ch] text-muted-foreground">
+        <p className="mt-3 max-w-[60ch] text-subhead text-ink-muted md:mt-5 md:text-body">
           Escolha o seu curso e envie só o seu histórico. O currículo vem direto do e-Campus, então você não precisa
           gerar nenhum PDF dele.
         </p>
-        <ol className="mt-8 grid max-w-[60ch] list-decimal gap-2 pl-5 text-sm">
+        <ol className="mt-5 grid max-w-[60ch] list-decimal gap-2 pl-5 text-sm md:mt-8">
           <li>Escolha o seu curso e a versão do currículo.</li>
           <li>No e-Campus, gere o relatório "Histórico Escolar Analítico".</li>
           <li>Salve em PDF e envie aqui.</li>
         </ol>
       </section>
 
-      <form onSubmit={handleSubmit} className="grid content-start gap-4" aria-busy={sending}>
+      <form onSubmit={handleSubmit} className="grid min-w-0 content-start gap-4" aria-busy={sending}>
         {bothFiles ? (
           <>
             <Dropzone
@@ -94,6 +94,7 @@ export function UploadScreen({ onParsed, onCancel, onEcampus }: UploadScreenProp
               versions={versions}
               version={version}
               onVersion={setVersion}
+              versionsLoading={versionsLoading}
               loading={coursesLoading}
             />
             <Dropzone
