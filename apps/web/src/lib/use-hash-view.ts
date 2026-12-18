@@ -26,28 +26,11 @@ function subscribe(onChange: () => void): () => void {
 
 export const PRIVACY_HASH = '#/privacidade';
 
-function entryRoute() {
-  switch (window.location.hash) {
-    case PRIVACY_HASH:
-      return 'privacy';
-    case '#/entrar':
-      return 'login';
-    case '#/historico':
-      return 'pdf';
-    default:
-      return 'landing';
-  }
-}
-
-export function useEntryRoute() {
-  return useSyncExternalStore(subscribe, entryRoute, () => 'landing' as const);
+export function usePageHash() {
+  return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
 }
 
 /** Current dashboard view, driven by `#/<view>` links so back/forward work. */
 export function useHashView(fallback: View = 'visao-geral'): View {
-  return useSyncExternalStore(
-    subscribe,
-    () => viewFromHash(window.location.hash, fallback),
-    () => fallback,
-  );
+  return viewFromHash(usePageHash(), fallback);
 }

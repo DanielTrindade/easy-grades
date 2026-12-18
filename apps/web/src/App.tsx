@@ -1,5 +1,5 @@
 import { ERROR_MESSAGES, type ParseResponse } from '@easy-grades/core';
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
@@ -15,7 +15,7 @@ import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
 import { clearSemesterStorage } from '@/features/semester/semester-storage';
 import { PRIVACY_CONTACT } from '@/lib/contact';
-import { useEntryRoute } from '@/lib/use-hash-view';
+import { PRIVACY_HASH, usePageHash } from '@/lib/use-hash-view';
 import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
@@ -28,8 +28,13 @@ type AppState =
 
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
-  const route = useEntryRoute();
+  const hash = usePageHash();
+  const privacyReturn = useRef('');
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
+
+  useEffect(() => {
+    if (hash !== PRIVACY_HASH) privacyReturn.current = hash;
+  }, [hash]);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,12 +89,12 @@ export default function App() {
     setState((s) => (s.status === 'ready' ? { status: 'ready', dataset: { ...s.dataset, revealed: true } } : s));
   }
 
-  if (route === 'privacy') {
+  if (hash === PRIVACY_HASH) {
     return (
       <PrivacyPage
         contact={PRIVACY_CONTACT}
         onBack={() => {
-          window.location.hash = '';
+          window.location.hash = privacyReturn.current;
         }}
       />
     );
@@ -102,7 +107,7 @@ export default function App() {
           <span className="sr-only">Carregando…</span>
         </div>
       )}
-      {state.status === 'upload' && !previous && route === 'pdf' && (
+      {state.status === 'upload' && !previous && hash === '#/historico' && (
         <UploadScreen
           onParsed={handleParsed}
           onEcampus={() => {
@@ -110,8 +115,8 @@ export default function App() {
           }}
         />
       )}
-      {state.status === 'upload' && !previous && route === 'landing' && <LandingPage />}
-      {state.status === 'upload' && (previous || route === 'login') && (
+      {state.status === 'upload' && !previous && hash !== '#/entrar' && hash !== '#/historico' && <LandingPage />}
+      {state.status === 'upload' && (previous || hash === '#/entrar') && (
         <EntryScreen
           onReady={handleSynced}
           onPdf={handleParsed}

@@ -36,7 +36,16 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
-  it('opens the privacy page from any state and goes back', async () => {
+  it('returns to sign-in after reading the privacy notice from the form', async () => {
+    const user = userEvent.setup();
+    window.location.hash = '#/entrar';
+    render(<App />);
+    await user.click(await screen.findByRole('link', { name: 'Como tratamos seus dados' }));
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
+  });
+
+  it('returns to the landing page when privacy was opened directly', async () => {
     window.location.hash = '#/privacidade';
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Como tratamos seus dados' }, { timeout: 10000 })).toBeInTheDocument();

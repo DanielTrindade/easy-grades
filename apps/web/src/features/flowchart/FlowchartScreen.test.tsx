@@ -30,11 +30,11 @@ vi.mock('./export-readiness', () => ({ isExportGraphReady: () => readiness.ready
 const data = { curriculum: sampleCurriculum, transcript: sampleTranscript };
 
 /** A touch screen: the export opens the share sheet instead of downloading the file. */
-function mockTouchScreen(matches = true) {
+function mockTouchScreen(desktop = false) {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query: string) =>
       ({
-        matches,
+        matches: query === '(pointer: coarse)' || (desktop && query === '(min-width: 768px)'),
         media: query,
         onchange: null,
         addEventListener: () => {},
@@ -53,8 +53,8 @@ function stubShareSheet(canShare = true) {
   return share;
 }
 
-async function openExportSheet() {
-  mockTouchScreen();
+async function openExportSheet(desktop = false) {
+  mockTouchScreen(desktop);
   stubShareSheet();
   render(<FlowchartScreen data={data} />);
 
@@ -327,6 +327,12 @@ describe('FlowchartScreen focus', () => {
     expect(shared?.files?.[0]?.name).toBe('fluxograma.png');
     expect(shared?.files?.[0]?.type).toBe('image/png');
     await waitFor(() => expect(screen.queryByAltText('Fluxograma do curso')).toBeNull());
+  });
+
+  it('centers the preview on a wide touch screen with a single close button', async () => {
+    const dialog = await openExportSheet(true);
+    expect(dialog).toHaveAttribute('data-desktop-size', 'wide');
+    expect(screen.getAllByRole('button', { name: 'Fechar' })).toHaveLength(1);
   });
 
   it('shows the exported image in a content-fit medium sheet without an expand control', async () => {
