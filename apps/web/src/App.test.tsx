@@ -23,8 +23,16 @@ describe('App', () => {
     window.location.hash = '';
   });
 
-  it('shows the e-Campus sign-in when nothing is stored', async () => {
+  it('lets newcomers explore the course before signing in', async () => {
+    const user = userEvent.setup();
     render(<App />);
+    expect(await screen.findByText(/Você já concluiu 24/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Semestre' }));
+    expect(screen.getByText('Banco de Dados')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Planejar' }));
+    expect(screen.getByText(/faltam 12 disciplinas/)).toBeInTheDocument();
+    expect(await loadDataset()).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'Entrar com o e-Campus' }));
     expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' }, { timeout: 10000 })).toBeInTheDocument();
   });
 
@@ -33,13 +41,13 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Como tratamos seus dados' }, { timeout: 10000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Usar histórico em PDF' })).toHaveAttribute('href', '#/historico');
   });
 
-  it('[RF-3] falls back to the sign-in when stored data is corrupted', async () => {
+  it('[RF-3] falls back to the landing page when stored data is corrupted', async () => {
     await writeRawForTests({ version: STORAGE_VERSION, data: 42 });
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Entrar com o e-Campus' })).toBeInTheDocument();
   });
 
   it('opens the dashboard with the stored dataset', async () => {

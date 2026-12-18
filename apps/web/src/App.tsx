@@ -7,13 +7,15 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { applyRefresh, type LastSync } from '@/features/entry/apply-refresh';
 import { EntryScreen } from '@/features/entry/EntryScreen';
+import { LandingPage } from '@/features/entry/LandingPage';
+import { UploadScreen } from '@/features/upload/UploadScreen';
 import type { SyncOutcome } from '@/features/entry/use-ecampus-sync';
 import { PrivacyPage } from '@/features/privacy/PrivacyPage';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
 import { clearSemesterStorage } from '@/features/semester/semester-storage';
 import { PRIVACY_CONTACT } from '@/lib/contact';
-import { usePrivacyRoute } from '@/lib/use-hash-view';
+import { useEntryRoute } from '@/lib/use-hash-view';
 import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
@@ -26,7 +28,7 @@ type AppState =
 
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
-  const privacy = usePrivacyRoute();
+  const route = useEntryRoute();
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function App() {
     // Registered activities and the saved plan are per browser too, so "Limpar dados" removes them with the dataset.
     await Promise.all([clearDataset(), clearAaccActivities(), clearPlan(), clearSemesterStorage()]);
     setLastSync(null);
+    window.location.hash = '/entrar';
     setState({ status: 'upload', previous: null });
   }
 
@@ -81,7 +84,7 @@ export default function App() {
     setState((s) => (s.status === 'ready' ? { status: 'ready', dataset: { ...s.dataset, revealed: true } } : s));
   }
 
-  if (privacy) {
+  if (route === 'privacy') {
     return (
       <PrivacyPage
         contact={PRIVACY_CONTACT}
@@ -99,7 +102,16 @@ export default function App() {
           <span className="sr-only">Carregando…</span>
         </div>
       )}
-      {state.status === 'upload' && (
+      {state.status === 'upload' && !previous && route === 'pdf' && (
+        <UploadScreen
+          onParsed={handleParsed}
+          onEcampus={() => {
+            window.location.hash = '/entrar';
+          }}
+        />
+      )}
+      {state.status === 'upload' && !previous && route === 'landing' && <LandingPage />}
+      {state.status === 'upload' && (previous || route === 'login') && (
         <EntryScreen
           onReady={handleSynced}
           onPdf={handleParsed}
