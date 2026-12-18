@@ -1,5 +1,5 @@
 import { ERROR_MESSAGES, type ParseResponse } from '@easy-grades/core';
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
@@ -7,13 +7,15 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { applyRefresh, type LastSync } from '@/features/entry/apply-refresh';
 import { EntryScreen } from '@/features/entry/EntryScreen';
+import { LandingPage } from '@/features/entry/LandingPage';
+import { UploadScreen } from '@/features/upload/UploadScreen';
 import type { SyncOutcome } from '@/features/entry/use-ecampus-sync';
 import { PrivacyPage } from '@/features/privacy/PrivacyPage';
 import { clearAaccActivities } from '@/lib/aacc-storage';
 import { clearPlan } from '@/features/planning/plan-storage';
 import { clearSemesterStorage } from '@/features/semester/semester-storage';
 import { PRIVACY_CONTACT } from '@/lib/contact';
-import { usePrivacyRoute } from '@/lib/use-hash-view';
+import { PRIVACY_HASH, usePageHash } from '@/lib/use-hash-view';
 import { clearDataset, loadDataset, markRevealed, saveDataset, setPersistence, type Dataset } from '@/lib/storage';
 
 // Charts and the dashboard load only after there is data to show; the upload screen stays light.
@@ -24,10 +26,30 @@ type AppState =
   | { status: 'upload'; previous: Dataset | null }
   | { status: 'ready'; dataset: Dataset };
 
+function EntryRoute({ hash, ...props }: ComponentProps<typeof EntryScreen> & { hash: string }) {
+  if (props.onCancel || hash === '#/entrar') return <EntryScreen {...props} />;
+  if (hash === '#/historico') {
+    return (
+      <UploadScreen
+        onParsed={props.onPdf}
+        onEcampus={() => {
+          window.location.hash = '/entrar';
+        }}
+      />
+    );
+  }
+  return <LandingPage />;
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>({ status: 'loading' });
-  const privacy = usePrivacyRoute();
+  const hash = usePageHash();
+  const privacyReturn = useRef('');
   const [lastSync, setLastSync] = useState<LastSync | null>(null);
+
+  useEffect(() => {
+    if (hash !== PRIVACY_HASH) privacyReturn.current = hash;
+  }, [hash]);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +95,7 @@ export default function App() {
     // Registered activities and the saved plan are per browser too, so "Limpar dados" removes them with the dataset.
     await Promise.all([clearDataset(), clearAaccActivities(), clearPlan(), clearSemesterStorage()]);
     setLastSync(null);
+    window.location.hash = '/entrar';
     setState({ status: 'upload', previous: null });
   }
 
@@ -81,12 +104,12 @@ export default function App() {
     setState((s) => (s.status === 'ready' ? { status: 'ready', dataset: { ...s.dataset, revealed: true } } : s));
   }
 
-  if (privacy) {
+  if (hash === PRIVACY_HASH) {
     return (
       <PrivacyPage
         contact={PRIVACY_CONTACT}
         onBack={() => {
-          window.location.hash = '';
+          window.location.hash = privacyReturn.current;
         }}
       />
     );
@@ -100,10 +123,11 @@ export default function App() {
         </div>
       )}
       {state.status === 'upload' && (
-        <EntryScreen
+        <EntryRoute
+          hash={hash}
           onReady={handleSynced}
           onPdf={handleParsed}
-          onCancel={state.previous ? () => setState({ status: 'ready', dataset: state.previous! }) : undefined}
+          onCancel={previous ? () => setState({ status: 'ready', dataset: previous }) : undefined}
         />
       )}
       {state.status === 'ready' && (

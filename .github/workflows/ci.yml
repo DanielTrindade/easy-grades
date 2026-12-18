@@ -28,8 +28,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      # Full scan of apps/web (not only changed files); blocks the merge when score < 90 or there are errors.
-      - name: React Doctor (score ≥ 90, sem erros)
+      - name: React Doctor (100/100, sem erros)
         run: pnpm react-doctor:gate
       - run: pnpm build
       - name: Dependency audit (production deps)

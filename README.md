@@ -72,6 +72,7 @@ pnpm dev
 | `pnpm --filter @easy-grades/web icons` | Regenera os ícones do app (PNG) a partir de `apps/web/brand/icon.svg`. |
 | `pnpm react-doctor` | Analisa o front com react-doctor e falha em erros. |
 | `pnpm react-doctor:changed` | Mesma análise, mostrando só os problemas novos em relação à `main`. |
+| `pnpm react-doctor:gate` | Exige 100/100 e zero erros no `apps/web` inteiro. Roda antes de cada push e no CI. |
 
 Usamos `pnpm react-doctor` e não `pnpm doctor` porque `doctor` é o comando nativo do pnpm que verifica o ambiente, e ele teria precedência sobre um script com esse nome.
 
@@ -120,7 +121,9 @@ Os testes usam dados fictícios. O fixture de `packages/core` é um aluno invent
 
 O teste com PDFs reais (`apps/api/test/real-pdfs.test.ts`) roda só na sua máquina. Para usá-lo, coloque `report.pdf` e `historico.pdf` na raiz do repositório ou aponte `REAL_PDF_DIR` para a pasta em que eles estão. Esses arquivos estão no `.gitignore` e nunca devem ser commitados. Sem os PDFs, o teste é pulado, e no CI ele sempre é pulado.
 
-**CI** (`.github/workflows/ci.yml`, em pull requests e pushes para `main`): lint, typecheck, testes, react-doctor (falha em erros), build, `pnpm audit --prod --audit-level high` e gitleaks, que varre todo o histórico do git.
+**CI** (`.github/workflows/ci.yml`) roda em pull requests e pushes para `main`. Inclui lint, typecheck, testes, React Doctor, build, `pnpm audit --prod --audit-level high` e gitleaks, que varre todo o histórico do git.
+
+O React Doctor exige **100/100 e zero erros**. O pre-push e o CI usam o mesmo script, sem opção de reduzir a nota mínima. Se a API de pontuação estiver indisponível, a verificação falha e precisa ser repetida.
 
 **CD** (`.github/workflows/cd.yml`): quando o CI termina com sucesso em um push para `main`, a imagem é construída uma vez e publicada no GitHub Container Registry (`ghcr.io/<dono>/<repo>`, tags `sha-<commit>` e `latest`). Em seguida, o job `deploy` (environment `production`, só aceita `main`) copia essa mesma imagem, pelo digest, para o Artifact Registry e a publica no Cloud Run, terminando com um teste de `/api/health`.
 

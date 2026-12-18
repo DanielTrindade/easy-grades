@@ -50,6 +50,7 @@ export function ExportSheet({
       open={image !== null}
       onOpenChange={(open) => !open && onClose()}
       title="Fluxograma pronto"
+      desktopSize="wide"
       description={
         shareable
           ? 'Salve a imagem no celular ou compartilhe com quem quiser.'

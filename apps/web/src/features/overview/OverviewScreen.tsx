@@ -97,7 +97,7 @@ export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewS
         open={aaccOpen}
         onOpenChange={setAaccOpen}
         title="Atividades complementares"
-        detents={['large']}
+        adaptiveForm
         returnFocusRef={aaccOpener}
       >
         <AaccCard

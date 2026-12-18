@@ -26,20 +26,11 @@ function subscribe(onChange: () => void): () => void {
 
 export const PRIVACY_HASH = '#/privacidade';
 
-/** The privacy page sits above every app state, so the sign-in form can link to it. */
-export function usePrivacyRoute(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.location.hash === PRIVACY_HASH,
-    () => false,
-  );
+export function usePageHash() {
+  return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
 }
 
 /** Current dashboard view, driven by `#/<view>` links so back/forward work. */
 export function useHashView(fallback: View = 'visao-geral'): View {
-  return useSyncExternalStore(
-    subscribe,
-    () => viewFromHash(window.location.hash, fallback),
-    () => fallback,
-  );
+  return viewFromHash(usePageHash(), fallback);
 }

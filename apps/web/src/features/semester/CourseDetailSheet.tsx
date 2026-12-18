@@ -48,7 +48,15 @@ export function CourseDetailSheet({
 }: CourseDetailSheetProps) {
   const description = [course.code, course.classGroup, hours === null ? null : `${hours} h`].filter(Boolean).join(' · ');
   return (
-    <DetentSheet open={open} onOpenChange={onOpenChange} title={course.name} description={description} initialDetent="large" returnFocusRef={returnFocusRef}>
+    <DetentSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={course.name}
+      description={description}
+      desktopSize="wide"
+      initialDetent="large"
+      returnFocusRef={returnFocusRef}
+    >
       <CourseDetail course={course} hours={hours} planned={planned} onPlannedChange={onPlannedChange} counting={counting} />
     </DetentSheet>
   );

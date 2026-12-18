@@ -162,3 +162,4 @@ Passos do dono:
 | 2026-12-17 | Semestre no celular: sem transbordar a largura, nomes sem caixa alta, nota acima da situação | #23 |
 | 2026-12-17 | Contar como aprovada antes de o e-Campus efetivar (horas, progresso e CR na hora) | #24 |
 | 2026-12-18 | Planejamento com projeção de CR e controles de nota refinados, busca de curso e versão do currículo no upload e no e-Campus, controles compartilhados de busca, expansão e dicas | #27 |
+| 2026-12-18 | Página inicial com exemplo interativo do curso, entrada pelo e-Campus ou PDF, cadastro de atividades complementares e painéis adaptados ao desktop | #28 |
