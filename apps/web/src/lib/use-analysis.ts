@@ -7,6 +7,7 @@ import {
   delayInsights,
   forecastGraduation,
   gradeInsights,
+  graduationVerdict,
   inProgressInsights,
   latestTerm,
   milestoneInsights,
@@ -14,6 +15,7 @@ import {
   pendingInsights,
   performanceInsights,
   streakInsights,
+  termHours,
   timelineInsights,
   type ParseResponse,
 } from '@easy-grades/core';
@@ -39,6 +41,8 @@ export function analyze({ curriculum, transcript }: ParseResponse) {
     attempts: attemptInsights(transcript),
     streak: streakInsights(transcript),
     grades: gradeInsights(transcript),
+    verdict: graduationVerdict(curriculum, transcript, forecast),
+    termHours: termHours(transcript),
   };
 }
 

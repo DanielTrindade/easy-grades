@@ -9,6 +9,7 @@ Como usar:
 
 ## Quero implementar
 
+- **Planejamento polido:** passada de polimento no Planejamento com os componentes do projeto (pedido do dono em 2026-12-18), no mesmo cuidado de movimento da Visão geral v2.
 - **Repensar as outras telas na linguagem Caneta:** Visão geral, gráficos e projeções primeiro; depois Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
 - **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
 
@@ -34,9 +35,9 @@ Briefing:
 
 Também corrigir os erros de dados da crítica: previsão e linha do tempo com uma definição só (F1, F3), meta de 75% considerando as horas em curso (F2), sem contar códigos genéricos como DO060 nas tentativas (F4) e sem o estudo sem fonte (F8).
 
-- [ ] Aprovar o mockup
-- [ ] Core: veredito de formatura, meta de CR, horas por período e as correções de dados
-- [ ] Web: as seções novas, sheets de AACC, tabela oficial e ENADE recolhidas, acessibilidade dos gráficos
+- [x] Aprovar o mockup (2026-12-18)
+- [x] Core: `graduationVerdict`, `termHours`, `crTarget`; meta de 75% contando as horas em curso; tentativas até a primeira aprovação
+- [x] Web: as seções novas, AACC em sheet, tabela oficial e ENADE recolhidas, gráficos com nome acessível, `SegmentedControl` com indicador deslizante e o movimento de revelação
 
 
 ### Entrar com o e-Campus (iniciado em 2026-12-16)

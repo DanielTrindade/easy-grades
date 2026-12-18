@@ -16,6 +16,8 @@ const GAP_POINTS = 5;
 
 interface IntegrationTableProps {
   components: OfficialComponents | null;
+  /** Inside a disclosure that already names it: no card and no heading. */
+  embedded?: boolean;
 }
 
 interface Measure {
@@ -38,20 +40,25 @@ function MeasureCell({ measure, format }: { measure: Measure | null; format: (va
 }
 
 /** The e-Campus integralização table. Not rendered for transcripts that have no such table. */
-export function IntegrationTable({ components }: IntegrationTableProps) {
+export function IntegrationTable({ components, embedded = false }: IntegrationTableProps) {
   if (components === null) return null;
   const total = components.total;
   // Only the case the note explains: credits ahead of hours (TCC and projects weigh more in hours).
   const gap = total ? total.credits.percent - total.hours.percent : 0;
 
   return (
-    <section aria-labelledby="integralizacao" className="grid min-w-0 scroll-mt-20 gap-4 rounded-card bg-surface p-5 md:scroll-mt-24">
-      <h2 id="integralizacao" className="text-title3">
-        Integralização oficial
-      </h2>
+    <section
+      aria-labelledby={embedded ? undefined : 'integralizacao'}
+      className={embedded ? 'grid min-w-0 gap-4' : 'grid min-w-0 scroll-mt-20 gap-4 rounded-card bg-surface p-5 md:scroll-mt-24'}
+    >
+      {!embedded && (
+        <h2 id="integralizacao" className="text-title3">
+          Integralização oficial
+        </h2>
+      )}
       {/* The region scrolls the table on narrow screens, so the page itself never does. */}
       <div role="region" aria-label="Tabela de integralização" tabIndex={0} className="overflow-x-auto">
-        <table aria-labelledby="integralizacao" className="w-full caption-bottom text-sm">
+        <table aria-labelledby={embedded ? undefined : 'integralizacao'} aria-label={embedded ? 'Integralização oficial' : undefined} className="w-full caption-bottom text-sm">
           <TableHeader>
             <TableRow>
               <TableHead className="whitespace-normal">Componente</TableHead>

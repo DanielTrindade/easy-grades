@@ -1,64 +1,38 @@
-import { type ParseResponse } from '@easy-grades/core';
+import { courseHours, type Semester, type ParseResponse } from '@easy-grades/core';
 import { TriangleAlert } from 'lucide-react';
-import { lazy, Suspense } from 'react';
-import { Card } from '@/components/Card';
+import { useRef, useState } from 'react';
+import { DetentSheet } from '@/components/DetentSheet';
+import { semesterSummary } from '@/features/semester/projection-copy';
 import type { Analysis } from '@/lib/use-analysis';
 import { AaccCard } from './AaccCard';
-import { EnadeSection } from './EnadeSection';
-import { IntegrationTable } from './IntegrationTable';
-import { MarkerBand } from './MarkerBand';
-import { OverviewSummary } from './OverviewSummary';
-import { PaceSection } from './PaceSection';
-import { PendingSection } from './PendingSection';
-import { PerformanceSection } from './PerformanceSection';
-import { TimelineBand } from './TimelineBand';
+import { CrTargetCard } from './CrTargetCard';
+import { GradesCard } from './GradesCard';
+import { PathChart } from './PathChart';
+import { ReferenceGroup } from './ReferenceGroup';
+import { RemainingList } from './RemainingList';
 import { usePendingAacc } from './use-pending-aacc';
-
-// Recharts is heavy: charts stream in after the numbers are on screen.
-const CrChart = lazy(() => import('./CrChart'));
-const HoursChart = lazy(() => import('./HoursChart'));
-const chartFallback = <div aria-hidden className="h-72 rounded-group bg-muted/60" />;
+import { VerdictCard } from './VerdictCard';
 
 interface OverviewScreenProps {
-  data: ParseResponse;
+  data: ParseResponse & { semester?: Semester | null };
   analysis: Analysis;
   reveal: boolean;
   onRevealed: () => void;
 }
 
 export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewScreenProps) {
-  const { cr, crHistory, progress, forecast, unknownStatuses, pace, performance } = analysis;
   const { curriculum, transcript } = data;
-  const officialCr = transcript.officialCr;
-
+  const { progress, unknownStatuses } = analysis;
   const { aacc, pendingPercent, countedHours, officialAacc } = usePendingAacc(curriculum, transcript, progress);
+  const registeredAacc = aacc.items.reduce((sum, activity) => sum + activity.hours, 0);
+  const [aaccOpen, setAaccOpen] = useState(false);
+  const aaccOpener = useRef<HTMLElement | null>(null);
+  const summary = data.semester ? semesterSummary(data.semester.courses, (code) => courseHours(curriculum, code)) : null;
 
   return (
-    <div className="grid gap-4 md:gap-6">
-      <Card className="p-5 md:p-6">
-        <MarkerBand
-          progress={progress}
-          pendingPercent={pendingPercent}
-          milestone={analysis.milestone}
-          inProgress={analysis.inProgress}
-          reveal={reveal}
-          onRevealed={onRevealed}
-        />
-      </Card>
-
-      <OverviewSummary
-        cr={cr}
-        officialCr={officialCr}
-        performance={performance}
-        forecast={forecast}
-        projection={analysis.projection}
-        outsideHours={forecast.pendingHours.aacc + forecast.pendingHours.extensao}
-      />
-
-      {analysis.timeline.maxTerm !== null && <TimelineBand timeline={analysis.timeline} />}
-
+    <div className="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
       {unknownStatuses.length > 0 && (
-        <p role="status" className="flex gap-2 rounded-card border border-danger/40 bg-danger/10 p-4 text-sm">
+        <p role="status" className="flex gap-2 rounded-card border border-danger/40 bg-danger/10 p-4 text-subhead lg:col-span-2">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           <span>
             {unknownStatuses.length === 1 ? 'Uma disciplina tem' : `${unknownStatuses.length} disciplinas têm`} situação que
@@ -68,50 +42,67 @@ export function OverviewScreen({ data, analysis, reveal, onRevealed }: OverviewS
         </p>
       )}
 
-      <PendingSection pending={analysis.pending} />
-
-      <IntegrationTable components={transcript.officialComponents} />
-
-      <div className="grid min-w-0 gap-4 md:gap-6 lg:grid-cols-2">
-        <PaceSection
-          pace={pace}
-          delay={analysis.delay}
-          minPeriods={curriculum.requirements.minPeriods}
-          maxPeriods={curriculum.requirements.maxPeriods}
+      <div className="grid min-w-0 gap-4 md:gap-6">
+        <VerdictCard
+          verdict={analysis.verdict}
+          currentTerm={analysis.currentTerm}
+          progress={progress}
+          pendingPercent={pendingPercent}
+          milestone={analysis.milestone}
+          inProgress={analysis.inProgress}
+          semesterSummary={summary}
+          reveal={reveal}
+          onRevealed={onRevealed}
         />
-        <PerformanceSection
-          performance={performance}
-          attempts={analysis.attempts}
-          streak={analysis.streak}
-          grades={analysis.grades}
-          avgHoursPerTerm={pace.avgHoursPerTerm}
+        <PathChart
+          terms={analysis.termHours}
+          verdict={analysis.verdict}
+          admissionTerm={transcript.admissionTerm}
+          currentTerm={analysis.currentTerm}
+          avgHoursPerTerm={analysis.pace.avgHoursPerTerm}
+          reveal={reveal}
+        />
+        <RemainingList
+          categories={progress.categories}
+          verdict={analysis.verdict}
+          registeredAaccHours={registeredAacc}
+          onRegisterAacc={(opener) => {
+            aaccOpener.current = opener;
+            setAaccOpen(true);
+          }}
         />
       </div>
 
-      <EnadeSection records={transcript.enade} />
-
-      <AaccCard
-        officialHours={officialAacc.doneHours}
-        requiredHours={officialAacc.requiredHours}
-        countedHours={countedHours}
-        activities={aacc.items}
-        loading={aacc.loading}
-        onAdd={aacc.add}
-        onRemove={aacc.remove}
-      />
-
-      <div className="grid min-w-0 gap-4 md:gap-6 lg:grid-cols-2">
-        <Card className="p-5">
-          <Suspense fallback={chartFallback}>
-            <CrChart history={crHistory} />
-          </Suspense>
-        </Card>
-        <Card className="p-5">
-          <Suspense fallback={chartFallback}>
-            <HoursChart transcript={data.transcript} />
-          </Suspense>
-        </Card>
+      <div className="grid min-w-0 gap-4 md:gap-6">
+        <CrTargetCard
+          cr={analysis.cr}
+          officialCr={transcript.officialCr}
+          projection={analysis.projection}
+          history={analysis.crHistory}
+          transcript={transcript}
+        />
+        <GradesCard grades={analysis.grades} performance={analysis.performance} streak={analysis.streak} attempts={analysis.attempts} reveal={reveal} />
+        <ReferenceGroup components={transcript.officialComponents} enade={transcript.enade} />
       </div>
+
+      <DetentSheet
+        open={aaccOpen}
+        onOpenChange={setAaccOpen}
+        title="Atividades complementares"
+        detents={['large']}
+        returnFocusRef={aaccOpener}
+      >
+        <AaccCard
+          embedded
+          officialHours={officialAacc.doneHours}
+          requiredHours={officialAacc.requiredHours}
+          countedHours={countedHours}
+          activities={aacc.items}
+          loading={aacc.loading}
+          onAdd={aacc.add}
+          onRemove={aacc.remove}
+        />
+      </DetentSheet>
     </div>
   );
 }
