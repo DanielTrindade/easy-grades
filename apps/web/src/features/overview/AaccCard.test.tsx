@@ -46,10 +46,10 @@ describe('AaccCard', () => {
 
     await register(user, 'Monitoria de cálculo', '30');
     expect(screen.getByRole('listitem')).toHaveTextContent('Monitoria de cálculo');
-    expect(screen.getByText('Registradas por você: 30 h (pendentes)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Carga horária pendente')).toHaveTextContent('30 h');
 
     await register(user, 'Semana de tecnologia', '12');
-    expect(screen.getByText('Registradas por você: 42 h (pendentes)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Carga horária pendente')).toHaveTextContent('42 h');
     expect(screen.getByLabelText('Descrição')).toHaveValue('');
   });
 
@@ -71,7 +71,7 @@ describe('AaccCard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remover Monitoria de cálculo' }));
     expect(screen.queryByText('Monitoria de cálculo')).not.toBeInTheDocument();
-    expect(screen.getByText('Registradas por você: 0 h (pendentes)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Carga horária pendente')).toHaveTextContent('0 h');
     expect(screen.getByText('Nenhuma atividade registrada ainda.')).toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe('AaccCard', () => {
 
     render(<Harness />);
     expect(await screen.findByText('Extensão rural')).toBeInTheDocument();
-    expect(screen.getByText('Registradas por você: 20 h (pendentes)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Carga horária pendente')).toHaveTextContent('20 h');
   });
 
   it('rejects hours outside 1 to 500 and registers nothing', async () => {
@@ -145,7 +145,7 @@ describe('AaccCard', () => {
 
   it('shows the official hours next to the pending ones', async () => {
     render(<Harness officialHours={40} />);
-    expect(await screen.findByText('Oficial no histórico: 40 h de 150 h')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Carga horária oficial')).toHaveTextContent('40 h de 150 h');
   });
 
   it('is not interactive while the stored activities are still loading', () => {

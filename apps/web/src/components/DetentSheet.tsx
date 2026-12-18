@@ -10,8 +10,11 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DETENT_FRACTION, resolveDetent, type Detent } from '@/lib/detents';
+import { useMediaQuery } from '@/lib/use-media-query';
 
 export interface DetentSheetProps {
   open: boolean;
@@ -21,6 +24,8 @@ export interface DetentSheetProps {
   detents?: readonly Detent[];
   initialDetent?: Detent;
   headerAction?: ReactNode;
+  adaptiveForm?: boolean;
+  desktopSize?: 'compact' | 'wide';
   children: ReactNode;
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -180,15 +185,20 @@ export function DetentSheet({
   detents: detentsProp,
   initialDetent,
   headerAction,
+  adaptiveForm = false,
+  desktopSize = 'compact',
   children,
   returnFocusRef,
 }: DetentSheetProps) {
-  const detents = orderedDetents(detentsProp);
-  const contentSized = detents.length === 1 && detents[0] === 'medium';
-  const largestDetent = detents[detents.length - 1]!;
+  const detents = orderedDetents(adaptiveForm ? ['large'] : detentsProp);
+  const desktop = useMediaQuery('(min-width: 768px)');
+  const compactHeader = desktop || adaptiveForm;
+  const contentSized = desktop || (detents.length === 1 && (adaptiveForm || detents[0] === 'medium'));
+  const largestDetent = desktop ? 'large' : detents[detents.length - 1]!;
   const toggleable = detents.length > 1;
 
-  const [detent, setDetent] = useState<Detent>(() => initialDetentFor(detents, initialDetent));
+  const [mobileDetent, setDetent] = useState<Detent>(() => initialDetentFor(detents, initialDetent));
+  const detent = desktop ? 'large' : mobileDetent;
   const [dragging, setDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const gestureRef = useRef<GestureState | null>(null);
@@ -279,6 +289,7 @@ export function DetentSheet({
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (desktop) return;
     suppressClickRef.current = false;
     if (!event.isPrimary || event.button !== 0 || gestureRef.current) return;
 
@@ -293,8 +304,7 @@ export function DetentSheet({
     const now = performance.now();
     const content = event.currentTarget.closest<HTMLElement>('[data-slot="sheet-content"]');
     const measured = content?.getBoundingClientRect().height ?? 0;
-    const fallbackHeight =
-      (contentSized ? DETENT_FRACTION.medium : DETENT_FRACTION[largestDetent]) * metrics.height;
+    const fallbackHeight = DETENT_FRACTION[largestDetent] * metrics.height;
     gestureRef.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
@@ -405,7 +415,7 @@ export function DetentSheet({
     bottom: px(metrics.bottomInset),
     '--detent-offset': px(bounds.restOffset + dragOffset),
     ...(contentSized
-      ? { maxHeight: px(metrics.height * DETENT_FRACTION.medium) }
+      ? { maxHeight: px(metrics.height * DETENT_FRACTION[largestDetent]) }
       : {
           height: px(DETENT_FRACTION[largestDetent] * metrics.height),
           paddingBottom: px(bounds.restOffset),
@@ -418,6 +428,7 @@ export function DetentSheet({
         side="bottom"
         showCloseButton={false}
         data-detent={detent}
+        data-desktop-size={desktop ? desktopSize : undefined}
         data-dragging={dragging || undefined}
         style={style}
         className="glass gap-0 rounded-t-sheet border-x-0 border-b-0 p-0 shadow-none"
@@ -425,14 +436,14 @@ export function DetentSheet({
       >
         <div
           data-sheet-handle
-          className="shrink-0 touch-none select-none px-5 pt-2 pb-3"
+          className={`shrink-0 touch-none px-5 select-none ${compactHeader ? 'pt-1 pb-2 md:touch-auto md:px-7 md:pt-5 md:pb-5' : 'pt-2 pb-3'}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
           onLostPointerCapture={handleLostPointerCapture}
         >
-          {toggleable ? (
+          {!desktop && (toggleable ? (
             <button
               type="button"
               data-sheet-grabber
@@ -445,16 +456,22 @@ export function DetentSheet({
             </button>
           ) : (
             <span aria-hidden="true" className="mx-auto my-2 block h-1.5 w-10 rounded-full bg-ink-muted/40" />
-          )}
-          <div className="mt-1 flex items-start justify-between gap-3">
-            <SheetHeader className="p-0">
+          ))}
+          <div className={compactHeader ? 'flex items-center justify-between gap-2' : 'mt-1 flex items-start justify-between gap-3'}>
+            <SheetHeader className="min-w-0 p-0 [overflow-wrap:anywhere]">
               <SheetTitle className="text-title3">{title}</SheetTitle>
               {description ? <SheetDescription>{description}</SheetDescription> : null}
             </SheetHeader>
-            {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+            {headerAction ? <div className="shrink-0">{headerAction}</div> : compactHeader && (
+              <SheetClose asChild>
+                <Button variant="ghost" size="icon" className="size-11 bg-muted text-ink-muted" aria-label="Fechar">
+                  <X aria-hidden className="size-5" />
+                </Button>
+              </SheetClose>
+            )}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <div className={`min-h-0 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${compactHeader ? 'md:px-7 md:pb-7' : 'flex-1'}`}>
           {children}
         </div>
       </SheetContent>

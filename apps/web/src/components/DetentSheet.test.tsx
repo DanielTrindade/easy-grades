@@ -164,6 +164,25 @@ afterEach(() => {
 });
 
 describe('DetentSheet', () => {
+  it('centers desktop sheets at their content height without drag controls', async () => {
+    const user = userEvent.setup();
+    const media = window.matchMedia('(min-width: 768px)');
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ ...media, matches: true });
+    const close = vi.fn();
+    render(
+      <DetentSheet open onOpenChange={close} title="Meu semestre">
+        <input aria-label="Campo de teste" />
+      </DetentSheet>,
+    );
+    expect(sheet()).toHaveAttribute('data-desktop-size', 'compact');
+    expect(sheet().style.height).toBe('');
+    expect(sheet().style.maxHeight).toBe('736px');
+    expect(sheet().style.getPropertyValue('--detent-offset')).toBe('0px');
+    expect(screen.queryByRole('button', { name: /Expandir|Reduzir/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(close).toHaveBeenCalledWith(false);
+  });
+
   it('opens at medium as a glass dialog with its title and description', () => {
     render(<Harness />);
 

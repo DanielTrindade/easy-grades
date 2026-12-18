@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,7 +30,7 @@ interface AaccCardProps {
 
 // In a sheet the title already names it, so the card and its heading go.
 function AaccFrame({ embedded, children }: { embedded: boolean; children: ReactNode }) {
-  if (embedded) return <div className="grid min-w-0 gap-6">{children}</div>;
+  if (embedded) return <div className="grid min-w-0 gap-5">{children}</div>;
   return (
     <section aria-labelledby="atividades-complementares" className="grid min-w-0 scroll-mt-20 gap-2 rounded-card bg-surface p-5 md:scroll-mt-24">
       <h2 id="atividades-complementares" className="text-title3">
@@ -60,6 +61,8 @@ export function AaccCard({
   const descriptionId = useId();
   const hoursId = useId();
   const typeId = useId();
+  const descriptionRef = useRef<HTMLInputElement>(null);
+  const hoursRef = useRef<HTMLInputElement>(null);
 
   const registeredHours = activities.reduce((sum, activity) => sum + activity.hours, 0);
   const full = activities.length >= AACC_MAX_ITEMS;
@@ -74,6 +77,7 @@ export function AaccCard({
         if ((field === 'description' || field === 'hours') && !next[field]) next[field] = issue.message;
       }
       setErrors(next);
+      (next.description ? descriptionRef : hoursRef).current?.focus();
       return;
     }
     onAdd(result.data);
@@ -84,15 +88,26 @@ export function AaccCard({
 
   return (
     <AaccFrame embedded={embedded}>
-      <div className="grid gap-2">
-        <p className="max-w-[60ch] text-sm text-muted-foreground">
-          Registre as atividades que você já fez e ainda não aparecem no histórico. Elas ficam só neste navegador.
-        </p>
-      </div>
+      <p className="text-sm leading-relaxed text-ink-muted">
+        Registre o que você já fez e ainda não aparece no histórico. Os registros ficam só neste navegador.
+      </p>
 
-      <div className="grid gap-1 text-sm">
-        <p>{`Oficial no histórico: ${formatHours(officialHours)} de ${formatHours(requiredHours)}`}</p>
-        <p className="font-medium">{`Registradas por você: ${formatHours(registeredHours)} (pendentes)`}</p>
+      <div className="grid gap-2 text-sm">
+        <dl className="grid grid-cols-[1.25fr_1fr] gap-3 rounded-group bg-ink/5 p-4 tabular-nums">
+          <div>
+            <dt className="text-ink-muted">No histórico</dt>
+            <dd aria-label="Carga horária oficial" className="mt-1 font-medium">
+              <span className="text-title3 font-semibold">{formatHours(officialHours)}</span>{' '}
+              <span className="inline-block text-ink-muted">de {formatHours(requiredHours)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-ink-muted">Pendentes</dt>
+            <dd aria-live="polite" aria-label="Carga horária pendente" className="mt-1 text-title3 font-semibold text-pen-ink">
+              {formatHours(registeredHours)}
+            </dd>
+          </div>
+        </dl>
         {countedHours < registeredHours && (
           <p className="text-muted-foreground">
             {`Só ${formatHours(countedHours)} entram no progresso, até o total exigido na categoria.`}
@@ -106,14 +121,19 @@ export function AaccCard({
         </p>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem_11rem] sm:items-end">
-        <div className="grid gap-2">
+      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-4">
+        <div className="col-span-2 grid gap-2">
           <Label htmlFor={descriptionId}>Descrição</Label>
           <Input
             id={descriptionId}
-            className="max-md:h-11"
+            ref={descriptionRef}
+            placeholder="Ex. Monitoria de Cálculo"
+            className="h-12 rounded-xl px-3.5 md:text-base"
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              if (errors.description) setErrors({ hours: errors.hours });
+            }}
             aria-invalid={errors.description ? true : undefined}
             aria-describedby={errors.description ? `${descriptionId}-erro` : undefined}
           />
@@ -128,14 +148,19 @@ export function AaccCard({
           <Label htmlFor={hoursId}>Horas</Label>
           <Input
             id={hoursId}
-            className="tabular-nums max-md:h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            ref={hoursRef}
+            placeholder="Ex. 30"
+            className="h-12 rounded-xl px-3.5 tabular-nums [appearance:textfield] md:text-base [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             type="number"
             inputMode="numeric"
             min={1}
             max={500}
             step={1}
             value={hours}
-            onChange={(event) => setHours(event.target.value)}
+            onChange={(event) => {
+              setHours(event.target.value);
+              if (errors.hours) setErrors({ description: errors.description });
+            }}
             aria-invalid={errors.hours ? true : undefined}
             aria-describedby={errors.hours ? `${hoursId}-erro` : undefined}
           />
@@ -149,12 +174,16 @@ export function AaccCard({
         <div className="grid gap-2">
           <Label htmlFor={typeId}>Tipo</Label>
           <Select value={type} onValueChange={(value) => setType(value as AaccType)}>
-            <SelectTrigger id={typeId} className="w-full max-md:data-[size=default]:h-11">
+            <SelectTrigger id={typeId} className="w-full rounded-xl px-3.5 text-base data-[size=default]:h-12">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent
+              position="popper"
+              collisionPadding={12}
+              className="min-w-(--radix-select-trigger-width) rounded-group p-1"
+            >
               {AACC_TYPES.map((option) => (
-                <SelectItem key={option} value={option}>
+                <SelectItem key={option} value={option} className="min-h-11 rounded-xl pl-3 text-base">
                   {AACC_TYPE_LABELS[option]}
                 </SelectItem>
               ))}
@@ -162,8 +191,9 @@ export function AaccCard({
           </Select>
         </div>
 
-        <div className="sm:col-span-3">
-          <Button type="submit" disabled={loading || full} className="max-md:h-11">
+        <div className="col-span-2 mt-1">
+          <Button type="submit" variant="accent" disabled={loading || full} className="h-12 w-full rounded-xl text-base">
+            <Plus aria-hidden className="size-5" />
             Registrar atividade
           </Button>
           {full && (
@@ -175,25 +205,25 @@ export function AaccCard({
       </form>
 
       {activities.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhuma atividade registrada ainda.</p>
+        <p className="text-center text-sm text-ink-muted">Nenhuma atividade registrada ainda.</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul aria-label="Atividades pendentes" className="min-w-0 divide-y divide-border">
           {activities.map((activity) => (
             <li key={activity.id} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0">
                 <p className="break-words font-medium">{activity.description}</p>
                 <p className="text-sm text-muted-foreground">{AACC_TYPE_LABELS[activity.type]}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-sm">{formatHours(activity.hours)}</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="font-medium tabular-nums">{formatHours(activity.hours)}</span>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="max-md:h-11"
+                  size="icon"
+                  className="size-11 text-ink-muted hover:bg-danger/10 hover:text-danger"
                   aria-label={`Remover ${activity.description}`}
                   onClick={() => onRemove(activity.id)}
                 >
-                  Remover
+                  <Trash2 aria-hidden className="size-[18px]" />
                 </Button>
               </div>
             </li>

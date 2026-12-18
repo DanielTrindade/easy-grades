@@ -240,6 +240,7 @@ function PlanningBoard({ data, analysis, planKey, initial }: PlanningBoardProps)
             open={sheetOpen}
             onOpenChange={setSheetOpen}
             title="Meu semestre"
+            desktopSize="wide"
             description={pluralize(chosen.length, 'disciplina escolhida', 'disciplinas escolhidas')}
             initialDetent="medium"
             returnFocusRef={summaryBarRef}

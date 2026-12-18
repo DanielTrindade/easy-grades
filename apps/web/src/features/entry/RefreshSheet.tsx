@@ -92,7 +92,7 @@ export function RefreshSheet({
       onOpenChange={handleOpenChange}
       title="Atualizar"
       description={`Última atualização: ${formatUpdatedAt(lastUpdated)}`}
-      detents={['medium', 'large']}
+      adaptiveForm
       returnFocusRef={returnFocusRef}
     >
       {panel}
