@@ -256,9 +256,13 @@ export function milestoneInsights(c: Curriculum, t: Transcript): MilestoneInsigh
   const pace = paceInsights(c, t);
   const hoursLeft = Math.max(0, Math.ceil(((target - percent) / 100) * progress.requiredHours));
   const currentTerm = latestTerm(t);
+  if (currentTerm === null) return { target, hoursLeft, term: null };
+  // The enrolled hours land at the end of the current term, so they come before any pace projection.
+  const enrolled = t.entries.filter((e) => isInProgress(e.status) && !isEnade(e.code)).reduce((s, e) => s + (e.hours ?? 0), 0);
+  if (enrolled > 0 && enrolled >= hoursLeft) return { target, hoursLeft, term: currentTerm };
   const periods =
-    pace.completedTerms > 0 && pace.avgHoursPerTerm > 0 ? Math.ceil(hoursLeft / pace.avgHoursPerTerm) : null;
-  return { target, hoursLeft, term: periods !== null && currentTerm ? addTerms(currentTerm, periods) : null };
+    pace.completedTerms > 0 && pace.avgHoursPerTerm > 0 ? Math.ceil((hoursLeft - enrolled) / pace.avgHoursPerTerm) : null;
+  return { target, hoursLeft, term: periods !== null ? addTerms(currentTerm, periods) : null };
 }
 
 export interface InProgressInsights {
@@ -415,10 +419,12 @@ export interface CourseAttempts {
 
 export function attemptInsights(t: Transcript): CourseAttempts[] {
   const byCode = new Map<string, CourseAttempts>();
-  for (const e of t.entries) {
+  // Attempts stop at the first approval: a generic code the transcript reuses for several approved optional
+  // courses (DO060, "Disciplina Optativa - 60h") is not a course taken again.
+  for (const e of [...t.entries].sort((a, b) => compareTerms(a.term, b.term))) {
     if (isEnade(e.code)) continue;
     const item = byCode.get(e.code) ?? { code: e.code, name: e.name, attempts: 0, approved: false, retakingNow: false };
-    if (TAKEN_STATUSES.has(e.status)) item.attempts += 1;
+    if (TAKEN_STATUSES.has(e.status) && !item.approved) item.attempts += 1;
     if (isCompleted(e.status)) item.approved = true;
     if (isInProgress(e.status)) item.retakingNow = true;
     byCode.set(e.code, item);

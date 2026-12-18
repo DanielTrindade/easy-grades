@@ -300,7 +300,17 @@ describe('timelineInsights', () => {
 
 describe('milestoneInsights', () => {
   it('points at the next milestone with the hours left and the term at the current pace', () => {
-    expect(milestoneInsights(sampleCurriculum, sampleTranscript)).toEqual({ target: 75, hoursLeft: 330, term: '2027.1' });
+    let kept = false;
+    const oneEnrolment = {
+      ...sampleTranscript,
+      entries: sampleTranscript.entries.filter((e) => {
+        if (e.status !== 'matriculado' || e.category !== 'obrigatoria') return e.status !== 'matriculado';
+        if (kept) return false;
+        kept = true;
+        return true;
+      }),
+    };
+    expect(milestoneInsights(sampleCurriculum, oneEnrolment)).toEqual({ target: 75, hoursLeft: 330, term: '2027.1' });
   });
 
   it('has no milestone once the course is complete', () => {
