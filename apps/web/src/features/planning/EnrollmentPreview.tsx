@@ -52,6 +52,16 @@ export function EnrollmentPreview() {
   const [validationCode, setValidationCode] = useState('');
   const [submitted, setSubmitted] = useState<EnrollmentSolicitation | null>(null);
 
+  function handleSelectionChange(next: string[]) {
+    setSelected(next);
+    setSubmitted(null);
+  }
+
+  function handleValidationCodeChange(value: string) {
+    setValidationCode(value);
+    setSubmitted(null);
+  }
+
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] md:pt-10">
       <div className="flex items-center justify-between">
@@ -81,8 +91,8 @@ export function EnrollmentPreview() {
           plannedCodes={plannedCodes}
           selected={selected}
           validationCode={validationCode}
-          onSelectionChange={setSelected}
-          onValidationCodeChange={setValidationCode}
+          onSelectionChange={handleSelectionChange}
+          onValidationCodeChange={handleValidationCodeChange}
           onSubmit={setSubmitted}
         />
         {submitted && (

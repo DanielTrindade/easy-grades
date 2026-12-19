@@ -26,6 +26,8 @@ export interface EnrollmentClassPickerProps {
   selected: readonly string[];
   validationCode: string;
   busy?: boolean;
+  /** Labels for selected classes that are not in the current offer, e.g. a request from another course. */
+  selectedLabels?: Readonly<Record<string, string>>;
   onSelectionChange: (selected: string[]) => void;
   onValidationCodeChange: (value: string) => void;
   onSubmit: (solicitation: EnrollmentSolicitation) => void;
@@ -38,10 +40,17 @@ function counterText(vacancies: number | null, requests: number | null): string 
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-function classLabel(offer: EnrollmentOffer, classId: string): string {
+function classLabel(
+  offer: EnrollmentOffer,
+  classId: string,
+  selectedLabels: Readonly<Record<string, string>> | undefined,
+): string {
   const found = findOfferedClass(offer, classId);
-  if (!found) return `Turma ${classId}`;
-  return `${found.discipline.code} · ${toTitleCase(found.discipline.name)} · Turma ${found.enrollmentClass.classGroup}`;
+  if (found) {
+    return `${found.discipline.code} · ${toTitleCase(found.discipline.name)} · Turma ${found.enrollmentClass.classGroup}`;
+  }
+  const provided = selectedLabels?.[classId]?.trim();
+  return provided || 'Turma fora da oferta atual';
 }
 
 export function EnrollmentClassPicker({
@@ -50,6 +59,7 @@ export function EnrollmentClassPicker({
   selected,
   validationCode,
   busy = false,
+  selectedLabels,
   onSelectionChange,
   onValidationCodeChange,
   onSubmit,
@@ -66,7 +76,7 @@ export function EnrollmentClassPicker({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid min-w-0 gap-6">
+    <form onSubmit={handleSubmit} aria-busy={busy} className="grid min-w-0 gap-6">
       <section aria-labelledby={`${id}-ofertadas`} className="grid min-w-0 gap-3">
         <div className="grid gap-0.5">
           <h2 id={`${id}-ofertadas`} className="text-headline">
@@ -98,6 +108,7 @@ export function EnrollmentClassPicker({
                           id={`${id}-turma-${enrollmentClass.id}`}
                           className="size-5"
                           checked={checked}
+                          disabled={busy}
                           aria-label={`Selecionar turma ${enrollmentClass.classGroup} de ${discipline.code}`}
                           onCheckedChange={() =>
                             onSelectionChange(toggleEnrollmentClass(selected, enrollmentClass.id))
@@ -132,7 +143,7 @@ export function EnrollmentClassPicker({
         ) : (
           <ol aria-label="Turmas escolhidas em ordem de prioridade" className="rounded-group bg-canvas pl-3.5">
             {selected.map((classId, index) => {
-              const label = classLabel(offer, classId);
+              const label = classLabel(offer, classId, selectedLabels);
               return (
                 <ListGroupRow key={classId} className="gap-2">
                   <p className="min-w-0 flex-1 text-subhead text-pretty wrap-anywhere">
@@ -144,7 +155,7 @@ export function EnrollmentClassPicker({
                       variant="ghost"
                       size="icon"
                       className="size-11 text-ink-muted md:size-8 md:pointer-coarse:size-11"
-                      disabled={index === 0}
+                      disabled={busy || index === 0}
                       aria-label={`Subir prioridade de ${label}`}
                       onClick={() => onSelectionChange(moveEnrollmentClass(selected, classId, 'up'))}
                     >
@@ -155,7 +166,7 @@ export function EnrollmentClassPicker({
                       variant="ghost"
                       size="icon"
                       className="size-11 text-ink-muted md:size-8 md:pointer-coarse:size-11"
-                      disabled={index === selected.length - 1}
+                      disabled={busy || index === selected.length - 1}
                       aria-label={`Descer prioridade de ${label}`}
                       onClick={() => onSelectionChange(moveEnrollmentClass(selected, classId, 'down'))}
                     >
@@ -166,6 +177,7 @@ export function EnrollmentClassPicker({
                       variant="ghost"
                       size="icon"
                       className="size-11 text-ink-muted md:size-8 md:pointer-coarse:size-11"
+                      disabled={busy}
                       aria-label={`Remover ${label} da solicitação`}
                       onClick={() => onSelectionChange(removeEnrollmentClasses(selected, [classId]))}
                     >
@@ -191,6 +203,7 @@ export function EnrollmentClassPicker({
           id={`${id}-codigo`}
           name="imagem"
           autoComplete="off"
+          disabled={busy}
           value={validationCode}
           onChange={(event) => onValidationCodeChange(event.target.value)}
           className="h-11 md:h-9"

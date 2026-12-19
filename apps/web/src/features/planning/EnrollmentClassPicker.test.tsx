@@ -28,6 +28,7 @@ const offer: EnrollmentOffer = {
 function renderPicker({
   initialSelected = [] as string[],
   plannedCodes = ['ICC312'],
+  selectedLabels = undefined as Record<string, string> | undefined,
   busy = false,
 } = {}) {
   const onSubmit = vi.fn();
@@ -39,6 +40,7 @@ function renderPicker({
         offer={offer}
         plannedCodes={plannedCodes}
         selected={selected}
+        selectedLabels={selectedLabels}
         validationCode={validationCode}
         busy={busy}
         onSelectionChange={setSelected}
@@ -117,8 +119,36 @@ describe('EnrollmentClassPicker', () => {
     expect(screen.getByRole('button', { name: 'Efetivar solicitação' })).toBeDisabled();
   });
 
-  it('shows the busy label and blocks a second submission while sending', () => {
-    renderPicker({ initialSelected: ['9001'], busy: true });
+  it('locks every control and shows the busy label while sending', () => {
+    renderPicker({ initialSelected: ['9001', '9002'], busy: true });
     expect(screen.getByRole('button', { name: 'Enviando…' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Selecionar turma 01 de ICC312' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Código de validação' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Descer prioridade de ICC312 · Programação para Web · Turma 01' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Subir prioridade de ICC312 · Programação para Web · Turma 02' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Remover ICC312 · Programação para Web · Turma 01 da solicitação' }),
+    ).toBeDisabled();
+  });
+
+  it('labels an existing selection outside the offer without exposing its internal id', () => {
+    renderPicker({
+      initialSelected: ['7777'],
+      selectedLabels: { '7777': 'ICC999 - DISCIPLINA DE OUTRO CURSO - Turma 01' },
+    });
+    const chosen = screen.getByRole('list', { name: 'Turmas escolhidas em ordem de prioridade' });
+    expect(within(chosen).getByText(/ICC999 - DISCIPLINA DE OUTRO CURSO - Turma 01/)).toBeInTheDocument();
+    expect(within(chosen).queryByText(/7777/)).not.toBeInTheDocument();
+  });
+
+  it('uses a neutral fallback instead of the raw id when an external selection has no label', () => {
+    renderPicker({ initialSelected: ['7777'] });
+    const chosen = screen.getByRole('list', { name: 'Turmas escolhidas em ordem de prioridade' });
+    expect(within(chosen).getByText(/Turma fora da oferta atual/)).toBeInTheDocument();
+    expect(within(chosen).queryByText(/7777/)).not.toBeInTheDocument();
   });
 });
