@@ -15,3 +15,4 @@ export * from './cpf';
 export * from './changes';
 export * from './approval';
 export * from './overview';
+export * from './enrollment';

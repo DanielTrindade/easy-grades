@@ -27,7 +27,7 @@ Decisões:
 4. O envio real depende de decidir como abrir a tela (JCaptcha, preso à sessão) e enviar o código sem violar a regra de servidor sem estado / sem guardar cookies.
 
 Checklist:
-- [ ] Core: schemas da oferta (disciplina/turma), da seleção em prioridade e do código de validação, com testes
+- [x] Core: schemas da oferta (disciplina/turma), da seleção em prioridade e do código de validação, com testes
 - [ ] API: `fetchEnrollmentPage` na sessão devolve o HTML quando o período abre e lança `EcampusEnrollmentClosedError` quando o e-Campus redireciona para a home; allowlist só com o caminho usado
 - [ ] Web: seletor de turmas controlado (turmas ofertadas, prioridade, código de validação) com teste, ainda sem ligar na tela de Planejamento
 - [ ] Quando o período abrir: capturar o HTML real, escrever o parser e completar a allowlist (`gridOutrosCursos`, `loadDetalhesTurma`, JCaptcha)
