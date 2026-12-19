@@ -9,6 +9,9 @@ Como usar:
 
 ## Quero implementar
 
+- **Grade horária do e-Campus:** grade semanal, consulta de períodos anteriores, conflitos no planejamento e link da sala virtual; dados em `quadroHorarioGraduacaoRegular` (`getHorarios`/`getDocentes`). Detalhes e restrições em `docs/research/2026-12-19-ecampus-features-interessantes.md`.
+- **Plano de ensino e ementa:** consultar ementa, objetivos, cronograma, avaliação e referências de disciplinas em curso/ofertadas a partir de `cienciaAlunoPE`; decidir antes a estratégia de busca autenticada e a whitelist (sem nome de docente). Ver o mesmo documento.
+- **Documentos oficiais e lembretes do e-Campus:** atalhos para declarações/comprovantes oficiais e avisos de avaliação docente/prática de campo sem recriar formulários. Ver o mesmo documento.
 - **Repensar as outras telas na linguagem Caneta:** depois da Visão geral v2, Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
 - **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
 
@@ -31,6 +34,7 @@ Checklist:
 - [x] API: `fetchEnrollmentPage` na sessão devolve o HTML quando o período abre e lança `EcampusEnrollmentClosedError` quando o e-Campus redireciona para a home; allowlist só com o caminho usado
 - [x] Web: seletor de turmas controlado (turmas ofertadas, prioridade, código de validação) com teste, ainda sem ligar na tela de Planejamento
 - [ ] Quando o período abrir: capturar o HTML real, escrever o parser e completar a allowlist (`gridOutrosCursos`, `loadDetalhesTurma`, JCaptcha)
+- [ ] Segundo prazo: busca de disciplinas de outros cursos no seletor, com aviso de pré-requisito pela matriz local (e-Campus decide conflito/vaga); ver `docs/research/2026-12-19-ecampus-features-interessantes.md`
 - [ ] Decidir sessão/captcha e criar a rota de matrícula
 - [ ] Ligar o seletor ao Planejamento e ao envio; atualizar o espelho e as notas depois
 
