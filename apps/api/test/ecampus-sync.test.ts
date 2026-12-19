@@ -87,6 +87,10 @@ class FakeSession implements EcampusSessionLike {
     const html = (this.selected && this.options.pages?.[this.selected]) || GET_NOTAS;
     return { html, year: 2025, periodCode: '202' };
   }
+  async fetchEnrollmentPage(): Promise<string> {
+    this.calls.push('fetchEnrollmentPage');
+    return '<html><body></body></html>';
+  }
   async logout(): Promise<void> {
     this.calls.push('logout');
     this.markLoggedOut();

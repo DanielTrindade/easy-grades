@@ -7,6 +7,8 @@ const MAX_REDIRECTS = 3;
 export const MAX_HTML_BYTES = 1024 * 1024;
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const LOGIN_PATH = '/ecampus/home/login';
+const HOME_PATH = '/ecampus/home/index';
+const ENROLLMENT_PATH = '/ecampus/solicitacaoMatricula/index';
 const LOGIN_MARKER = 'Acesso ecampus';
 
 export const ECAMPUS_PATHS: ReadonlySet<string> = new Set([
@@ -14,11 +16,12 @@ export const ECAMPUS_PATHS: ReadonlySet<string> = new Set([
   '/ecampus/home/loginValida',
   '/ecampus/home/setModulo/22',
   '/ecampus/home/setPerfil',
-  '/ecampus/home/index',
+  HOME_PATH,
   '/ecampus/home/logout',
   '/ecampus/reportHistoricoEscolarAnalitico/index',
   '/ecampus/notasEFrequencia/index',
   '/ecampus/notasEFrequencia/getNotas',
+  ENROLLMENT_PATH,
 ]);
 
 export class EcampusAuthError extends Error {
@@ -42,6 +45,13 @@ export class EcampusLayoutError extends Error {
   }
 }
 
+export class EcampusEnrollmentClosedError extends Error {
+  constructor() {
+    super('e-Campus enrollment is closed');
+    this.name = 'EcampusEnrollmentClosedError';
+  }
+}
+
 export interface Profile {
   /** The e-Campus option value; it carries the matrícula and never leaves the server. */
   value: string;
@@ -62,6 +72,7 @@ export interface EcampusSessionLike {
   selectProfile(value: string): Promise<void>;
   fetchTranscriptPdf(): Promise<Uint8Array>;
   fetchSemesterHtml(): Promise<SemesterPage>;
+  fetchEnrollmentPage(): Promise<string>;
   logout(): Promise<void>;
 }
 
@@ -140,6 +151,15 @@ class EcampusSession implements EcampusSessionLike {
     const magic = new TextDecoder('latin1').decode(bytes.subarray(0, 5));
     if (!type.includes('application/pdf') || magic !== '%PDF-') throw new EcampusUnavailableError('transcript is not a PDF');
     return bytes;
+  }
+
+  async fetchEnrollmentPage(): Promise<string> {
+    const page = await this.request(ENROLLMENT_PATH);
+    if (page.path === HOME_PATH) {
+      await page.response.body?.cancel();
+      throw new EcampusEnrollmentClosedError();
+    }
+    return this.readSignedInHtml(page);
   }
 
   async fetchSemesterHtml(): Promise<SemesterPage> {

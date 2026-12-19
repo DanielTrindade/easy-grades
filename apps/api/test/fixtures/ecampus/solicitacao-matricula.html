@@ -1,0 +1,67 @@
+<!-- Sintético: seletores tirados de js/app/solicitacaoMatricula.js; o HTML real só aparece no período de matrícula. -->
+<html><body>
+<h1>Solicitação de Matrícula</h1>
+<form id="formSolicitacao" action="/ecampus/solicitacaoMatricula/index" method="post">
+  <div class="accordion-disc">
+    <h3>Disciplinas do curso</h3>
+    <div>
+      <img class="expand-turma" id="expand-101" src="../images/1rightarrow.png" alt="">
+      <span>ICC312</span>
+      <span>PROGRAMAÇÃO PARA WEB</span>
+      <div class="turmas-101" style="display: none">
+        <table>
+          <tr><th></th><th>Cód. Turma</th><th>Qtd. Vagas</th><th>Qtd. Solicitações</th><th>Detalhes</th></tr>
+          <tr>
+            <td><input type="checkbox" class="check-turma" id="check-9001" value="ICC312 - PROGRAMAÇÃO PARA WEB - Turma 01"></td>
+            <td>01</td><td>40</td><td>12</td>
+            <td><img class="detalheTurma" id="detalhe-9001" src="../images/1downarrow1.png" alt=""></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" class="check-turma" id="check-9002" value="ICC312 - PROGRAMAÇÃO PARA WEB - Turma 02"></td>
+            <td>02</td><td>0</td><td>55</td>
+            <td><img class="detalheTurma" id="detalhe-9002" src="../images/1downarrow1.png" alt=""></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <img class="expand-turma" id="expand-102" src="../images/1rightarrow.png" alt="">
+      <span>ICC431</span>
+      <span>BANCO DE DADOS</span>
+      <div class="turmas-102" style="display: none">
+        <table>
+          <tr><th></th><th>Cód. Turma</th><th>Qtd. Vagas</th><th>Qtd. Solicitações</th><th>Detalhes</th></tr>
+          <tr>
+            <td><input type="checkbox" class="check-turma" id="check-9010" value="ICC431 - BANCO DE DADOS - Turma 01"></td>
+            <td>01</td><td>30</td><td>5</td>
+            <td><img class="detalheTurma" id="detalhe-9010" src="../images/1downarrow1.png" alt=""></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div>
+    <h3>Disciplinas de outros cursos</h3>
+    <select id="curso" name="curso"></select>
+    <button type="button" id="buscar-por-curso">Buscar</button>
+    <input id="codDisc" name="disc" type="text">
+    <button type="button" id="buscar-por-disc">Buscar</button>
+    <div id="container-disc-outros-cursos"></div>
+  </div>
+  <div>
+    <h3>Turmas marcadas para solicitação</h3>
+    <select id="solicitacoes" name="solicitacoes" multiple="multiple">
+      <option value="9001">1. ICC312 - PROGRAMAÇÃO PARA WEB - Turma 01</option>
+    </select>
+    <button type="button" class="muda-prioridade" id="up">Subir</button>
+    <button type="button" class="muda-prioridade" id="down">Descer</button>
+    <button type="button" id="remove-prioridade">Remover</button>
+  </div>
+  <div id="validateErrors"><ul></ul></div>
+  <label for="imagem">Código de validação:</label>
+  <img id="image" src="/ecampus/jcaptcha/jpeg/image?id=1" alt="Código de validação">
+  <input type="text" name="imagem" id="imagem" value="">
+  <input type="submit" value="Efetivar Solicitação">
+</form>
+<div id="dialog-detalhes"><div id="dialog-container"></div><div id="dialog-tabs"></div></div>
+</body></html>
