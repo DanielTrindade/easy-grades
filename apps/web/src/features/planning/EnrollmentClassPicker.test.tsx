@@ -55,7 +55,9 @@ describe('EnrollmentClassPicker', () => {
   it('lists the planned disciplines with their classes and seat counters', () => {
     renderPicker();
     expect(screen.getByRole('heading', { name: 'Turmas ofertadas' })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Selecionar turma 01 de ICC312' })).toBeInTheDocument();
+    const firstClass = screen.getByRole('checkbox', { name: 'Selecionar turma 01 de ICC312' });
+    expect(firstClass).toBeInTheDocument();
+    expect(firstClass).toHaveAttribute('data-slot', 'checkbox');
     expect(screen.getByRole('checkbox', { name: 'Selecionar turma 02 de ICC312' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Selecionar turma 01 de ICC431' })).not.toBeInTheDocument();
     expect(screen.getByText('40 vagas · 12 solicitações')).toBeInTheDocument();

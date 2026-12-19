@@ -11,10 +11,13 @@ import {
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { useId, type FormEvent } from 'react';
 import { ListGroupRow } from '@/components/ListGroup';
+import { ATTENTION_STYLE } from '@/components/state-style';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { pluralize, toTitleCase } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export interface EnrollmentClassPickerProps {
   offer: EnrollmentOffer;
@@ -55,6 +58,7 @@ export function EnrollmentClassPicker({
   const disciplines = offeredDisciplinesForPlan(offer, plannedCodes);
   const selectedIds = new Set(selected);
   const solicitation = EnrollmentSolicitationSchema.safeParse({ classes: selected, validationCode });
+  const WarningIcon = ATTENTION_STYLE.icon;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,16 +93,23 @@ export function EnrollmentClassPicker({
                   const counters = counterText(enrollmentClass.vacancies, enrollmentClass.requests);
                   return (
                     <ListGroupRow key={enrollmentClass.id} className="gap-3">
-                      <label className="flex min-h-11 flex-1 items-center gap-3 text-subhead">
-                        <input
-                          type="checkbox"
+                      <div className="flex min-h-11 flex-1 items-center gap-3">
+                        <Checkbox
+                          id={`${id}-turma-${enrollmentClass.id}`}
+                          className="size-5"
                           checked={checked}
                           aria-label={`Selecionar turma ${enrollmentClass.classGroup} de ${discipline.code}`}
-                          className="size-5 shrink-0 accent-pen"
-                          onChange={() => onSelectionChange(toggleEnrollmentClass(selected, enrollmentClass.id))}
+                          onCheckedChange={() =>
+                            onSelectionChange(toggleEnrollmentClass(selected, enrollmentClass.id))
+                          }
                         />
-                        <span>Turma {enrollmentClass.classGroup}</span>
-                      </label>
+                        <Label
+                          htmlFor={`${id}-turma-${enrollmentClass.id}`}
+                          className="min-h-11 cursor-pointer items-center text-subhead font-normal"
+                        >
+                          Turma {enrollmentClass.classGroup}
+                        </Label>
+                      </div>
                       {counters && (
                         <span className="text-footnote text-ink-muted tabular-nums">{counters}</span>
                       )}
@@ -166,8 +177,9 @@ export function EnrollmentClassPicker({
             })}
           </ol>
         )}
-        <p className="text-footnote text-pretty text-ink-muted">
-          Efetivar no e-Campus cancela as solicitações anteriores ainda não processadas.
+        <p className={cn('flex gap-2.5 rounded-group p-3.5 text-footnote', ATTENTION_STYLE.badge)}>
+          <WarningIcon aria-hidden className={cn('mt-0.5 size-4 shrink-0', ATTENTION_STYLE.iconColor)} />
+          <span>Efetivar no e-Campus cancela as solicitações anteriores ainda não processadas.</span>
         </p>
       </section>
 
