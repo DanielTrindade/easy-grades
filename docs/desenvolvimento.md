@@ -16,6 +16,24 @@ Como usar:
 
 ## Em andamento
 
+### Matrícula pelo planejamento (iniciado em 2026-12-19)
+
+Usar as turmas ofertadas da "Solicitação de Matrícula" do e-Campus para montar e enviar a solicitação a partir do planejamento do semestre. Reconhecimento em `docs/research/2026-12-19-ecampus-solicitacao-matricula.md`.
+
+Decisões:
+1. O período é um gate do servidor: fora dele o menu do e-Campus não é renderizado e `/ecampus/solicitacaoMatricula/*` responde 302 para `/ecampus/home/index`. Nada de contornar pelo cliente.
+2. **Nunca tocar em Trancamento de Curso** (regra no `CLAUDE.md`).
+3. Enquanto o período não abre, o trabalho é esqueleto: schemas, detecção de período fechado na sessão, seletor de turmas e testes com fixture sintética; o parser da página e o envio ficam para quando o período abrir.
+4. O envio real depende de decidir como abrir a tela (JCaptcha, preso à sessão) e enviar o código sem violar a regra de servidor sem estado / sem guardar cookies.
+
+Checklist:
+- [ ] Core: schemas da oferta (disciplina/turma), da seleção em prioridade e do código de validação, com testes
+- [ ] API: `fetchEnrollmentPage` na sessão devolve o HTML quando o período abre e lança `EcampusEnrollmentClosedError` quando o e-Campus redireciona para a home; allowlist só com o caminho usado
+- [ ] Web: seletor de turmas controlado (turmas ofertadas, prioridade, código de validação) com teste, ainda sem ligar na tela de Planejamento
+- [ ] Quando o período abrir: capturar o HTML real, escrever o parser e completar a allowlist (`gridOutrosCursos`, `loadDetalhesTurma`, JCaptcha)
+- [ ] Decidir sessão/captcha e criar a rota de matrícula
+- [ ] Ligar o seletor ao Planejamento e ao envio; atualizar o espelho e as notas depois
+
 ### Domínio próprio: easygrades.com.br (iniciado em 2026-12-18)
 
 Domain mapping do Cloud Run, gratuito, com o DNS no registro.br. O `www` redireciona para o domínio sem `www`. O endereço `run.app` continua no ar, sem redirecionar, porque os dados salvos no aparelho ficam presos a cada endereço.
