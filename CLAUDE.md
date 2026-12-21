@@ -68,6 +68,7 @@ reports the ones that stopped parsing; the `curricula` workflow runs it on a sch
   matrícula the e-Campus prints next to each profile.
 - `extractItems` copies the bytes before handing them to pdfjs, which takes the buffer and detaches it. Without the
   copy the caller's array comes back empty.
+- **Never touch Trancamento de Curso.** No agent, script, test, smoke run or app route may open, call or automate anything under `/ecampus/trancamentoCurso` (or any trancamento flow/endpoint). Do not click it in the browser, even to inspect.
 - Real PDFs are never committed (`*.pdf` in .gitignore). Tests build synthetic PDFs with pdf-lib.
 - No third-party scripts, CDNs or analytics in the web app; fonts self-hosted.
 

@@ -9,12 +9,35 @@ Como usar:
 
 ## Quero implementar
 
+- **Grade horária do e-Campus:** grade semanal, consulta de períodos anteriores, conflitos no planejamento e link da sala virtual; dados em `quadroHorarioGraduacaoRegular` (`getHorarios`/`getDocentes`). Detalhes e restrições em `docs/research/2026-12-19-ecampus-features-interessantes.md`.
+- **Plano de ensino e ementa:** consultar ementa, objetivos, cronograma, avaliação e referências de disciplinas em curso/ofertadas a partir de `cienciaAlunoPE`; decidir antes a estratégia de busca autenticada e a whitelist (sem nome de docente). Ver o mesmo documento.
+- **Documentos oficiais e lembretes do e-Campus:** atalhos para declarações/comprovantes oficiais e avisos de avaliação docente/prática de campo sem recriar formulários. Ver o mesmo documento.
 - **Repensar as outras telas na linguagem Caneta:** depois da Visão geral v2, Disciplinas, Fluxograma e Planejamento. O objetivo é deixar o app "mais interessante que o e-Campus" em tudo o que oferece, com mockups antes do código, como no login.
 - **Integração oficial com o e-Campus (opcional):** pedir ao CTIC uma API ou OAuth, no modelo da API.Sistemas da UFRN. Contato público do CTIC: `secretariactic@ufam.edu.br`. Hoje ninguém tem esse acesso.
 
 - **Limite por IP com IPv6:** o `login-guard` usa o endereço inteiro, então um cliente IPv6 pode trocar de endereço dentro do próprio /64 para escapar do limite. Agrupar IPv6 por /64.
 
 ## Em andamento
+
+### Matrícula pelo planejamento (iniciado em 2026-12-19)
+
+Usar as turmas ofertadas da "Solicitação de Matrícula" do e-Campus para montar e enviar a solicitação a partir do planejamento do semestre. Reconhecimento em `docs/research/2026-12-19-ecampus-solicitacao-matricula.md`.
+
+Decisões:
+1. O período é um gate do servidor: fora dele o menu do e-Campus não é renderizado e `/ecampus/solicitacaoMatricula/*` responde 302 para `/ecampus/home/index`. Nada de contornar pelo cliente.
+2. **Nunca tocar em Trancamento de Curso** (regra no `CLAUDE.md`).
+3. Enquanto o período não abre, o trabalho é esqueleto: schemas, detecção de período fechado na sessão, seletor de turmas e testes com fixture sintética; o parser da página e o envio ficam para quando o período abrir.
+4. O envio real depende de decidir como abrir a tela (JCaptcha, preso à sessão) e enviar o código sem violar a regra de servidor sem estado / sem guardar cookies.
+5. O esqueleto não fica acessível ao usuário: sem rota de API, sem tela ligada ao Planejamento e sem preview de desenvolvimento com dados fictícios; só código e testes ficam no repositório até o período abrir.
+
+Checklist:
+- [x] Core: schemas da oferta (disciplina/turma), da seleção em prioridade e do código de validação, com testes
+- [x] API: `fetchEnrollmentPage` na sessão devolve o HTML quando o período abre e lança `EcampusEnrollmentClosedError` quando o e-Campus redireciona para a home; allowlist só com o caminho usado
+- [x] Web: seletor de turmas controlado (turmas ofertadas, prioridade, código de validação) com teste, ainda sem ligar na tela de Planejamento
+- [ ] Quando o período abrir: capturar o HTML real, escrever o parser e completar a allowlist (`gridOutrosCursos`, `loadDetalhesTurma`, JCaptcha)
+- [ ] Segundo prazo: busca de disciplinas de outros cursos no seletor, com aviso de pré-requisito pela matriz local (e-Campus decide conflito/vaga); ver `docs/research/2026-12-19-ecampus-features-interessantes.md`
+- [ ] Decidir sessão/captcha e criar a rota de matrícula
+- [ ] Ligar o seletor ao Planejamento e ao envio; atualizar o espelho e as notas depois
 
 ### Domínio próprio: easygrades.com.br (iniciado em 2026-12-18)
 

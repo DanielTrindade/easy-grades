@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ECAMPUS_PATHS,
   EcampusAuthError,
+  EcampusEnrollmentClosedError,
   EcampusLayoutError,
   EcampusUnavailableError,
   MAX_HTML_BYTES,
@@ -14,6 +15,7 @@ const LOGIN = fixture('login.html');
 const HOME = fixture('home-perfis.html');
 const NOTAS_INDEX = fixture('notas-index.html');
 const GET_NOTAS = fixture('getNotas.html');
+const SOLICITACAO = fixture('solicitacao-matricula.html');
 const ORIGIN = 'https://ecampus.ufam.edu.br';
 
 interface Call {
@@ -174,6 +176,27 @@ describe('e-Campus session', () => {
     expect(page.html).toContain('Disciplina Fictícia 1');
   });
 
+  it('reads the enrollment page when it is open and reports a bounce home as a closed period', async () => {
+    const open = fakeEcampus({ 'GET /ecampus/solicitacaoMatricula/index': () => html(SOLICITACAO) });
+    await expect(session(open.fetchImpl).fetchEnrollmentPage()).resolves.toBe(SOLICITACAO);
+    expect(open.calls[0]).toMatchObject({ method: 'GET', path: '/ecampus/solicitacaoMatricula/index' });
+
+    const closed = fakeEcampus({
+      'GET /ecampus/solicitacaoMatricula/index': () => redirectTo('/ecampus/home/index'),
+      'GET /ecampus/home/index': () => html(HOME),
+    });
+    await expect(session(closed.fetchImpl).fetchEnrollmentPage()).rejects.toBeInstanceOf(EcampusEnrollmentClosedError);
+    expect(closed.calls.map((call) => call.path)).toEqual(['/ecampus/solicitacaoMatricula/index', '/ecampus/home/index']);
+  });
+
+  it('treats a login redirect on the enrollment page as a lost session', async () => {
+    const expired = fakeEcampus({
+      'GET /ecampus/solicitacaoMatricula/index': () => redirectTo('/ecampus/home/login'),
+      'GET /ecampus/home/login': () => html(LOGIN),
+    });
+    await expect(session(expired.fetchImpl).fetchEnrollmentPage()).rejects.toBeInstanceOf(EcampusUnavailableError);
+  });
+
   it('reports a grades page without the term form as a layout change', async () => {
     const { fetchImpl } = fakeEcampus({ 'GET /ecampus/notasEFrequencia/index': () => html(HOME) });
     await expect(session(fetchImpl).fetchSemesterHtml()).rejects.toBeInstanceOf(EcampusLayoutError);
@@ -222,7 +245,8 @@ describe('e-Campus session', () => {
   it('only allows the documented paths', () => {
     expect([...ECAMPUS_PATHS].every((path) => path.startsWith('/ecampus/'))).toBe(true);
     expect(ECAMPUS_PATHS.has('/ecampus/notasEFrequencia/getNotas')).toBe(true);
-    expect(ECAMPUS_PATHS.size).toBe(9);
+    expect(ECAMPUS_PATHS.has('/ecampus/solicitacaoMatricula/index')).toBe(true);
+    expect(ECAMPUS_PATHS.size).toBe(10);
     expect(ORIGIN).toBe('https://ecampus.ufam.edu.br');
   });
 });
