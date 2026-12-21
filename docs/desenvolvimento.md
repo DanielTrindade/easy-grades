@@ -28,6 +28,7 @@ Decisões:
 2. **Nunca tocar em Trancamento de Curso** (regra no `CLAUDE.md`).
 3. Enquanto o período não abre, o trabalho é esqueleto: schemas, detecção de período fechado na sessão, seletor de turmas e testes com fixture sintética; o parser da página e o envio ficam para quando o período abrir.
 4. O envio real depende de decidir como abrir a tela (JCaptcha, preso à sessão) e enviar o código sem violar a regra de servidor sem estado / sem guardar cookies.
+5. O esqueleto não fica acessível ao usuário: sem rota de API, sem tela ligada ao Planejamento e sem preview de desenvolvimento com dados fictícios; só código e testes ficam no repositório até o período abrir.
 
 Checklist:
 - [x] Core: schemas da oferta (disciplina/turma), da seleção em prioridade e do código de validação, com testes

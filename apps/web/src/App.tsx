@@ -8,7 +8,6 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { applyRefresh, type LastSync } from '@/features/entry/apply-refresh';
 import { EntryScreen } from '@/features/entry/EntryScreen';
 import { LandingPage } from '@/features/entry/LandingPage';
-import { ENROLLMENT_PREVIEW_HASH, EnrollmentPreview } from '@/features/planning/EnrollmentPreview';
 import { UploadScreen } from '@/features/upload/UploadScreen';
 import type { SyncOutcome } from '@/features/entry/use-ecampus-sync';
 import { PrivacyPage } from '@/features/privacy/PrivacyPage';
@@ -103,10 +102,6 @@ export default function App() {
   function handleRevealed() {
     void markRevealed();
     setState((s) => (s.status === 'ready' ? { status: 'ready', dataset: { ...s.dataset, revealed: true } } : s));
-  }
-
-  if (import.meta.env.DEV && hash === ENROLLMENT_PREVIEW_HASH) {
-    return <EnrollmentPreview />;
   }
 
   if (hash === PRIVACY_HASH) {
